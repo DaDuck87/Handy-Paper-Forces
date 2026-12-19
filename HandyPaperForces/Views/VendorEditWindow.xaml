@@ -1,7 +1,7 @@
 <Window x:Class="HandyPaperForces.Views.VendorEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Vendor" Height="460" Width="420" WindowStartupLocation="CenterOwner"
+        Title="Vendor" Height="560" Width="420" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -22,6 +22,10 @@
             <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
             <Label Content="Notes"/>
             <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
+
+            <CheckBox Content="1099 subcontractor" IsChecked="{Binding Is1099Subcontractor}" Margin="0,12,0,4"/>
+            <Label Content="Tax ID (SSN/EIN)"/>
+            <TextBox Text="{Binding TaxId, UpdateSourceTrigger=PropertyChanged}"/>
         </StackPanel>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">

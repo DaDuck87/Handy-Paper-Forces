@@ -29,6 +29,26 @@ public static class DocumentPdfBuilder
             qrBytes = BuildQrPng(company.PayLinkUrl);
         }
 
+        // Billed expense receipts get printed as an appendix to the invoice (image receipts only --
+        // a receipt saved as a PDF is listed by name instead of embedded).
+        var receiptImages = new System.Collections.Generic.List<(string Description, byte[] Bytes)>();
+        var receiptFileNames = new System.Collections.Generic.List<string>();
+        if (doc.Type == DocType.Invoice && doc.Id != 0)
+        {
+            using var db = new AppDbContext();
+            var billedExpenses = db.Expenses.Where(e => e.DocumentId == doc.Id && e.ReceiptFilePath != "").ToList();
+            foreach (var exp in billedExpenses)
+            {
+                var full = Path.Combine(AppDbContext.FilesFolder, exp.ReceiptFilePath);
+                if (!File.Exists(full)) continue;
+                var ext = Path.GetExtension(full).ToLowerInvariant();
+                if (ext is ".jpg" or ".jpeg" or ".png")
+                    receiptImages.Add((exp.Description, File.ReadAllBytes(full)));
+                else
+                    receiptFileNames.Add(Path.GetFileName(full));
+            }
+        }
+
         QuestPDF.Settings.License = LicenseType.Community;
 
         PdfDocument.Create(container =>
@@ -192,6 +212,21 @@ public static class DocumentPdfBuilder
                             c.Item().Text("Signature").Bold();
                             c.Item().Height(60).Image(doc.SignatureImage).FitArea();
                             c.Item().Text($"{doc.SignedByName}  -  {doc.SignedAt:MM/dd/yyyy h:mm tt}").FontSize(8);
+                        });
+                    }
+
+                    if (receiptImages.Count > 0 || receiptFileNames.Count > 0)
+                    {
+                        col.Item().PaddingTop(16).Column(c =>
+                        {
+                            c.Item().Text("Billed expense receipts").Bold();
+                            foreach (var (description, bytes) in receiptImages)
+                            {
+                                c.Item().PaddingTop(8).Text(description).FontSize(9).Italic();
+                                c.Item().Height(220).Image(bytes).FitArea();
+                            }
+                            foreach (var fileName in receiptFileNames)
+                                c.Item().PaddingTop(4).Text($"See attached file: {fileName}").FontSize(9);
                         });
                     }
                 });

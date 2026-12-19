@@ -28,6 +28,13 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowPurchaseOrdersCommand { get; }
     public RelayCommand ShowComponentsCommand { get; }
     public RelayCommand ShowTimeEstimatesCommand { get; }
+    public RelayCommand ShowExpensesCommand { get; }
+    public RelayCommand ShowARAgingCommand { get; }
+    public RelayCommand ShowReport1099Command { get; }
+    public RelayCommand ShowEmployeesCommand { get; }
+    public RelayCommand ShowTimeClockCommand { get; }
+    public RelayCommand ShowMileageCommand { get; }
+    public RelayCommand ShowPayrollRunsCommand { get; }
     public RelayCommand ShowSettingsCommand { get; }
     public RelayCommand RunRecurringCommand { get; }
 
@@ -44,6 +51,13 @@ public class MainViewModel : ViewModelBase
         ShowPurchaseOrdersCommand = new RelayCommand(ShowPurchaseOrders);
         ShowComponentsCommand = new RelayCommand(ShowComponents);
         ShowTimeEstimatesCommand = new RelayCommand(ShowTimeEstimates);
+        ShowExpensesCommand = new RelayCommand(ShowExpenses);
+        ShowARAgingCommand = new RelayCommand(ShowARAging);
+        ShowReport1099Command = new RelayCommand(ShowReport1099);
+        ShowEmployeesCommand = new RelayCommand(ShowEmployees);
+        ShowTimeClockCommand = new RelayCommand(ShowTimeClock);
+        ShowMileageCommand = new RelayCommand(ShowMileage);
+        ShowPayrollRunsCommand = new RelayCommand(ShowPayrollRuns);
         ShowSettingsCommand = new RelayCommand(ShowSettings);
         RunRecurringCommand = new RelayCommand(RunRecurring);
         ShowClients();
@@ -134,5 +148,47 @@ public class MainViewModel : ViewModelBase
     {
         ActiveNav = "timeestimates";
         CurrentView = new TimeEstimatesView();
+    }
+
+    private void ShowExpenses()
+    {
+        ActiveNav = "expenses";
+        CurrentView = new ExpensesView();
+    }
+
+    private void ShowARAging()
+    {
+        ActiveNav = "araging";
+        CurrentView = new ARAgingView();
+    }
+
+    private void ShowReport1099()
+    {
+        ActiveNav = "report1099";
+        CurrentView = new Report1099View();
+    }
+
+    private void ShowEmployees()
+    {
+        ActiveNav = "employees";
+        CurrentView = new EmployeesView();
+    }
+
+    private void ShowTimeClock()
+    {
+        ActiveNav = "timeclock";
+        CurrentView = new TimeClockView();
+    }
+
+    private void ShowMileage()
+    {
+        ActiveNav = "mileage";
+        CurrentView = new MileageView();
+    }
+
+    private void ShowPayrollRuns()
+    {
+        ActiveNav = "payrollruns";
+        CurrentView = new PayrollRunsView();
     }
 }

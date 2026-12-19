@@ -54,6 +54,8 @@
                         <TextBlock Text="Line items" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
                         <Button Content="+ Add item" Command="{Binding AddItemCommand}"/>
                         <Button Content="Remove item" Command="{Binding RemoveItemCommand}" Background="#B4232D"/>
+                        <Button Content="Add unbilled expenses..." Command="{Binding AddUnbilledExpensesCommand}" Background="{StaticResource DarkBrush}"
+                                Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}"/>
                     </StackPanel>
                     <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
                               AutoGenerateColumns="False" CanUserAddRows="False" Background="White"

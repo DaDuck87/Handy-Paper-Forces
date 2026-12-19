@@ -9,4 +9,8 @@ public class Vendor
     public string Phone { get; set; } = "";
     public string Address { get; set; } = "";
     public string Notes { get; set; } = "";
+
+    // ---- 1099 subcontractor reporting ----
+    public bool Is1099Subcontractor { get; set; }
+    public string TaxId { get; set; } = ""; // SSN or EIN
 }

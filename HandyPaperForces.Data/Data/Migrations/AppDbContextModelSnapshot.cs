@@ -262,6 +262,104 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.Employee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MileageRatePerMile")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Employees");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.Expense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Billable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ClientId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DocumentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsBilled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReceiptFilePath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VendorId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("VendorName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("VendorId");
+
+                    b.ToTable("Expenses");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.FabricationComponent", b =>
                 {
                     b.Property<int>("Id")
@@ -371,6 +469,39 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("InventoryTransactions");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.MileageEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("EmployeeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Miles")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("RatePerMile")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.ToTable("MileageEntries");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.Part", b =>
                 {
                     b.Property<int>("Id")
@@ -455,6 +586,71 @@ namespace HandyPaperForces.Data.Migrations
                     b.HasIndex("DocumentId");
 
                     b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.PayrollRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PeriodEnd")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PeriodStart")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RunDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PayrollRuns");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.PayrollRunItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EmployeeName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MileageReimbursement")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("OvertimeHours")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PayrollRunId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("RegularHours")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("PayrollRunId");
+
+                    b.ToTable("PayrollRunItems");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.Project", b =>
@@ -611,6 +807,32 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("PurchaseOrderItems");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.TimeClockEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ClockIn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ClockOut")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.ToTable("TimeClockEntries");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.TimeEstimate", b =>
                 {
                     b.Property<int>("Id")
@@ -701,6 +923,9 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Is1099Subcontractor")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -710,6 +935,10 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TaxId")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -818,6 +1047,30 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Client");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.Expense", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HandyPaperForces.Models.Document", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HandyPaperForces.Models.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("VendorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Document");
+
+                    b.Navigation("Vendor");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.InventoryTransaction", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.HousePart", "HousePart")
@@ -833,6 +1086,16 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("HousePart");
 
                     b.Navigation("Part");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.MileageEntry", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.Part", b =>
@@ -854,6 +1117,25 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.PayrollRunItem", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HandyPaperForces.Models.PayrollRun", "PayrollRun")
+                        .WithMany("Items")
+                        .HasForeignKey("PayrollRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
+
+                    b.Navigation("PayrollRun");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.Project", b =>
@@ -923,6 +1205,17 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("PurchaseOrder");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.TimeClockEntry", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.TimeEstimate", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.Client", "Client")
@@ -980,6 +1273,11 @@ namespace HandyPaperForces.Data.Migrations
             modelBuilder.Entity("HandyPaperForces.Models.HousePart", b =>
                 {
                     b.Navigation("BomItems");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.PayrollRun", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.Project", b =>

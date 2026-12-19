@@ -1,0 +1,19 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace HandyPaperForces.Models;
+
+public class PayrollRun
+{
+    public int Id { get; set; }
+    public DateTime PeriodStart { get; set; } = DateTime.Today.AddDays(-13);
+    public DateTime PeriodEnd { get; set; } = DateTime.Today;
+    public DateTime RunDate { get; set; } = DateTime.Today;
+    public string Status { get; set; } = "Draft"; // Draft, Finalized
+    public string Notes { get; set; } = "";
+
+    public List<PayrollRunItem> Items { get; set; } = new();
+
+    public decimal TotalGrossPay => Items.Sum(i => i.GrossPay);
+}

@@ -25,6 +25,12 @@ public class VendorEditViewModel : ViewModelBase
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
+    private bool _is1099Subcontractor;
+    public bool Is1099Subcontractor { get => _is1099Subcontractor; set => Set(ref _is1099Subcontractor, value); }
+
+    private string _taxId = "";
+    public string TaxId { get => _taxId; set => Set(ref _taxId, value); }
+
     public VendorEditViewModel(Vendor vendor)
     {
         _id = vendor.Id;
@@ -34,6 +40,8 @@ public class VendorEditViewModel : ViewModelBase
         _phone = vendor.Phone;
         _address = vendor.Address;
         _notes = vendor.Notes;
+        _is1099Subcontractor = vendor.Is1099Subcontractor;
+        _taxId = vendor.TaxId;
     }
 
     public void Save()
@@ -47,6 +55,8 @@ public class VendorEditViewModel : ViewModelBase
         entity.Phone = Phone.Trim();
         entity.Address = Address.Trim();
         entity.Notes = Notes.Trim();
+        entity.Is1099Subcontractor = Is1099Subcontractor;
+        entity.TaxId = TaxId.Trim();
 
         if (_id == 0) db.Vendors.Add(entity);
         db.SaveChanges();

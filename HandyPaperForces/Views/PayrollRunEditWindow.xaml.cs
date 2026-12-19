@@ -1,0 +1,29 @@
+using System.Windows;
+using HandyPaperForces.ViewModels;
+
+namespace HandyPaperForces.Views;
+
+public partial class PayrollRunEditWindow : Window
+{
+    private readonly PayrollRunEditViewModel _vm;
+
+    public PayrollRunEditWindow(int? id)
+    {
+        InitializeComponent();
+        _vm = new PayrollRunEditViewModel(id);
+        DataContext = _vm;
+        Title = id == null ? "New payroll run" : "Edit payroll run";
+        HeaderText.Text = Title;
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.Save();
+        HeaderText.Text = "Edit payroll run";
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = true;
+    }
+}

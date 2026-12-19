@@ -77,6 +77,10 @@ public class DocumentEditViewModel : ViewModelBase
     public RelayCommand AddItemCommand { get; }
     public RelayCommand RemoveItemCommand { get; }
 
+    // ---- Expense <-> Invoice billing sync (Invoices only) ----
+    public RelayCommand AddUnbilledExpensesCommand { get; }
+    private readonly System.Collections.Generic.List<int> _pendingBilledExpenseIds = new();
+
     private DocItemEditViewModel? _selectedItem;
     public DocItemEditViewModel? SelectedItem
     {
@@ -246,6 +250,8 @@ public class DocumentEditViewModel : ViewModelBase
 
         Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Total));
 
+        AddUnbilledExpensesCommand = new RelayCommand(AddUnbilledExpenses, () => Type == DocType.Invoice && SelectedClient != null);
+
         AddPaymentCommand = new RelayCommand(() => Payments.Add(new PaymentEditViewModel { Date = DateTime.Today }));
         RemovePaymentCommand = new RelayCommand(
             () => { if (SelectedPayment != null) Payments.Remove(SelectedPayment); },
@@ -271,6 +277,26 @@ public class DocumentEditViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(Total));
         OnPropertyChanged(nameof(Balance));
+    }
+
+    private void AddUnbilledExpenses()
+    {
+        if (SelectedClient == null) return;
+
+        var picker = new ExpensePickerWindow(SelectedClient.Id) { Owner = Application.Current.MainWindow };
+        if (picker.ShowDialog() != true) return;
+
+        foreach (var picked in picker.SelectedExpenses)
+        {
+            Items.Add(new DocItemEditViewModel
+            {
+                Category = "Expense",
+                Description = picked.Description,
+                Qty = 1,
+                Rate = picked.Amount
+            });
+            _pendingBilledExpenseIds.Add(picked.Id);
+        }
     }
 
     public void Save()
@@ -328,6 +354,19 @@ public class DocumentEditViewModel : ViewModelBase
         db.SaveChanges();
 
         if (wasNew) _id = entity.Id;
+
+        if (_pendingBilledExpenseIds.Count > 0)
+        {
+            foreach (var expId in _pendingBilledExpenseIds)
+            {
+                var exp = db.Expenses.Find(expId);
+                if (exp == null) continue;
+                exp.IsBilled = true;
+                exp.DocumentId = entity.Id;
+            }
+            db.SaveChanges();
+            _pendingBilledExpenseIds.Clear();
+        }
 
         // Refresh command CanExecute now that the document has an Id.
         AddAttachmentCommand.RaiseCanExecuteChanged();

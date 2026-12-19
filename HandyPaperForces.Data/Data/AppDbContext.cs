@@ -27,6 +27,12 @@ public class AppDbContext : DbContext
     public DbSet<FabricationComponent> FabricationComponents => Set<FabricationComponent>();
     public DbSet<TimeEstimate> TimeEstimates => Set<TimeEstimate>();
     public DbSet<TimeEstimateItem> TimeEstimateItems => Set<TimeEstimateItem>();
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<TimeClockEntry> TimeClockEntries => Set<TimeClockEntry>();
+    public DbSet<MileageEntry> MileageEntries => Set<MileageEntry>();
+    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<PayrollRunItem> PayrollRunItems => Set<PayrollRunItem>();
 
     public static string DataFolder
     {
@@ -212,5 +218,49 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(i => i.ComponentId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // ---- Financial Tracking ----
+        modelBuilder.Entity<Expense>()
+            .HasOne(e => e.Vendor)
+            .WithMany()
+            .HasForeignKey(e => e.VendorId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Expense>()
+            .HasOne(e => e.Client)
+            .WithMany()
+            .HasForeignKey(e => e.ClientId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Expense>()
+            .HasOne(e => e.Document)
+            .WithMany()
+            .HasForeignKey(e => e.DocumentId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // ---- Payroll ----
+        modelBuilder.Entity<TimeClockEntry>()
+            .HasOne(t => t.Employee)
+            .WithMany()
+            .HasForeignKey(t => t.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<MileageEntry>()
+            .HasOne(m => m.Employee)
+            .WithMany()
+            .HasForeignKey(m => m.EmployeeId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<PayrollRun>()
+            .HasMany(r => r.Items)
+            .WithOne(i => i.PayrollRun!)
+            .HasForeignKey(i => i.PayrollRunId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<PayrollRunItem>()
+            .HasOne(i => i.Employee)
+            .WithMany()
+            .HasForeignKey(i => i.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
