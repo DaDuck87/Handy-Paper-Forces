@@ -14,9 +14,13 @@ public class MainViewModel : ViewModelBase
         set => Set(ref _currentView, value);
     }
 
-    private string _activeNav = "clients";
+    private string _activeNav = "dashboard";
     public string ActiveNav { get => _activeNav; set => Set(ref _activeNav, value); }
 
+    public bool IsAdmin => CurrentSession.IsAdmin;
+    public string LoggedInAs => CurrentSession.CurrentUser == null ? "" : $"Logged in as {CurrentSession.CurrentUser.Username}";
+
+    public RelayCommand ShowDashboardCommand { get; }
     public RelayCommand ShowClientsCommand { get; }
     public RelayCommand ShowInvoicesCommand { get; }
     public RelayCommand ShowEstimatesCommand { get; }
@@ -35,6 +39,11 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowTimeClockCommand { get; }
     public RelayCommand ShowMileageCommand { get; }
     public RelayCommand ShowPayrollRunsCommand { get; }
+    public RelayCommand ShowUsersCommand { get; }
+    public RelayCommand ShowDataSettingsCommand { get; }
+    public RelayCommand ShowJobProfitCommand { get; }
+    public RelayCommand ShowAccountantReportCommand { get; }
+    public RelayCommand ShowGlobalSearchCommand { get; }
     public RelayCommand ShowSettingsCommand { get; }
     public RelayCommand RunRecurringCommand { get; }
 
@@ -58,9 +67,51 @@ public class MainViewModel : ViewModelBase
         ShowTimeClockCommand = new RelayCommand(ShowTimeClock);
         ShowMileageCommand = new RelayCommand(ShowMileage);
         ShowPayrollRunsCommand = new RelayCommand(ShowPayrollRuns);
+        ShowUsersCommand = new RelayCommand(ShowUsers);
+        ShowDataSettingsCommand = new RelayCommand(ShowDataSettings);
+        ShowJobProfitCommand = new RelayCommand(ShowJobProfit);
+        ShowAccountantReportCommand = new RelayCommand(ShowAccountantReport);
+        ShowGlobalSearchCommand = new RelayCommand(ShowGlobalSearch);
+        ShowDashboardCommand = new RelayCommand(ShowDashboard);
         ShowSettingsCommand = new RelayCommand(ShowSettings);
         RunRecurringCommand = new RelayCommand(RunRecurring);
-        ShowClients();
+        ShowDashboard();
+    }
+
+    private void ShowDashboard()
+    {
+        ActiveNav = "dashboard";
+        CurrentView = new DashboardView();
+    }
+
+    private void ShowUsers()
+    {
+        ActiveNav = "users";
+        CurrentView = new UsersView();
+    }
+
+    private void ShowDataSettings()
+    {
+        var win = new DataSettingsWindow { Owner = Application.Current.MainWindow };
+        win.ShowDialog();
+    }
+
+    private void ShowJobProfit()
+    {
+        ActiveNav = "jobprofit";
+        CurrentView = new JobProfitView();
+    }
+
+    private void ShowAccountantReport()
+    {
+        ActiveNav = "accountantreport";
+        CurrentView = new AccountantReportView();
+    }
+
+    private void ShowGlobalSearch()
+    {
+        ActiveNav = "search";
+        CurrentView = new GlobalSearchView();
     }
 
     private void ShowSettings()

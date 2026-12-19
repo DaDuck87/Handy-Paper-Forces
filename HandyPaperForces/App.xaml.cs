@@ -34,6 +34,22 @@ public partial class App : Application
 
         // Auto-generate any invoices whose recurring schedule has come due.
         try { RecurringInvoiceService.GenerateDueInvoices(); } catch { /* best-effort on startup */ }
+
+        // Best-effort local backup -- never blocks startup on failure.
+        try { BackupService.RunDailyBackupIfNeeded(); } catch { /* best-effort on startup */ }
+
+        var login = new Views.LoginWindow();
+        if (login.ShowDialog() != true || login.LoggedInUser == null)
+        {
+            Shutdown();
+            return;
+        }
+
+        Services.CurrentSession.CurrentUser = login.LoggedInUser;
+
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+        mainWindow.Show();
     }
 
     private static bool HasMigrationsHistory(string dbPath)

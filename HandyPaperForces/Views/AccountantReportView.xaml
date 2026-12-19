@@ -1,0 +1,40 @@
+<UserControl x:Class="HandyPaperForces.Views.AccountantReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Accountant Report" FontSize="22" FontWeight="Bold"
+                   Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
+            <TextBlock Text="From:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <DatePicker SelectedDate="{Binding DateFrom}" Width="130"/>
+            <TextBlock Text="To:" VerticalAlignment="Center" Margin="12,0,6,0"/>
+            <DatePicker SelectedDate="{Binding DateTo}" Width="130"/>
+            <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="16,0,0,0"/>
+            <Button Content="Export to PDF" Command="{Binding ExportPdfCommand}" Background="{StaticResource DarkBrush}"/>
+        </StackPanel>
+
+        <DataGrid Grid.Row="2" ItemsSource="{Binding ExpensesByCategory}"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                  Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Expense category" Binding="{Binding Category}" Width="2*"/>
+                <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat={}{0:C}}" Width="1*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="3" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <TextBlock Text="{Binding TotalRevenue, StringFormat=Revenue (payments received): {0:C}}" FontWeight="Bold"/>
+            <TextBlock Text="{Binding TotalExpenses, StringFormat=Total expenses: {0:C}}" FontWeight="Bold"/>
+            <TextBlock Text="{Binding NetIncome, StringFormat=Net income: {0:C}}" FontSize="18" FontWeight="Bold"
+                       Foreground="{StaticResource AccentBrush}"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

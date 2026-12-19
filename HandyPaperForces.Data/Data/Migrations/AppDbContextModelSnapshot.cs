@@ -143,6 +143,10 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ShopHours")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Website")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -905,6 +909,46 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("TimeEstimateItems");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("EmployeeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
+
+                    b.ToTable("Users");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.Vendor", b =>
                 {
                     b.Property<int>("Id")
@@ -1242,6 +1286,16 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Component");
 
                     b.Navigation("TimeEstimate");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.User", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.WorkOrder", b =>

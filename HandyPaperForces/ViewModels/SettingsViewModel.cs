@@ -26,6 +26,9 @@ public class SettingsViewModel : ViewModelBase
     private string _website = "";
     public string Website { get => _website; set => Set(ref _website, value); }
 
+    private string _shopHours = "";
+    public string ShopHours { get => _shopHours; set => Set(ref _shopHours, value); }
+
     private byte[]? _logo;
     public byte[]? Logo
     {
@@ -78,6 +81,7 @@ public class SettingsViewModel : ViewModelBase
         Phone = company.Phone;
         Email = company.Email;
         Website = company.Website;
+        ShopHours = company.ShopHours;
         Logo = company.Logo;
         PaymentInstructions = company.PaymentInstructions;
         PayLinkEnabled = company.PayLinkEnabled;
@@ -107,6 +111,7 @@ public class SettingsViewModel : ViewModelBase
         company.Phone = Phone.Trim();
         company.Email = Email.Trim();
         company.Website = Website.Trim();
+        company.ShopHours = ShopHours.Trim();
         company.Logo = Logo;
         company.PaymentInstructions = PaymentInstructions.Trim();
         company.PayLinkEnabled = PayLinkEnabled;

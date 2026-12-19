@@ -72,6 +72,8 @@ public static class DocumentPdfBuilder
                                 .Where(s => !string.IsNullOrWhiteSpace(s)));
                             if (!string.IsNullOrWhiteSpace(contactLine))
                                 c.Item().Text(contactLine);
+                            if (!string.IsNullOrWhiteSpace(company.ShopHours))
+                                c.Item().Text(company.ShopHours).FontSize(8);
                         });
 
                         if (company.Logo is { Length: > 0 })

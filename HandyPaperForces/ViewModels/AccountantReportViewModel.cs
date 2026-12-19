@@ -1,0 +1,89 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using HandyPaperForces.Data;
+using HandyPaperForces.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace HandyPaperForces.ViewModels;
+
+/// <summary>
+/// A simple cash-basis P&amp;L for an accountant: revenue is PAYMENTS RECEIVED in the date range
+/// (not invoiced amounts -- what actually hit the bank), expenses are Expense entries by category
+/// plus payroll gross pay as its own category, for a date range.
+/// </summary>
+public class AccountantReportViewModel : ViewModelBase
+{
+    private DateTime _dateFrom = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    public DateTime DateFrom { get => _dateFrom; set => Set(ref _dateFrom, value); }
+
+    private DateTime _dateTo = DateTime.Today;
+    public DateTime DateTo { get => _dateTo; set => Set(ref _dateTo, value); }
+
+    public decimal TotalRevenue { get; private set; }
+    public decimal TotalExpenses { get; private set; }
+    public decimal NetIncome => TotalRevenue - TotalExpenses;
+
+    public ObservableCollection<AccountantCategoryRow> ExpensesByCategory { get; } = new();
+
+    public RelayCommand RefreshCommand { get; }
+    public RelayCommand ExportPdfCommand { get; }
+
+    public AccountantReportViewModel()
+    {
+        RefreshCommand = new RelayCommand(Reload);
+        ExportPdfCommand = new RelayCommand(ExportPdf);
+        Reload();
+    }
+
+    public void Reload()
+    {
+        using var db = new AppDbContext();
+
+        TotalRevenue = db.Payments
+            .Where(p => p.Date >= DateFrom.Date && p.Date <= DateTo.Date)
+            .Sum(p => (decimal?)p.Amount) ?? 0m;
+
+        ExpensesByCategory.Clear();
+
+        var expenseTotals = db.Expenses
+            .Where(e => e.Date >= DateFrom.Date && e.Date <= DateTo.Date)
+            .GroupBy(e => e.Category)
+            .Select(g => new AccountantCategoryRow { Category = g.Key, Total = g.Sum(e => e.Amount) })
+            .OrderByDescending(r => r.Total)
+            .ToList();
+
+        var payrollTotal = db.PayrollRuns
+            .Include(r => r.Items)
+            .Where(r => r.RunDate >= DateFrom.Date && r.RunDate <= DateTo.Date)
+            .AsEnumerable()
+            .Sum(r => r.TotalGrossPay);
+
+        if (payrollTotal > 0)
+            expenseTotals.Add(new AccountantCategoryRow { Category = "Payroll", Total = payrollTotal });
+
+        foreach (var row in expenseTotals.OrderByDescending(r => r.Total))
+            ExpensesByCategory.Add(row);
+
+        TotalExpenses = expenseTotals.Sum(r => r.Total);
+
+        OnPropertyChanged(nameof(TotalRevenue));
+        OnPropertyChanged(nameof(TotalExpenses));
+        OnPropertyChanged(nameof(NetIncome));
+    }
+
+    private void ExportPdf()
+    {
+        try
+        {
+            var path = AccountantReportPdfBuilder.Generate(DateFrom, DateTo, TotalRevenue, TotalExpenses, ExpensesByCategory);
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not generate the PDF: {ex.Message}", "Export", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+}

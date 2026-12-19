@@ -33,14 +33,17 @@ public class AppDbContext : DbContext
     public DbSet<MileageEntry> MileageEntries => Set<MileageEntry>();
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
     public DbSet<PayrollRunItem> PayrollRunItems => Set<PayrollRunItem>();
+    public DbSet<User> Users => Set<User>();
+
+    public static string DefaultDataFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "HandyPaperForces");
 
     public static string DataFolder
     {
         get
         {
-            var folder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "HandyPaperForces");
+            var folder = AppConfig.GetCustomDataRoot() ?? DefaultDataFolder;
             Directory.CreateDirectory(folder);
             return folder;
         }
@@ -262,5 +265,16 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(i => i.EmployeeId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // ---- Login / users ----
+        modelBuilder.Entity<User>()
+            .HasOne(u => u.Employee)
+            .WithMany()
+            .HasForeignKey(u => u.EmployeeId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Username)
+            .IsUnique();
     }
 }

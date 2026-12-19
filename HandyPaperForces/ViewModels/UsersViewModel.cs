@@ -1,0 +1,79 @@
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Windows;
+using HandyPaperForces.Data;
+using HandyPaperForces.Models;
+using HandyPaperForces.Services;
+using HandyPaperForces.Views;
+using Microsoft.EntityFrameworkCore;
+
+namespace HandyPaperForces.ViewModels;
+
+public class UsersViewModel : ViewModelBase
+{
+    public ObservableCollection<User> Users { get; } = new();
+
+    private User? _selected;
+    public User? Selected
+    {
+        get => _selected;
+        set => Set(ref _selected, value);
+    }
+
+    public RelayCommand NewCommand { get; }
+    public RelayCommand EditCommand { get; }
+    public RelayCommand DeleteCommand { get; }
+
+    public UsersViewModel()
+    {
+        NewCommand = new RelayCommand(New);
+        EditCommand = new RelayCommand(Edit, () => Selected != null);
+        DeleteCommand = new RelayCommand(Delete, () => Selected != null);
+        Reload();
+    }
+
+    public void Reload()
+    {
+        Users.Clear();
+        using var db = new AppDbContext();
+        foreach (var u in db.Users.Include(u => u.Employee).OrderBy(u => u.Username))
+            Users.Add(u);
+    }
+
+    private void New()
+    {
+        var win = new UserEditWindow(new User());
+        if (win.ShowDialog() == true) Reload();
+    }
+
+    private void Edit()
+    {
+        if (Selected == null) return;
+        var win = new UserEditWindow(Selected);
+        if (win.ShowDialog() == true) Reload();
+    }
+
+    private void Delete()
+    {
+        if (Selected == null) return;
+        if (Selected.Id == CurrentSession.CurrentUser?.Id)
+        {
+            MessageBox.Show("You can't delete the account you're currently logged in as.", "Can't delete",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var r = MessageBox.Show($"Delete user \"{Selected.Username}\"? This cannot be undone.",
+            "Delete user", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (r != MessageBoxResult.Yes) return;
+
+        using var db = new AppDbContext();
+        var entity = db.Users.Find(Selected.Id);
+        if (entity != null)
+        {
+            db.Users.Remove(entity);
+            db.SaveChanges();
+        }
+        Reload();
+    }
+}

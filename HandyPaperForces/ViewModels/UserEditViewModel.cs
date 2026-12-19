@@ -1,0 +1,79 @@
+using System.Collections.ObjectModel;
+using System.Linq;
+using HandyPaperForces.Data;
+using HandyPaperForces.Models;
+using HandyPaperForces.Services;
+
+namespace HandyPaperForces.ViewModels;
+
+public class UserEditViewModel : ViewModelBase
+{
+    private readonly int _id;
+    public bool IsNew => _id == 0;
+
+    private string _username = "";
+    public string Username { get => _username; set => Set(ref _username, value); }
+
+    public string[] RoleOptions { get; } = { "Admin", "Standard" };
+
+    private string _role = "Standard";
+    public string Role { get => _role; set => Set(ref _role, value); }
+
+    private bool _active = true;
+    public bool Active { get => _active; set => Set(ref _active, value); }
+
+    public ObservableCollection<Employee> Employees { get; } = new();
+
+    private Employee? _selectedEmployee;
+    public Employee? SelectedEmployee { get => _selectedEmployee; set => Set(ref _selectedEmployee, value); }
+
+    public UserEditViewModel(User user)
+    {
+        _id = user.Id;
+
+        using var db = new AppDbContext();
+        foreach (var e in db.Employees.OrderBy(e => e.Name))
+            Employees.Add(e);
+
+        Username = user.Username;
+        Role = string.IsNullOrWhiteSpace(user.Role) ? "Standard" : user.Role;
+        Active = user.Id == 0 ? true : user.Active;
+        if (user.EmployeeId is int eid) _selectedEmployee = Employees.FirstOrDefault(e => e.Id == eid);
+    }
+
+    /// <summary>password/confirmPassword: required for a new user; optional for an edit (leave blank to keep the current password).</summary>
+    public string? Save(string password, string confirmPassword)
+    {
+        if (string.IsNullOrWhiteSpace(Username))
+            return "Username is required.";
+
+        if (IsNew && string.IsNullOrEmpty(password))
+            return "Password is required for a new user.";
+
+        if (!string.IsNullOrEmpty(password) && password != confirmPassword)
+            return "Passwords don't match.";
+
+        if (!string.IsNullOrEmpty(password) && password.Length < 4)
+            return "Password must be at least 4 characters.";
+
+        using var db = new AppDbContext();
+
+        var duplicate = db.Users.FirstOrDefault(u => u.Username == Username.Trim() && u.Id != _id);
+        if (duplicate != null)
+            return "That username is already taken.";
+
+        User entity = _id == 0 ? new User() : db.Users.Find(_id) ?? new User();
+
+        entity.Username = Username.Trim();
+        entity.Role = Role;
+        entity.Active = Active;
+        entity.EmployeeId = SelectedEmployee?.Id;
+
+        if (!string.IsNullOrEmpty(password))
+            entity.PasswordHash = AuthService.HashPassword(password);
+
+        if (_id == 0) db.Users.Add(entity);
+        db.SaveChanges();
+        return null;
+    }
+}

@@ -11,6 +11,7 @@ public class Company
     public string Phone { get; set; } = "";
     public string Email { get; set; } = "";
     public string Website { get; set; } = "";
+    public string ShopHours { get; set; } = "";
 
     public byte[]? Logo { get; set; }
 
