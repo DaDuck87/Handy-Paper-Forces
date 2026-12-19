@@ -18,7 +18,11 @@ public class ProjectTaskViewModel : ViewModelBase
     private ProjectTaskViewModel? _dependsOn;
     public ProjectTaskViewModel? DependsOn { get => _dependsOn; set => Set(ref _dependsOn, value); }
 
-    public DateTime EndDate => StartDate.AddDays(Math.Max(1, DurationDays) - 1);
+    public DateTime EndDate => HandyPaperForces.Models.ShopCalendar.EndDate(StartDate, DurationDays);
+
+    /// <summary>Set when the task came from an assembly added to the project.</summary>
+    public ProjectAssemblyItem? FromAssembly { get; set; }
+    public string AssemblyLabel => FromAssembly?.ToString() ?? "";
 
     public string DependsOnLabel => DependsOn == null ? "" : $"After: {DependsOn.Name}";
 }

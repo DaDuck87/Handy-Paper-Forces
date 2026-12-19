@@ -52,6 +52,23 @@ public class ProjectEditViewModel : ViewModelBase
 
     public event Action? TasksChanged;
 
+    // ---- Assemblies & components ----
+    public ObservableCollection<Assembly> LibraryAssemblies { get; } = new();
+    private Assembly? _pickedAssembly;
+    public Assembly? PickedAssembly { get => _pickedAssembly; set => Set(ref _pickedAssembly, value); }
+    private decimal _pickedAssemblyQty = 1;
+    public decimal PickedAssemblyQty { get => _pickedAssemblyQty; set => Set(ref _pickedAssemblyQty, value); }
+
+    public ObservableCollection<ProjectAssemblyItem> Assemblies { get; } = new();
+    private ProjectAssemblyItem? _selectedAssembly;
+    public ProjectAssemblyItem? SelectedAssembly { get => _selectedAssembly; set => Set(ref _selectedAssembly, value); }
+    public ObservableCollection<ProjectComponentItem> ProjectComponents { get; } = new();
+    public decimal TotalComponentHours => ProjectComponents.Sum(c => c.TotalHours);
+    public bool HasAssemblyLibrary => LibraryAssemblies.Count > 0;
+
+    public RelayCommand AddAssemblyCommand { get; }
+    public RelayCommand RemoveAssemblyCommand { get; }
+
     // ---- Attachments ----
     public ObservableCollection<AttachmentViewModel> Attachments { get; } = new();
     public RelayCommand AddAttachmentCommand { get; }
@@ -73,12 +90,33 @@ public class ProjectEditViewModel : ViewModelBase
         foreach (var c in db.Clients.OrderBy(c => c.Company))
             Clients.Add(c);
 
+        foreach (var a in db.Assemblies.Include(a => a.Components).ThenInclude(c => c.Component).Include(a => a.Tasks)
+                     .OrderBy(a => a.Name).ToList())
+            LibraryAssemblies.Add(a);
+
         if (id is int projectId)
         {
             var p = db.Projects
                 .Include(p => p.Tasks)
                 .Include(p => p.Attachments)
+                .Include(p => p.Assemblies)
+                .Include(p => p.Components)
                 .First(p => p.Id == projectId);
+
+            var paById = new Dictionary<int, ProjectAssemblyItem>();
+            foreach (var pa in p.Assemblies.OrderBy(a => a.AddedAt))
+            {
+                var item = new ProjectAssemblyItem { AssemblyId = pa.AssemblyId, Name = pa.Name, Quantity = pa.Quantity, AddedAt = pa.AddedAt };
+                Assemblies.Add(item);
+                paById[pa.Id] = item;
+            }
+            foreach (var c in p.Components.OrderBy(c => c.Id))
+                ProjectComponents.Add(new ProjectComponentItem
+                {
+                    FromAssembly = c.ProjectAssemblyId is int cpa && paById.TryGetValue(cpa, out var fa) ? fa : null,
+                    ComponentId = c.ComponentId, Name = c.Name, Group = c.Group, Style = c.Style,
+                    MinutesPerUnit = c.MinutesPerUnit, Quantity = c.Quantity
+                });
 
             Name = p.Name;
             Location = p.Location;
@@ -91,6 +129,7 @@ public class ProjectEditViewModel : ViewModelBase
             foreach (var t in p.Tasks)
             {
                 var vm = new ProjectTaskViewModel { Id = t.Id, Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays };
+                if (t.ProjectAssemblyId is int tpa && paById.TryGetValue(tpa, out var tfa)) vm.FromAssembly = tfa;
                 Tasks.Add(vm);
                 vmById[t.Id] = vm;
             }
@@ -104,6 +143,10 @@ public class ProjectEditViewModel : ViewModelBase
                 Attachments.Add(new AttachmentViewModel { Id = a.Id, FileName = a.FileName, RelativePath = a.RelativePath, AddedAt = a.AddedAt });
         }
 
+        RefreshAssemblyStats();
+        AddAssemblyCommand = new RelayCommand(AddAssembly, () => PickedAssembly != null);
+        RemoveAssemblyCommand = new RelayCommand(RemoveAssembly, () => SelectedAssembly != null);
+
         AddTaskCommand = new RelayCommand(AddTask);
         EditTaskCommand = new RelayCommand(EditTask, () => SelectedTask != null);
         RemoveTaskCommand = new RelayCommand(RemoveTask, () => SelectedTask != null);
@@ -111,6 +154,79 @@ public class ProjectEditViewModel : ViewModelBase
         AddAttachmentCommand = new RelayCommand(AddAttachment, () => IsSaved);
         RemoveAttachmentCommand = new RelayCommand(RemoveAttachment, () => SelectedAttachment != null);
         OpenAttachmentCommand = new RelayCommand(OpenAttachment, () => SelectedAttachment != null);
+    }
+
+    /// <summary>Adds an assembly: its components (x quantity) go on the project, and its tasks are
+    /// added to the schedule in order, each after the previous one.</summary>
+    private void AddAssembly()
+    {
+        var a = PickedAssembly;
+        if (a == null) return;
+        var qty = PickedAssemblyQty <= 0 ? 1 : PickedAssemblyQty;
+
+        var item = new ProjectAssemblyItem { AssemblyId = a.Id, Name = a.Name, Quantity = qty, AddedAt = DateTime.Now };
+        Assemblies.Add(item);
+
+        foreach (var c in a.Components.OrderBy(c => c.SortOrder))
+        {
+            if (c.Component == null) continue;
+            ProjectComponents.Add(new ProjectComponentItem
+            {
+                FromAssembly = item, ComponentId = c.ComponentId, Name = c.Component.Name, Group = c.Component.Group,
+                Style = c.Component.Style, MinutesPerUnit = c.Component.MinutesPerUnit, Quantity = c.Quantity * qty
+            });
+        }
+
+        ProjectTaskViewModel? prev = null;
+        var label = qty == 1 ? a.Name : $"{a.Name} x{qty:0.##}";
+        foreach (var (name, hours) in AssemblyPlanner.TaskPlan(a))
+        {
+            var task = new ProjectTaskViewModel
+            {
+                Name = $"{label}: {name}",
+                DurationDays = ShopCalendar.DaysForHours(hours * qty),
+                StartDate = prev == null ? ShopCalendar.NextWorkDay(StartDate) : ShopCalendar.NextWorkDay(prev.EndDate.AddDays(1)),
+                DependsOn = prev,
+                FromAssembly = item,
+            };
+            Tasks.Add(task);
+            prev = task;
+        }
+
+        PickedAssemblyQty = 1;
+        RefreshAssemblyStats();
+        TasksChanged?.Invoke();
+    }
+
+    private void RemoveAssembly()
+    {
+        var item = SelectedAssembly;
+        if (item == null) return;
+        if (MessageBox.Show($"Remove \"{item}\" and the components and tasks it added?", "Remove assembly",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        var removing = Tasks.Where(t => t.FromAssembly == item).ToList();
+        foreach (var t in Tasks.Where(t => t.DependsOn != null && removing.Contains(t.DependsOn)))
+            t.DependsOn = null;
+        foreach (var t in removing) Tasks.Remove(t);
+        foreach (var c in ProjectComponents.Where(c => c.FromAssembly == item).ToList()) ProjectComponents.Remove(c);
+        Assemblies.Remove(item);
+        RefreshAssemblyStats();
+        TasksChanged?.Invoke();
+    }
+
+    private void RefreshAssemblyStats()
+    {
+        foreach (var a in Assemblies)
+        {
+            a.TotalHours = ProjectComponents.Where(c => c.FromAssembly == a).Sum(c => c.TotalHours);
+            a.TaskCount = Tasks.Count(t => t.FromAssembly == a);
+        }
+        // Rebuild so the grid shows the new numbers (plain items don't raise change events).
+        var list = Assemblies.ToList();
+        Assemblies.Clear();
+        foreach (var a in list) Assemblies.Add(a);
+        OnPropertyChanged(nameof(TotalComponentHours));
     }
 
     private void AddTask()
@@ -146,7 +262,7 @@ public class ProjectEditViewModel : ViewModelBase
     {
         using var db = new AppDbContext();
         Project entity = _id is int id
-            ? db.Projects.Include(p => p.Tasks).First(p => p.Id == id)
+            ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).First(p => p.Id == id)
             : new Project();
 
         entity.Name = Name.Trim();
@@ -156,12 +272,30 @@ public class ProjectEditViewModel : ViewModelBase
         entity.Status = Status;
         entity.Notes = Notes.Trim();
 
-        // Replace tasks wholesale, same pattern used for document line items.
+        // Replace tasks, assemblies and components wholesale, same pattern used for document line items.
         entity.Tasks.Clear();
+        entity.Components.Clear();
+        entity.Assemblies.Clear();
+        var paToEntity = new Dictionary<ProjectAssemblyItem, ProjectAssembly>();
+        foreach (var a in Assemblies)
+        {
+            var pa = new ProjectAssembly { AssemblyId = a.AssemblyId, Name = a.Name, Quantity = a.Quantity, AddedAt = a.AddedAt };
+            entity.Assemblies.Add(pa);
+            paToEntity[a] = pa;
+        }
+        foreach (var c in ProjectComponents)
+            entity.Components.Add(new ProjectComponent
+            {
+                ProjectAssembly = c.FromAssembly != null && paToEntity.TryGetValue(c.FromAssembly, out var cpa) ? cpa : null,
+                ComponentId = c.ComponentId, Name = c.Name, Group = c.Group, Style = c.Style,
+                MinutesPerUnit = c.MinutesPerUnit, Quantity = c.Quantity
+            });
+
         var vmToEntity = new Dictionary<ProjectTaskViewModel, ProjectTask>();
         foreach (var t in Tasks)
         {
             var taskEntity = new ProjectTask { Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays };
+            if (t.FromAssembly != null && paToEntity.TryGetValue(t.FromAssembly, out var tpa)) taskEntity.ProjectAssembly = tpa;
             entity.Tasks.Add(taskEntity);
             vmToEntity[t] = taskEntity;
         }

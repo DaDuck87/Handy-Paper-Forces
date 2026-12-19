@@ -39,6 +39,82 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("ActivityLog");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.Assembly", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Assemblies");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.AssemblyComponent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AssemblyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ComponentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssemblyId");
+
+                    b.HasIndex("ComponentId");
+
+                    b.ToTable("AssemblyComponents");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.AssemblyTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AssemblyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("HoursPerAssembly")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssemblyId");
+
+                    b.ToTable("AssemblyTasks");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.Attachment", b =>
                 {
                     b.Property<int>("Id")
@@ -805,6 +881,37 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("Projects");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ProjectAssembly", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AssemblyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssemblyId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectAssemblies");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.ProjectAttachment", b =>
                 {
                     b.Property<int>("Id")
@@ -832,6 +939,50 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("ProjectAttachments");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ProjectComponent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ComponentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MinutesPerUnit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ProjectAssemblyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Style")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComponentId");
+
+                    b.HasIndex("ProjectAssemblyId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectComponents");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.ProjectTask", b =>
                 {
                     b.Property<int>("Id")
@@ -848,6 +999,9 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ProjectAssemblyId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("ProjectId")
                         .HasColumnType("INTEGER");
 
@@ -857,6 +1011,8 @@ namespace HandyPaperForces.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DependsOnTaskId");
+
+                    b.HasIndex("ProjectAssemblyId");
 
                     b.HasIndex("ProjectId");
 
@@ -1372,6 +1528,36 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("WorkOrders");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.AssemblyComponent", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Assembly", "Assembly")
+                        .WithMany("Components")
+                        .HasForeignKey("AssemblyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HandyPaperForces.Models.FabricationComponent", "Component")
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Assembly");
+
+                    b.Navigation("Component");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.AssemblyTask", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Assembly", "Assembly")
+                        .WithMany("Tasks")
+                        .HasForeignKey("AssemblyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Assembly");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.Attachment", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.Document", "Document")
@@ -1548,6 +1734,22 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Client");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ProjectAssembly", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Assembly", null)
+                        .WithMany()
+                        .HasForeignKey("AssemblyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HandyPaperForces.Models.Project", "Project")
+                        .WithMany("Assemblies")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.ProjectAttachment", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.Project", "Project")
@@ -1559,12 +1761,40 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ProjectComponent", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.FabricationComponent", null)
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HandyPaperForces.Models.ProjectAssembly", "ProjectAssembly")
+                        .WithMany()
+                        .HasForeignKey("ProjectAssemblyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HandyPaperForces.Models.Project", "Project")
+                        .WithMany("Components")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+
+                    b.Navigation("ProjectAssembly");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.ProjectTask", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.ProjectTask", "DependsOnTask")
                         .WithMany()
                         .HasForeignKey("DependsOnTaskId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HandyPaperForces.Models.ProjectAssembly", "ProjectAssembly")
+                        .WithMany()
+                        .HasForeignKey("ProjectAssemblyId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("HandyPaperForces.Models.Project", "Project")
                         .WithMany("Tasks")
@@ -1575,6 +1805,8 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("DependsOnTask");
 
                     b.Navigation("Project");
+
+                    b.Navigation("ProjectAssembly");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.PurchaseOrder", b =>
@@ -1713,6 +1945,13 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.Assembly", b =>
+                {
+                    b.Navigation("Components");
+
+                    b.Navigation("Tasks");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.Document", b =>
                 {
                     b.Navigation("Attachments");
@@ -1734,7 +1973,11 @@ namespace HandyPaperForces.Data.Migrations
 
             modelBuilder.Entity("HandyPaperForces.Models.Project", b =>
                 {
+                    b.Navigation("Assemblies");
+
                     b.Navigation("Attachments");
+
+                    b.Navigation("Components");
 
                     b.Navigation("Tasks");
                 });

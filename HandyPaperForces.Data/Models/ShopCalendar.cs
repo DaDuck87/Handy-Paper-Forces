@@ -11,11 +11,21 @@ public static class ShopCalendar
     public static bool Enabled { get; set; }
     public static bool[] WorkingDays { get; set; } = { false, true, true, true, true, true, false }; // Sun..Sat
 
+    /// <summary>Shop hours in one working day (from open/close when shop hours are on, else 8).</summary>
+    public static decimal HoursPerDay { get; set; } = 8m;
+
     public static void Load(Company c)
     {
         Enabled = c.ShopHoursEnabled;
         WorkingDays = ParseDays(c.WorkingDays);
+        HoursPerDay = 8m;
+        if (c.ShopHoursEnabled && TimeSpan.TryParse(c.ShopOpen, out var open) && TimeSpan.TryParse(c.ShopClose, out var close) && close > open)
+            HoursPerDay = (decimal)(close - open).TotalHours;
     }
+
+    /// <summary>Working days needed for a number of shop hours (at least 1).</summary>
+    public static int DaysForHours(decimal hours)
+        => Math.Max(1, (int)Math.Ceiling(hours / (HoursPerDay <= 0 ? 8m : HoursPerDay)));
 
     public static bool[] ParseDays(string? mask)
     {

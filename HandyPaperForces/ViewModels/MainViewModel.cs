@@ -54,6 +54,7 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowSettingsCommand { get; }
     public RelayCommand RunRecurringCommand { get; }
     public RelayCommand ShowCalendarCommand { get; }
+    public RelayCommand ShowAssembliesCommand { get; }
     public RelayCommand ShowRfqsCommand { get; }
     public RelayCommand ShowRfisCommand { get; }
     public RelayCommand ShowReservationsCommand { get; }
@@ -95,6 +96,7 @@ public class MainViewModel : ViewModelBase
         ShowDashboardCommand = new RelayCommand(ShowDashboard);
         ShowSettingsCommand = new RelayCommand(ShowSettings);
         RunRecurringCommand = new RelayCommand(RunRecurring);
+        ShowAssembliesCommand = new RelayCommand(() => { ActiveNav = "assemblies"; CurrentView = new AssembliesView(); });
         ShowCalendarCommand = new RelayCommand(() => { ActiveNav = "calendar"; CurrentView = new CalendarView(); });
         ShowRfqsCommand = new RelayCommand(() => { ActiveNav = "rfqs"; CurrentView = new RfqsView(); });
         ShowRfisCommand = new RelayCommand(() => { ActiveNav = "rfis"; CurrentView = new RfisView(); });

@@ -47,6 +47,11 @@ public class AppDbContext : DbContext
     public DbSet<RfqVendor> RfqVendors => Set<RfqVendor>();
     public DbSet<Rfi> Rfis => Set<Rfi>();
     public DbSet<PartReservation> PartReservations => Set<PartReservation>();
+    public DbSet<Assembly> Assemblies => Set<Assembly>();
+    public DbSet<AssemblyComponent> AssemblyComponents => Set<AssemblyComponent>();
+    public DbSet<AssemblyTask> AssemblyTasks => Set<AssemblyTask>();
+    public DbSet<ProjectAssembly> ProjectAssemblies => Set<ProjectAssembly>();
+    public DbSet<ProjectComponent> ProjectComponents => Set<ProjectComponent>();
 
     /// <summary>Username written into the activity log / trash. Set by the app at sign-in.</summary>
     public static string CurrentUserName { get; set; } = "";
@@ -304,6 +309,18 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Rfi>().HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<PartReservation>().HasOne(r => r.Part).WithMany().HasForeignKey(r => r.PartId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<PartReservation>().HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.SetNull);
+
+        // ---- Assemblies ----
+        modelBuilder.Entity<Assembly>().HasMany(a => a.Components).WithOne(c => c.Assembly!).HasForeignKey(c => c.AssemblyId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Assembly>().HasMany(a => a.Tasks).WithOne(t => t.Assembly!).HasForeignKey(t => t.AssemblyId).OnDelete(DeleteBehavior.Cascade);
+        // Deleting a library component removes it from any assembly that uses it.
+        modelBuilder.Entity<AssemblyComponent>().HasOne(c => c.Component).WithMany().HasForeignKey(c => c.ComponentId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Project>().HasMany(p => p.Assemblies).WithOne(a => a.Project!).HasForeignKey(a => a.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Project>().HasMany(p => p.Components).WithOne(c => c.Project!).HasForeignKey(c => c.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ProjectAssembly>().HasOne<Assembly>().WithMany().HasForeignKey(a => a.AssemblyId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<ProjectComponent>().HasOne(c => c.ProjectAssembly).WithMany().HasForeignKey(c => c.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<ProjectComponent>().HasOne<FabricationComponent>().WithMany().HasForeignKey(c => c.ComponentId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectAssembly).WithMany().HasForeignKey(t => t.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
     }
 
     // ------------------------------------------------------------------
@@ -326,6 +343,7 @@ public class AppDbContext : DbContext
         [typeof(Rfq)] = "RFQ",
         [typeof(Rfi)] = "RFI",
         [typeof(TimeEstimate)] = "Time estimate",
+        [typeof(Assembly)] = "Assembly",
     };
 
     // Top-level records worth a line in the activity log (child rows like line items are skipped).
@@ -363,6 +381,7 @@ public class AppDbContext : DbContext
         Rfq r => $"RFQ #{r.Number}" + (string.IsNullOrWhiteSpace(r.Subject) ? "" : $" ({r.Subject})"),
         Rfi r => $"RFI #{r.Number}" + (string.IsNullOrWhiteSpace(r.Subject) ? "" : $" ({r.Subject})"),
         TimeEstimate t => t.Name,
+        Assembly asm => asm.Name,
         Payment pay => $"{pay.Amount:C}",
         User u => u.Username,
         PriceListItem pl => pl.Description,

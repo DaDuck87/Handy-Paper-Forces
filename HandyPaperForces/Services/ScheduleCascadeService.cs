@@ -36,7 +36,7 @@ public static class ScheduleCascadeService
                 if (resolved.Contains(t.Id)) continue;
                 if (t.DependsOnTaskId is int predId && byId.TryGetValue(predId, out var pred) && resolved.Contains(predId))
                 {
-                    t.StartDate = pred.EndDate.AddDays(1);
+                    t.StartDate = ShopCalendar.NextWorkDay(pred.EndDate.AddDays(1));
                     resolved.Add(t.Id);
                 }
             }

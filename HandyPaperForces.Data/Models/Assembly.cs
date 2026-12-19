@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace HandyPaperForces.Models;
+
+// A reusable assembly (e.g. "Rolling rack bay"): a set of library components with
+// quantities, plus the shop tasks needed to build one. Adding an assembly to a project
+// copies its components (x quantity) and tasks onto the project.
+public class Assembly
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Notes { get; set; } = "";
+    public List<AssemblyComponent> Components { get; set; } = new();
+    public List<AssemblyTask> Tasks { get; set; } = new();
+
+    public decimal MinutesPerAssembly => Components.Sum(c => c.TotalMinutes);
+    public decimal HoursPerAssembly => MinutesPerAssembly / 60m;
+    public int ComponentCount => Components.Count;
+    public int TaskCount => Tasks.Count;
+    public override string ToString() => Name;
+}
+
+public class AssemblyComponent
+{
+    public int Id { get; set; }
+    public int AssemblyId { get; set; }
+    public Assembly? Assembly { get; set; }
+    public int ComponentId { get; set; }
+    public FabricationComponent? Component { get; set; }
+    public decimal Quantity { get; set; } = 1;
+    public int SortOrder { get; set; }
+
+    public decimal TotalMinutes => (Component?.MinutesPerUnit ?? 0) * Quantity;
+}
+
+public class AssemblyTask
+{
+    public int Id { get; set; }
+    public int AssemblyId { get; set; }
+    public Assembly? Assembly { get; set; }
+    public string Name { get; set; } = "";
+    public decimal HoursPerAssembly { get; set; } = 1;   // shop hours to do this step for ONE assembly
+    public int SortOrder { get; set; }
+}
+
+// An assembly added to a project (a copy taken at the time it was added).
+public class ProjectAssembly
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public Project? Project { get; set; }
+    public int? AssemblyId { get; set; }          // the library assembly it came from (may be deleted later)
+    public string Name { get; set; } = "";
+    public decimal Quantity { get; set; } = 1;
+    public DateTime AddedAt { get; set; } = DateTime.Now;
+}
+
+// A component line on a project, usually coming from an assembly.
+public class ProjectComponent
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public Project? Project { get; set; }
+    public int? ProjectAssemblyId { get; set; }
+    public ProjectAssembly? ProjectAssembly { get; set; }
+    public int? ComponentId { get; set; }          // library component (may be deleted later)
+    public string Name { get; set; } = "";
+    public string Group { get; set; } = "";
+    public string Style { get; set; } = "";
+    public decimal MinutesPerUnit { get; set; }
+    public decimal Quantity { get; set; }          // total for the project (per-assembly qty x assemblies)
+    public decimal TotalMinutes => MinutesPerUnit * Quantity;
+    public decimal TotalHours => TotalMinutes / 60m;
+}

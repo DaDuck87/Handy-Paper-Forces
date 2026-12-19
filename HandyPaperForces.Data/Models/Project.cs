@@ -18,4 +18,6 @@ public class Project
 
     public List<ProjectTask> Tasks { get; set; } = new();
     public List<ProjectAttachment> Attachments { get; set; } = new();
+    public List<ProjectAssembly> Assemblies { get; set; } = new();
+    public List<ProjectComponent> Components { get; set; } = new();
 }

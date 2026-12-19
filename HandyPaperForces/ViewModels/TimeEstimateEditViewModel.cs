@@ -71,6 +71,14 @@ public class TimeEstimateEditViewModel : ViewModelBase
     public decimal TotalCost => TotalHours * (LaborRatePerHour + Math.Max(0, CrewSize - 1) * AdditionalLaborRatePerHour);
 
     public RelayCommand AddItemCommand { get; }
+
+    // Add a whole assembly's components at once.
+    public ObservableCollection<Assembly> LibraryAssemblies { get; } = new();
+    private Assembly? _pickedAssembly;
+    public Assembly? PickedAssembly { get => _pickedAssembly; set => Set(ref _pickedAssembly, value); }
+    private decimal _pickedAssemblyQty = 1;
+    public decimal PickedAssemblyQty { get => _pickedAssemblyQty; set => Set(ref _pickedAssemblyQty, value); }
+    public RelayCommand AddAssemblyCommand { get; }
     public RelayCommand RemoveItemCommand { get; }
 
     public TimeEstimateEditViewModel(int? id)
@@ -120,6 +128,9 @@ public class TimeEstimateEditViewModel : ViewModelBase
         }
 
         AddItemCommand = new RelayCommand(AddItem, () => PickedComponent != null);
+        foreach (var a in db.Assemblies.Include(a => a.Components).ThenInclude(c => c.Component).OrderBy(a => a.Name).ToList())
+            LibraryAssemblies.Add(a);
+        AddAssemblyCommand = new RelayCommand(AddAssembly, () => PickedAssembly != null);
         RemoveItemCommand = new RelayCommand(RemoveItem, () => SelectedItem != null);
 
         Items.CollectionChanged += (_, _) => RecalcTotals();
@@ -135,6 +146,22 @@ public class TimeEstimateEditViewModel : ViewModelBase
         item.PropertyChanged += (_, _) => RecalcTotals();
         Items.Add(item);
         PickedQuantity = 1;
+    }
+
+    private void AddAssembly()
+    {
+        if (PickedAssembly == null) return;
+        var qty = PickedAssemblyQty <= 0 ? 1 : PickedAssemblyQty;
+        foreach (var c in PickedAssembly.Components.OrderBy(c => c.SortOrder))
+        {
+            if (c.Component == null) continue;
+            var item = TimeEstimateItemEditViewModel.FromComponent(c.Component);
+            item.Quantity = c.Quantity * qty;
+            item.SortOrder = Items.Count;
+            item.PropertyChanged += (_, _) => RecalcTotals();
+            Items.Add(item);
+        }
+        PickedAssemblyQty = 1;
     }
 
     private void RemoveItem()

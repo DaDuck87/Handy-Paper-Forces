@@ -17,6 +17,10 @@ public class ProjectTask
     public DateTime StartDate { get; set; } = DateTime.Today;
     public int DurationDays { get; set; } = 1;
 
+    // Set when the task was created by adding an assembly to the project.
+    public int? ProjectAssemblyId { get; set; }
+    public ProjectAssembly? ProjectAssembly { get; set; }
+
     public int? DependsOnTaskId { get; set; }
     public ProjectTask? DependsOnTask { get; set; }
 

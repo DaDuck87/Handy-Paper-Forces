@@ -57,13 +57,22 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
-                        <TextBlock Text="Add component:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
+                        <TextBlock Text="Add assembly:" VerticalAlignment="Center" Margin="0,0,8,8" Width="100"/>
+                        <ComboBox Width="220" ItemsSource="{Binding LibraryAssemblies}" SelectedItem="{Binding PickedAssembly}" DisplayMemberPath="Name"/>
+                        <TextBlock Text="Qty:" VerticalAlignment="Center" Margin="12,0,6,8"/>
+                        <TextBox Width="60" Text="{Binding PickedAssemblyQty, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Button Content="+ Add assembly" Command="{Binding AddAssemblyCommand}" Margin="12,0,0,8"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Add component:" VerticalAlignment="Center" Margin="0,0,8,8" Width="100"/>
                         <ComboBox Width="220" ItemsSource="{Binding LibraryComponents}" SelectedItem="{Binding PickedComponent}" DisplayMemberPath="Name"/>
                         <TextBlock Text="Qty:" VerticalAlignment="Center" Margin="12,0,6,0"/>
                         <TextBox Width="60" Text="{Binding PickedQuantity, UpdateSourceTrigger=PropertyChanged}"/>
                         <Button Content="+ Add" Command="{Binding AddItemCommand}" Margin="12,0,0,0"/>
                         <Button Content="Remove selected" Command="{Binding RemoveItemCommand}" Background="#B4232D" Foreground="White"/>
+                    </StackPanel>
                     </StackPanel>
 
                     <DataGrid x:Name="ItemsGrid" Grid.Row="1"
