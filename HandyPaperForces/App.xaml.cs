@@ -69,6 +69,11 @@ public partial class App : Application
             var mainWindow = new MainWindow();
             MainWindow = mainWindow;
             mainWindow.Show();
+
+            // Now that the real main window is up, let closing *it* end the app normally
+            // (we started as OnExplicitShutdown so that the login window closing first
+            // didn't shut the whole application down before the main window ever opened).
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
         }
         catch (Exception ex)
         {
