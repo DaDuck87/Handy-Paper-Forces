@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using HandyPaperForces.Data;
 using HandyPaperForces.Services;
@@ -57,14 +58,30 @@ public partial class App : Application
             // Best-effort local backup -- never blocks startup on failure.
             try { BackupService.RunDailyBackupIfNeeded(); } catch { /* best-effort on startup */ }
 
-            var login = new Views.LoginWindow();
-            if (login.ShowDialog() != true || login.LoggedInUser == null)
-            {
-                Shutdown();
-                return;
-            }
+            // "Keep me logged in": if a remembered user is on file and still a valid, active
+            // account, skip the login screen entirely.
+            Models.User? rememberedUser = null;
+            var rememberedId = AppConfig.GetRememberedUserId();
+            if (rememberedId.HasValue)
+                rememberedUser = db.Users.FirstOrDefault(u => u.Id == rememberedId.Value && u.Active);
 
-            Services.CurrentSession.CurrentUser = login.LoggedInUser;
+            if (rememberedUser != null)
+            {
+                Services.CurrentSession.CurrentUser = rememberedUser;
+            }
+            else
+            {
+                if (rememberedId.HasValue) AppConfig.ClearRememberedUser(); // stale/deactivated -- stop trying it
+
+                var login = new Views.LoginWindow();
+                if (login.ShowDialog() != true || login.LoggedInUser == null)
+                {
+                    Shutdown();
+                    return;
+                }
+
+                Services.CurrentSession.CurrentUser = login.LoggedInUser;
+            }
 
             var mainWindow = new MainWindow();
             MainWindow = mainWindow;

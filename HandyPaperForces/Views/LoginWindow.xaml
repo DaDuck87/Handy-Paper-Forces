@@ -32,6 +32,7 @@
                 <Label Content="Confirm password"/>
                 <PasswordBox x:Name="ConfirmPasswordBox" Padding="8,6" Margin="0,0,0,8"/>
             </StackPanel>
+            <CheckBox x:Name="RememberMeBox" Content="Keep me logged in" IsChecked="True" Margin="0,8,0,0"/>
             <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
 

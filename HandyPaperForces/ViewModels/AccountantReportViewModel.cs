@@ -42,14 +42,18 @@ public class AccountantReportViewModel : ViewModelBase
     {
         using var db = new AppDbContext();
 
+        // SQLite's EF Core provider can't translate Sum() over decimal into SQL, so the
+        // amounts have to be pulled into memory before summing/grouping.
         TotalRevenue = db.Payments
             .Where(p => p.Date >= DateFrom.Date && p.Date <= DateTo.Date)
-            .Sum(p => (decimal?)p.Amount) ?? 0m;
+            .AsEnumerable()
+            .Sum(p => p.Amount);
 
         ExpensesByCategory.Clear();
 
         var expenseTotals = db.Expenses
             .Where(e => e.Date >= DateFrom.Date && e.Date <= DateTo.Date)
+            .AsEnumerable()
             .GroupBy(e => e.Category)
             .Select(g => new AccountantCategoryRow { Category = g.Key, Total = g.Sum(e => e.Amount) })
             .OrderByDescending(r => r.Total)

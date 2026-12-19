@@ -1,4 +1,5 @@
 using System.Windows;
+using HandyPaperForces.Data;
 using HandyPaperForces.Models;
 using HandyPaperForces.ViewModels;
 
@@ -29,19 +30,18 @@ public partial class LoginWindow : Window
 
     private void Action_Click(object sender, RoutedEventArgs e)
     {
-        if (_vm.IsFirstRun)
-        {
-            var user = _vm.CreateFirstAdmin(PasswordBox.Password, ConfirmPasswordBox.Password);
-            if (user == null) return;
-            LoggedInUser = user;
-            DialogResult = true;
-        }
+        User? user = _vm.IsFirstRun
+            ? _vm.CreateFirstAdmin(PasswordBox.Password, ConfirmPasswordBox.Password)
+            : _vm.TryLogin(PasswordBox.Password);
+
+        if (user == null) return;
+
+        if (RememberMeBox.IsChecked == true)
+            AppConfig.SetRememberedUserId(user.Id);
         else
-        {
-            var user = _vm.TryLogin(PasswordBox.Password);
-            if (user == null) return;
-            LoggedInUser = user;
-            DialogResult = true;
-        }
+            AppConfig.ClearRememberedUser();
+
+        LoggedInUser = user;
+        DialogResult = true;
     }
 }

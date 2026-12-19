@@ -9,7 +9,8 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,0">
             <Label Content="Company"/>
             <TextBox Text="{Binding Company, UpdateSourceTrigger=PropertyChanged}"/>
             <Label Content="Contact name"/>
@@ -21,6 +22,7 @@
             <Label Content="Address"/>
             <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
         </StackPanel>
+        </ScrollViewer>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Cancel" Background="#999" Foreground="White" Click="Cancel_Click"/>

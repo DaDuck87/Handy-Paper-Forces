@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using HandyPaperForces.Data;
 using HandyPaperForces.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace HandyPaperForces.ViewModels;
 
@@ -34,22 +35,24 @@ public class JobProfitViewModel : ViewModelBase
 
         var clients = db.Clients.ToList();
 
-        // Pull each document's total as a correlated subquery (Qty*Rate summed over its Items),
-        // then group by client in memory -- avoids needing to eager-load Items on every Document.
+        // Pull each invoice's Items into memory first, then sum Qty*Rate client-side -- SQLite's
+        // EF Core provider can't translate a Sum() over decimal into SQL, so this must not run
+        // as part of the database query itself.
         var invoicedQuery = db.Documents
+            .Include(d => d.Items)
             .Where(d => d.Type == DocType.Invoice && d.ClientId != null)
-            .Select(d => new { d.ClientId, Total = d.Items.Sum(i => i.Qty * i.Rate) })
+            .ToList()
+            .Select(d => new { ClientId = d.ClientId!.Value, Total = d.Items.Sum(i => i.Qty * i.Rate) })
             .ToList();
         var invoicesByClient = invoicedQuery
-            .GroupBy(x => x.ClientId!.Value)
+            .GroupBy(x => x.ClientId)
             .ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
 
         var expensesByClient = db.Expenses
             .Where(e => e.ClientId != null)
-            .GroupBy(e => e.ClientId!.Value)
-            .Select(g => new { ClientId = g.Key, Total = g.Sum(e => e.Amount) })
             .ToList()
-            .ToDictionary(x => x.ClientId, x => x.Total);
+            .GroupBy(e => e.ClientId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
 
         foreach (var client in clients)
         {

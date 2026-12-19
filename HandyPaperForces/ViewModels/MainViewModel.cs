@@ -264,6 +264,7 @@ public class MainViewModel : ViewModelBase
         var current = Application.Current.MainWindow;
 
         CurrentSession.CurrentUser = null;
+        AppConfig.ClearRememberedUser(); // signing out always forgets "keep me logged in"
 
         var login = new LoginWindow();
         if (login.ShowDialog() != true || login.LoggedInUser == null)

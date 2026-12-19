@@ -36,17 +36,20 @@ public class Report1099ViewModel : ViewModelBase
         Rows.Clear();
         using var db = new AppDbContext();
 
+        // SQLite's EF Core provider can't translate Sum() over decimal into SQL, so pull the
+        // matching expense/vendor rows into memory first, then group and sum client-side.
         var query = db.Expenses
             .Where(e => e.VendorId != null && e.Date.Year == SelectedYear)
-            .Join(db.Vendors.Where(v => v.Is1099Subcontractor), e => e.VendorId, v => v.Id, (e, v) => new { e.Amount, Vendor = v })
-            .GroupBy(x => new { x.Vendor.Name, x.Vendor.TaxId })
+            .Join(db.Vendors.Where(v => v.Is1099Subcontractor), e => e.VendorId, v => v.Id,
+                  (e, v) => new { e.Amount, VendorName = v.Name, VendorTaxId = v.TaxId })
+            .AsEnumerable()
+            .GroupBy(x => new { x.VendorName, x.VendorTaxId })
             .Select(g => new Report1099Row
             {
-                VendorName = g.Key.Name,
-                TaxId = g.Key.TaxId,
+                VendorName = g.Key.VendorName,
+                TaxId = g.Key.VendorTaxId,
                 TotalPaid = g.Sum(x => x.Amount)
             })
-            .ToList()
             .Where(r => r.TotalPaid >= 600m)
             .OrderByDescending(r => r.TotalPaid)
             .ToList();

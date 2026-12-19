@@ -9,7 +9,8 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,0">
             <Label Content="Task name"/>
             <TextBox x:Name="NameBox"/>
             <Label Content="Duration (days)"/>
@@ -21,6 +22,7 @@
             <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="#666" TextWrapping="Wrap"
                        Text="Start date is computed automatically from the task it depends on, once saved."/>
         </StackPanel>
+        </ScrollViewer>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Cancel" Background="#999" Foreground="White" Click="Cancel_Click"/>
