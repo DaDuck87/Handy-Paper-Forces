@@ -2,7 +2,7 @@
 
 Invoices, estimates, and client management for Handy Force LLC — rewritten from the earlier Electron/React version into a native Windows app using C# and WPF, with a local SQLite database.
 
-This is a **core-subset rewrite in progress**. Done so far:
+This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 - Clients, Invoices, and Estimates — list, create, edit, delete
 - Print / PDF export (letterhead, line items, totals) via QuestPDF, opened in the system's default PDF viewer
 - Payments received / partial payments / balance due on invoices
@@ -10,14 +10,17 @@ This is a **core-subset rewrite in progress**. Done so far:
 - Signature capture (mouse/pen) stored on a document and included on the printed PDF
 - File attachments on Estimates (PDF/DWG uploads, stored under the app's data folder)
 - Company settings: logo, address, payment instructions, and an optional "Pay now" link + QR code shown on invoices
+- Work Orders — list, create, edit, delete, optionally linked to a Client and/or Project
+- Projects — list, create, edit, delete, with file attachments, a task schedule, and the Work Orders tied to that project shown right in the project editor
+- Project scheduling — tasks with day-based duration and an optional "depends on" predecessor; dependent tasks automatically reschedule to start the day after their predecessor finishes, visualized as a Gantt-style bar chart
 
-Everything else from the Electron version (work orders, projects, inventory, payroll, Gantt scheduling, the Manufacturing Time Estimator, financial tracking, etc.) will be added in the same round-by-round way as before.
+Everything else from the Electron version (inventory, payroll, the Manufacturing Time Estimator, financial tracking, etc.) will be added in the same round-by-round way as before.
 
 The project is split into two parts on purpose:
-- **`HandyPaperForces.Data`** — a plain, Windows-independent .NET 8 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF or Windows-only code lives here.
-- **`HandyPaperForces`** — the WPF desktop app (Windows-only), which references the Data library.
+- **`HandyPaperForces.Data`** — a plain .NET 8 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF-specific code lives here.
+- **`HandyPaperForces`** — the WPF desktop app, which references the Data library.
 
-This split exists so the data/business layer can eventually be reused by a mobile front end (most likely .NET MAUI, for Windows/Android/iOS from one codebase) without rebuilding the database layer from scratch — the WPF UI itself is Windows-only and would need its own mobile UI built separately.
+This split exists because `dotnet-ef`'s migration tooling can't run directly against a WPF project in every build environment; keeping the data layer in its own plain library sidesteps that.
 
 ## Requirements
 - .NET 8 SDK (or just the runtime, if running a self-contained published build)
@@ -47,8 +50,8 @@ dotnet ef migrations add <Name> -o Data/Migrations
 (`dotnet-ef` is installed as a local tool there — see `.config/dotnet-tools.json`.) The WPF app applies pending migrations automatically on startup.
 
 ## Project layout
-- `HandyPaperForces.Data/Models/` — plain data classes (Client, Document, DocItem, Payment, Attachment, Company)
+- `HandyPaperForces.Data/Models/` — plain data classes (Client, Document, DocItem, Payment, Attachment, Company, WorkOrder, Project, ProjectTask, ProjectAttachment)
 - `HandyPaperForces.Data/Data/` — the EF Core `AppDbContext` (SQLite) and migrations
-- `HandyPaperForces/Services/` — PDF generation (QuestPDF), file-attachment storage, recurring-invoice generation
+- `HandyPaperForces/Services/` — PDF generation (QuestPDF), file-attachment storage, recurring-invoice generation, project schedule cascading
 - `HandyPaperForces/ViewModels/` — MVVM view-models (hand-rolled, no external MVVM framework)
 - `HandyPaperForces/Views/` — XAML windows and user controls

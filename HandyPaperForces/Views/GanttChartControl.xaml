@@ -1,0 +1,9 @@
+<UserControl x:Class="HandyPaperForces.Views.GanttChartControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border BorderBrush="#CCC" BorderThickness="1" Background="White">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <Canvas x:Name="RootCanvas" Background="White"/>
+        </ScrollViewer>
+    </Border>
+</UserControl>

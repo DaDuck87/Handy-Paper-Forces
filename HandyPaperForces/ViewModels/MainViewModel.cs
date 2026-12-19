@@ -20,6 +20,8 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowClientsCommand { get; }
     public RelayCommand ShowInvoicesCommand { get; }
     public RelayCommand ShowEstimatesCommand { get; }
+    public RelayCommand ShowWorkOrdersCommand { get; }
+    public RelayCommand ShowProjectsCommand { get; }
     public RelayCommand ShowSettingsCommand { get; }
     public RelayCommand RunRecurringCommand { get; }
 
@@ -28,6 +30,8 @@ public class MainViewModel : ViewModelBase
         ShowClientsCommand = new RelayCommand(ShowClients);
         ShowInvoicesCommand = new RelayCommand(ShowInvoices);
         ShowEstimatesCommand = new RelayCommand(ShowEstimates);
+        ShowWorkOrdersCommand = new RelayCommand(ShowWorkOrders);
+        ShowProjectsCommand = new RelayCommand(ShowProjects);
         ShowSettingsCommand = new RelayCommand(ShowSettings);
         RunRecurringCommand = new RelayCommand(RunRecurring);
         ShowClients();
@@ -70,5 +74,17 @@ public class MainViewModel : ViewModelBase
     {
         ActiveNav = "estimates";
         CurrentView = new DocumentListView(DocType.Estimate);
+    }
+
+    private void ShowWorkOrders()
+    {
+        ActiveNav = "workorders";
+        CurrentView = new WorkOrdersView();
+    }
+
+    private void ShowProjects()
+    {
+        ActiveNav = "projects";
+        CurrentView = new ProjectsView();
     }
 }

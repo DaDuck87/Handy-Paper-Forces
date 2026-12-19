@@ -1,0 +1,30 @@
+<Window x:Class="HandyPaperForces.Views.ProjectTaskEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Task" Height="360" Width="400" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <Label Content="Task name"/>
+            <TextBox x:Name="NameBox"/>
+            <Label Content="Duration (days)"/>
+            <TextBox x:Name="DurationBox"/>
+            <Label Content="Depends on (starts the day after this finishes)"/>
+            <ComboBox x:Name="DependsOnBox" DisplayMemberPath="Name"/>
+            <Label Content="Start date" x:Name="StartDateLabel"/>
+            <DatePicker x:Name="StartDateBox"/>
+            <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="#666" TextWrapping="Wrap"
+                       Text="Start date is computed automatically from the task it depends on, once saved."/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Background="#999" Click="Cancel_Click"/>
+            <Button Content="Save" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

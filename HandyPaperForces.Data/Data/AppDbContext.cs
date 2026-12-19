@@ -13,6 +13,10 @@ public class AppDbContext : DbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<Company> Companies => Set<Company>();
+    public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
+    public DbSet<ProjectAttachment> ProjectAttachments => Set<ProjectAttachment>();
 
     public static string DataFolder
     {
@@ -82,5 +86,45 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Document>()
             .Property(d => d.Type)
             .HasConversion<string>();
+
+        // ---- Projects ----
+        modelBuilder.Entity<Project>()
+            .HasMany(p => p.Tasks)
+            .WithOne(t => t.Project!)
+            .HasForeignKey(t => t.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Project>()
+            .HasMany(p => p.Attachments)
+            .WithOne(a => a.Project!)
+            .HasForeignKey(a => a.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Project>()
+            .HasOne(p => p.Client)
+            .WithMany()
+            .HasForeignKey(p => p.ClientId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // A task's predecessor is another task in the same project; don't cascade-delete
+        // the whole project chain if a predecessor is removed, just clear the link.
+        modelBuilder.Entity<ProjectTask>()
+            .HasOne(t => t.DependsOnTask)
+            .WithMany()
+            .HasForeignKey(t => t.DependsOnTaskId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // ---- Work Orders ----
+        modelBuilder.Entity<WorkOrder>()
+            .HasOne(w => w.Client)
+            .WithMany()
+            .HasForeignKey(w => w.ClientId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<WorkOrder>()
+            .HasOne(w => w.Project)
+            .WithMany()
+            .HasForeignKey(w => w.ProjectId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
