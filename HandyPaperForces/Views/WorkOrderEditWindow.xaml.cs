@@ -6,6 +6,7 @@ namespace HandyPaperForces.Views;
 public partial class WorkOrderEditWindow : Window
 {
     private readonly WorkOrderEditViewModel _vm;
+    private bool _saved;
 
     public WorkOrderEditWindow(int? id, int? presetProjectId, System.DateTime? presetScheduledDate = null)
     {
@@ -16,24 +17,21 @@ public partial class WorkOrderEditWindow : Window
         Title = id == null ? "New work order" : $"Work order #{_vm.Number}";
     }
 
-    private void ClearProject_Click(object sender, RoutedEventArgs e)
-    {
-        _vm.SelectedProject = null;
-    }
-
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_vm.Job))
+        var err = _vm.Save();
+        if (err != null)
         {
-            MessageBox.Show("Job title is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(err, "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
-        DialogResult = true;
+        _saved = true;
+        Title = $"Work order #{_vm.Number}";
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e)
+    private void Close_Click(object sender, RoutedEventArgs e)
     {
-        DialogResult = false;
+        try { DialogResult = _saved || _vm.IsSaved; }
+        catch (System.InvalidOperationException) { Close(); }
     }
 }

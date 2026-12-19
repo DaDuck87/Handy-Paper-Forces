@@ -27,7 +27,7 @@
                         <Label Content="Project name"/>
                         <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
                         <Label Content="Client (optional)"/>
-                        <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}" DisplayMemberPath="Company"/>
+                        <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}" DisplayMemberPath="Name"/>
                         <Label Content="Location"/>
                         <TextBox Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>

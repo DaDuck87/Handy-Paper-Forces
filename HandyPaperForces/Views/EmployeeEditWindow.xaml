@@ -1,35 +1,58 @@
 <Window x:Class="HandyPaperForces.Views.EmployeeEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Employee" Height="520" Width="420" WindowStartupLocation="CenterOwner"
+        Title="Employee" Height="720" Width="760" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,12,0">
-            <Label Content="Name"/>
-            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
-            <Label Content="Hourly rate"/>
-            <TextBox Text="{Binding HourlyRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}"/>
-            <Label Content="Mileage reimbursement rate (per mile)"/>
-            <TextBox Text="{Binding MileageRatePerMile, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}"/>
-            <CheckBox Content="Active" IsChecked="{Binding Active}" Margin="0,12,0,4"/>
-            <Label Content="Email"/>
-            <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
-            <Label Content="Phone"/>
-            <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"/>
-            <Label Content="Notes"/>
-            <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
-        </StackPanel>
+            <Grid Margin="0,0,12,0">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Contact information" FontSize="15" FontWeight="Bold" Margin="0,0,0,4"/>
+                    <Label Content="Employee name"/>
+                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Content="Contact phone"/>
+                    <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Content="Contact email"/>
+                    <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Content="Home address"/>
+                    <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Height="52" TextWrapping="Wrap" AcceptsReturn="True"/>
+                    <Label Content="Emergency contact name"/>
+                    <TextBox Text="{Binding EmergencyName, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Content="Emergency contact phone"/>
+                    <TextBox Text="{Binding EmergencyPhone, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Employment info" FontSize="15" FontWeight="Bold" Margin="0,0,0,4"/>
+                    <Label Content="Position"/>
+                    <TextBox Text="{Binding Position, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Content="Hire date"/>
+                    <DatePicker SelectedDate="{Binding HireDate}"/>
+                    <Label Content="Pay type"/>
+                    <ComboBox ItemsSource="{Binding PayTypes}" SelectedItem="{Binding PayType}"/>
+                    <Label Content="Hourly rate"/>
+                    <TextBox Text="{Binding HourlyRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.00}}"/>
+                    <StackPanel Visibility="{Binding IsSalary, Converter={StaticResource BoolToVisibility}}">
+                        <Label Content="Salary per pay period"/>
+                        <TextBox Text="{Binding SalaryPerPeriod, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.00}}"/>
+                    </StackPanel>
+                    <Label Content="Labor cost rate for job costing ($/hr, optional)"/>
+                    <TextBox Text="{Binding CostRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.00}}"/>
+                    <Label Content="Mileage reimbursement rate (per mile, blank = company rate)"/>
+                    <TextBox Text="{Binding MileageRatePerMile, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.000}}"/>
+                    <CheckBox Content="Active" IsChecked="{Binding Active}" Margin="0,10,0,4"/>
+                    <Label Content="Notes"/>
+                    <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
+                </StackPanel>
+            </Grid>
         </ScrollViewer>
-
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Cancel" Background="#999" Foreground="White" Click="Cancel_Click"/>
-            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
+            <Button Content="Cancel" Click="Cancel_Click"/>
+            <Button Content="Save employee" Click="Save_Click" Style="{StaticResource AccentButton}" Margin="0"/>
         </StackPanel>
     </Grid>
 </Window>

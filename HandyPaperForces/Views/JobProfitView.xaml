@@ -1,36 +1,59 @@
 <UserControl x:Class="HandyPaperForces.Views.JobProfitView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Margin="20">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+            <DockPanel Margin="0,0,0,6">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <TextBlock Text="Year" VerticalAlignment="Center" Margin="0,0,6,8"/>
+                    <ComboBox x:Name="YearBox" Width="90" SelectionChanged="Year_Changed"/>
+                </StackPanel>
+                <TextBlock Text="Job Profit" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+            </DockPanel>
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"
+                       Text="Jobs invoiced in the year. Billed = invoice subtotal (before tax). Expenses and labor assigned to an invoice (or to the work order it bills) count in full. Costs charged to a project but not to a specific invoice are shared across that project's invoices by invoice size. Labor is hours x job labor rate."/>
+            <Border x:Name="OrphanNote" Background="{StaticResource ChipBrush}" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                <TextBlock x:Name="OrphanText" TextWrapping="Wrap"/>
+            </Border>
 
-        <TextBlock Grid.Row="0" Text="Job Profit by Client" FontSize="22" FontWeight="Bold"
-                   Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
-        <TextBlock Grid.Row="1" Text="Invoiced total minus expenses tied to that client (billed or not)." FontSize="12"
-                   Foreground="{StaticResource MutedBrush}" Margin="0,0,0,12"/>
+            <TextBlock Text="By invoice" FontSize="16" FontWeight="Bold" Margin="0,4,0,6"/>
+            <DataGrid x:Name="InvoiceGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="360">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="INVOICE" Binding="{Binding Number}" Width="0.6*"/>
+                    <DataGridTextColumn Header="CUSTOMER" Binding="{Binding Customer}" Width="1.4*"/>
+                    <DataGridTextColumn Header="PROJECT" Binding="{Binding Project}" Width="1.2*"/>
+                    <DataGridTextColumn Header="BILLED" Binding="{Binding Billed, StringFormat=C}" Width="0.8*"/>
+                    <DataGridTextColumn Header="EXPENSES" Binding="{Binding Expenses, StringFormat=C}" Width="0.8*"/>
+                    <DataGridTextColumn Header="LABOR" Binding="{Binding Labor, StringFormat=C}" Width="0.8*"/>
+                    <DataGridTextColumn Header="PROFIT" Binding="{Binding Profit, StringFormat=C}" Width="0.8*" FontWeight="Bold"/>
+                    <DataGridTextColumn Header="MARGIN" Binding="{Binding Margin}" Width="0.5*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="InvoiceTotals" FontWeight="Bold" Margin="0,6,0,14"/>
 
-        <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}"
-                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                  Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Client" Binding="{Binding ClientName}" Width="1.6*"/>
-                <DataGridTextColumn Header="Invoiced" Binding="{Binding TotalInvoiced, StringFormat={}{0:C}}" Width="1*"/>
-                <DataGridTextColumn Header="Expenses" Binding="{Binding TotalExpenses, StringFormat={}{0:C}}" Width="1*"/>
-                <DataGridTextColumn Header="Profit" Binding="{Binding Profit, StringFormat={}{0:C}}" Width="1*"/>
-                <DataGridTextColumn Header="Margin %" Binding="{Binding MarginPercent, StringFormat={}{0:0.0}}" Width="0.9*"/>
-            </DataGrid.Columns>
-        </DataGrid>
+            <TextBlock Text="By project (all invoices, expenses and labor)" FontSize="16" FontWeight="Bold" Margin="0,4,0,6"/>
+            <DataGrid x:Name="ProjectGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="300">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="PROJECT" Binding="{Binding Project}" Width="1.4*"/>
+                    <DataGridTextColumn Header="CLIENT" Binding="{Binding Client}" Width="1.2*"/>
+                    <DataGridTextColumn Header="BILLED" Binding="{Binding Billed, StringFormat=C}" Width="0.8*"/>
+                    <DataGridTextColumn Header="RECEIVED" Binding="{Binding Received, StringFormat=C}" Width="0.8*"/>
+                    <DataGridTextColumn Header="EXPENSES" Binding="{Binding Expenses, StringFormat=C}" Width="0.8*"/>
+                    <DataGridTextColumn Header="LABOR" Binding="{Binding Labor, StringFormat=C}" Width="0.8*"/>
+                    <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                    <DataGridTextColumn Header="PROFIT" Binding="{Binding Profit, StringFormat=C}" Width="0.8*" FontWeight="Bold"/>
+                </DataGrid.Columns>
+            </DataGrid>
 
-        <StackPanel Grid.Row="3" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <TextBlock Text="{Binding GrandInvoiced, StringFormat=Total invoiced: {0:C}}" FontWeight="Bold"/>
-            <TextBlock Text="{Binding GrandExpenses, StringFormat=Total expenses: {0:C}}" FontWeight="Bold"/>
-            <TextBlock Text="{Binding GrandProfit, StringFormat=Total profit: {0:C}}" FontSize="16" FontWeight="Bold"
-                       Foreground="{StaticResource AccentBrush}"/>
+            <TextBlock Text="Work orders not billed yet" FontSize="16" FontWeight="Bold" Margin="0,14,0,6"/>
+            <DataGrid x:Name="WoGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="260">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="WORK ORDER" Binding="{Binding WorkOrder}" Width="1.6*"/>
+                    <DataGridTextColumn Header="CUSTOMER" Binding="{Binding Customer}" Width="1.4*"/>
+                    <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                    <DataGridTextColumn Header="LABOR SO FAR" Binding="{Binding Labor, StringFormat=C}" Width="0.8*"/>
+                </DataGrid.Columns>
+            </DataGrid>
         </StackPanel>
-    </Grid>
+    </ScrollViewer>
 </UserControl>

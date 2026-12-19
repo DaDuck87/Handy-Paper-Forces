@@ -97,7 +97,7 @@ public partial class CalendarView : UserControl
                     "Completed" => (Hex("#8A99A6"), Brushes.White),
                     _ => (Hex("#0038A8"), Brushes.White),
                 };
-                var name = w.Client?.Company;
+                var name = w.Client?.Name;
                 if (string.IsNullOrWhiteSpace(name)) name = string.IsNullOrWhiteSpace(w.Job) ? $"WO #{w.Number}" : w.Job;
                 var chip = Chip(name!, bg, fg, null, $"WO #{w.Number} · {w.Job} · {(string.IsNullOrWhiteSpace(w.AssignedTo) ? "Unassigned" : w.AssignedTo)}");
                 var id = w.Id;

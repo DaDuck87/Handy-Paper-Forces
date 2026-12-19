@@ -32,7 +32,7 @@
                       HeadersVisibility="Column" MaxHeight="170" MouseDoubleClick="Unscheduled_DoubleClick">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="WORK ORDER" Binding="{Binding Number, StringFormat=#{0}}" Width="0.7*"/>
-                    <DataGridTextColumn Header="CUSTOMER" Binding="{Binding Client.Company}" Width="1.3*"/>
+                    <DataGridTextColumn Header="CUSTOMER" Binding="{Binding Client.Name}" Width="1.3*"/>
                     <DataGridTextColumn Header="JOB" Binding="{Binding Job}" Width="2*"/>
                     <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="0.8*"/>
                 </DataGrid.Columns>

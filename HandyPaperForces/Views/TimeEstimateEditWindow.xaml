@@ -24,7 +24,7 @@
                 <Label Content="Estimate name"/>
                 <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Client (optional)"/>
-                <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}" DisplayMemberPath="Company"/>
+                <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}" DisplayMemberPath="Name"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="10,0,0,0">
                 <Label Content="Date"/>

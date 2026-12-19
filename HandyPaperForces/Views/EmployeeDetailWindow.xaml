@@ -1,0 +1,62 @@
+<Window x:Class="HandyPaperForces.Views.EmployeeDetailWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Employee" Height="760" Width="900" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}">
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,0,12,12"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="20">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="EMPLOYEE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="NameText" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,10"/>
+                <WrapPanel x:Name="Metrics"/>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource Card}"><StackPanel x:Name="ContactPanel"><TextBlock Text="Contact information" FontWeight="Bold" FontSize="15" Margin="0,0,0,6"/></StackPanel></Border>
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,0,12"><StackPanel x:Name="EmploymentPanel"><TextBlock Text="Employment info" FontWeight="Bold" FontSize="15" Margin="0,0,0,6"/></StackPanel></Border>
+                </Grid>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Pay records" FontWeight="Bold" FontSize="15" Margin="0,0,0,6"/>
+                        <DataGrid x:Name="PayGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="PAY DATE" Binding="{Binding Date, StringFormat=d}" Width="1*"/>
+                                <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.7*"/>
+                                <DataGridTextColumn Header="GROSS" Binding="{Binding Gross, StringFormat=C}" Width="1*"/>
+                                <DataGridTextColumn Header="WITHHELD" Binding="{Binding Withheld, StringFormat=C}" Width="1*"/>
+                                <DataGridTextColumn Header="NET" Binding="{Binding Net, StringFormat=C}" Width="1*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock x:Name="JobsTitle" FontWeight="Bold" FontSize="15" Margin="0,0,0,6"/>
+                        <DataGrid x:Name="JobsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="JOB" Binding="{Binding Job}" Width="2*"/>
+                                <DataGridTextColumn Header="PROJECT" Binding="{Binding Project}" Width="1.3*"/>
+                                <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.7*"/>
+                                <DataGridTextColumn Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="0.9*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="Edit" Click="Edit_Click"/>
+            <Button Content="Close" Click="Close_Click" Margin="0"/>
+        </StackPanel>
+    </Grid>
+</Window>

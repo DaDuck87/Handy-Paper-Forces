@@ -31,10 +31,16 @@ public class MileageViewModel : ViewModelBase
         Reload();
     }
 
+    public string MonthSummary { get; private set; } = "";
+
     public void Reload()
     {
         Entries.Clear();
         using var db = new AppDbContext();
+        var now = System.DateTime.Today;
+        var month = db.MileageEntries.Where(m => m.Date.Year == now.Year && m.Date.Month == now.Month).ToList();
+        MonthSummary = $"This month: {month.Sum(m => m.Miles):N0} mi · mileage deduction {month.Sum(m => m.Reimbursement):C}";
+        OnPropertyChanged(nameof(MonthSummary));
         foreach (var m in db.MileageEntries.Include(m => m.Employee).OrderByDescending(m => m.Date))
             Entries.Add(m);
     }

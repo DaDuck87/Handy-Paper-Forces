@@ -46,6 +46,10 @@ public class MileageEditViewModel : ViewModelBase
 
     private string _purpose = "";
     public string Purpose { get => _purpose; set => Set(ref _purpose, value); }
+    private string _from = "";
+    public string From { get => _from; set => Set(ref _from, value); }
+    private string _to = "";
+    public string To { get => _to; set => Set(ref _to, value); }
 
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
@@ -65,6 +69,8 @@ public class MileageEditViewModel : ViewModelBase
         if (co != null && co.MileageRate > 0) _companyRate = co.MileageRate;
         RatePerMile = entry.Id == 0 ? _companyRate : entry.RatePerMile;
         Purpose = entry.Purpose;
+        From = entry.From;
+        To = entry.To;
         Notes = entry.Notes;
     }
 
@@ -78,6 +84,8 @@ public class MileageEditViewModel : ViewModelBase
         entity.Miles = Miles;
         entity.RatePerMile = RatePerMile;
         entity.Purpose = Purpose.Trim();
+        entity.From = From.Trim();
+        entity.To = To.Trim();
         entity.Notes = Notes.Trim();
 
         if (_id == 0) db.MileageEntries.Add(entity);

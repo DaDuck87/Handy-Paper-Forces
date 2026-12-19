@@ -55,12 +55,15 @@
                     <DataGridTextColumn Header="Regular hrs" Binding="{Binding RegularHours, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" Width="0.9*"/>
                     <DataGridTextColumn Header="OT hrs" Binding="{Binding OvertimeHours, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" Width="0.8*"/>
                     <DataGridTextColumn Header="Mileage" Binding="{Binding MileageReimbursement, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:C}}" Width="0.9*"/>
-                    <DataGridTextColumn Header="Gross pay" Binding="{Binding GrossPay, StringFormat={}{0:C}}" Width="1*" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Salary" Binding="{Binding FlatPay, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:C}}" Width="0.8*"/>
+                    <DataGridTextColumn Header="Gross pay" Binding="{Binding GrossPay, StringFormat={}{0:C}}" Width="0.9*" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Withheld %" Binding="{Binding WithholdingPct, UpdateSourceTrigger=PropertyChanged}" Width="0.7*"/>
+                    <DataGridTextColumn Header="Net pay" Binding="{Binding NetPay, StringFormat={}{0:C}}" Width="0.9*" IsReadOnly="True"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Grid>
 
-        <TextBlock Grid.Row="3" Text="{Binding TotalGrossPay, StringFormat=Total gross pay: {0:C}}" FontSize="18" FontWeight="Bold"
+        <TextBlock Grid.Row="3" Text="{Binding TotalsText}" FontSize="18" FontWeight="Bold"
                    HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,0"/>
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">

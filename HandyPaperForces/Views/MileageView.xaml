@@ -15,6 +15,7 @@
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
+            <TextBlock Text="{Binding MonthSummary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,8"/>
         </StackPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}"
@@ -23,7 +24,9 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>
                 <DataGridTextColumn Header="Employee" Binding="{Binding Employee.Name}" Width="1.1*"/>
-                <DataGridTextColumn Header="Purpose" Binding="{Binding Purpose}" Width="1.6*"/>
+                <DataGridTextColumn Header="From" Binding="{Binding From}" Width="1*"/>
+                <DataGridTextColumn Header="To" Binding="{Binding To}" Width="1*"/>
+                <DataGridTextColumn Header="Purpose" Binding="{Binding Purpose}" Width="1.4*"/>
                 <DataGridTextColumn Header="Miles" Binding="{Binding Miles, StringFormat={}{0:0.0}}" Width="0.7*"/>
                 <DataGridTextColumn Header="Rate" Binding="{Binding RatePerMile, StringFormat={}{0:0.00}}" Width="0.7*"/>
                 <DataGridTextColumn Header="Reimbursement" Binding="{Binding Reimbursement, StringFormat={}{0:C}}" Width="1*"/>

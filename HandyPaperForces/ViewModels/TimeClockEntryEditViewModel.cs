@@ -21,6 +21,13 @@ public class TimeClockEntryEditViewModel : ViewModelBase
     private DateTime? _clockOut;
     public DateTime? ClockOut { get => _clockOut; set => Set(ref _clockOut, value); }
 
+    public ObservableCollection<JobOption> Jobs { get; } = new();
+    private JobOption? _selectedJob;
+    public JobOption? SelectedJob { get => _selectedJob; set => Set(ref _selectedJob, value); }
+    private string _manualHours = "";
+    /// <summary>Hours typed in by hand; when set, it is used instead of clock in/out.</summary>
+    public string ManualHours { get => _manualHours; set => Set(ref _manualHours, value); }
+
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
@@ -32,6 +39,7 @@ public class TimeClockEntryEditViewModel : ViewModelBase
         foreach (var e in db.Employees.OrderBy(e => e.Name))
             Employees.Add(e);
 
+        foreach (var j in JobOption.Load(db, openOnly: false)) Jobs.Add(j);
         var entry = db.TimeClockEntries.Find(id);
         if (entry != null)
         {
@@ -39,6 +47,8 @@ public class TimeClockEntryEditViewModel : ViewModelBase
             ClockIn = entry.ClockIn;
             ClockOut = entry.ClockOut;
             Notes = entry.Notes;
+            ManualHours = entry.ManualHours?.ToString("0.##") ?? "";
+            SelectedJob = Jobs.FirstOrDefault(j => j.WorkOrderId == entry.WorkOrderId && j.ProjectId == entry.ProjectId) ?? Jobs.First();
         }
     }
 
@@ -54,6 +64,9 @@ public class TimeClockEntryEditViewModel : ViewModelBase
         entity.ClockIn = ClockIn;
         entity.ClockOut = ClockOut;
         entity.Notes = Notes.Trim();
+        entity.WorkOrderId = SelectedJob?.WorkOrderId;
+        entity.ProjectId = SelectedJob?.ProjectId;
+        entity.ManualHours = decimal.TryParse(ManualHours, out var h) && h > 0 ? h : null;
         db.SaveChanges();
     }
 }

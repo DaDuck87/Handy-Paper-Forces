@@ -10,4 +10,7 @@ public partial class EmployeesView : UserControl
         InitializeComponent();
         DataContext = new EmployeesViewModel();
     }
+
+    private void Grid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        => (DataContext as HandyPaperForces.ViewModels.EmployeesViewModel)?.View();
 }

@@ -25,6 +25,12 @@ public class WorkOrdersViewModel : ViewModelBase
         set => Set(ref _selected, value);
     }
 
+    private string _search = "";
+    public string Search { get => _search; set { if (Set(ref _search, value)) Reload(); } }
+    public string[] StatusFilters { get; } = new[] { "All" }.Concat(WorkOrder.Statuses).ToArray();
+    private string _statusFilter = "All";
+    public string StatusFilter { get => _statusFilter; set { if (Set(ref _statusFilter, value)) Reload(); } }
+
     public RelayCommand NewCommand { get; }
     public RelayCommand EditCommand { get; }
     public RelayCommand DeleteCommand { get; }
@@ -46,8 +52,13 @@ public class WorkOrdersViewModel : ViewModelBase
         if (_projectIdFilter is int pid)
             query = query.Where(w => w.ProjectId == pid);
 
-        foreach (var w in query.OrderByDescending(w => w.Number))
+        var q = (Search ?? "").Trim().ToLowerInvariant();
+        foreach (var w in query.OrderByDescending(w => w.Number).ToList())
+        {
+            if (StatusFilter != "All" && w.Status != StatusFilter) continue;
+            if (q.Length > 0 && !$"{w.Number} {w.Client?.Name} {w.Job} {w.AssignedTo} {w.Project?.Name} {w.Status}".ToLowerInvariant().Contains(q)) continue;
             WorkOrders.Add(w);
+        }
     }
 
     private void New()
@@ -56,7 +67,7 @@ public class WorkOrdersViewModel : ViewModelBase
         if (win.ShowDialog() == true) Reload();
     }
 
-    private void Edit()
+    public void Edit()
     {
         if (Selected == null) return;
         var win = new WorkOrderEditWindow(Selected.Id, _projectIdFilter);

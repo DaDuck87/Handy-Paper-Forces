@@ -18,6 +18,7 @@ public class EmployeesViewModel : ViewModelBase
         set => Set(ref _selected, value);
     }
 
+    public RelayCommand ViewCommand { get; }
     public RelayCommand NewCommand { get; }
     public RelayCommand EditCommand { get; }
     public RelayCommand DeleteCommand { get; }
@@ -25,6 +26,7 @@ public class EmployeesViewModel : ViewModelBase
     public EmployeesViewModel()
     {
         NewCommand = new RelayCommand(New);
+        ViewCommand = new RelayCommand(View, () => Selected != null);
         EditCommand = new RelayCommand(Edit, () => Selected != null);
         DeleteCommand = new RelayCommand(Delete, () => Selected != null);
         Reload();
@@ -77,5 +79,13 @@ public class EmployeesViewModel : ViewModelBase
             }
         }
         Reload();
+    }
+
+    public void View()
+    {
+        if (Selected == null) return;
+        var win = new EmployeeDetailWindow(Selected.Id) { Owner = Application.Current.MainWindow };
+        win.ShowDialog();
+        if (win.Changed) Reload();
     }
 }

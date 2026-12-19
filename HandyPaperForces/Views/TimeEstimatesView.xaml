@@ -23,7 +23,7 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.6*"/>
                 <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>
-                <DataGridTextColumn Header="Client" Binding="{Binding Client.Company}" Width="1.2*"/>
+                <DataGridTextColumn Header="Client" Binding="{Binding Client.Name}" Width="1.2*"/>
                 <DataGridTextColumn Header="Total Hours" Binding="{Binding TotalHours, StringFormat={}{0:0.00}}" Width="0.8*"/>
                 <DataGridTextColumn Header="Total Cost" Binding="{Binding TotalCost, StringFormat={}{0:C}}" Width="0.8*"/>
             </DataGrid.Columns>

@@ -1,3 +1,4 @@
+using System;
 using HandyPaperForces.Data;
 using HandyPaperForces.Models;
 
@@ -28,6 +29,25 @@ public class EmployeeEditViewModel : ViewModelBase
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
+    private string _position = "";
+    public string Position { get => _position; set => Set(ref _position, value); }
+    private DateTime? _hireDate = DateTime.Today;
+    public DateTime? HireDate { get => _hireDate; set => Set(ref _hireDate, value); }
+    public string[] PayTypes { get; } = { "Hourly", "Salary" };
+    private string _payType = "Hourly";
+    public string PayType { get => _payType; set { if (Set(ref _payType, value)) OnPropertyChanged(nameof(IsSalary)); } }
+    public bool IsSalary => PayType == "Salary";
+    private decimal _salaryPerPeriod;
+    public decimal SalaryPerPeriod { get => _salaryPerPeriod; set => Set(ref _salaryPerPeriod, value); }
+    private decimal _costRate;
+    public decimal CostRate { get => _costRate; set => Set(ref _costRate, value); }
+    private string _address = "";
+    public string Address { get => _address; set => Set(ref _address, value); }
+    private string _emergencyName = "";
+    public string EmergencyName { get => _emergencyName; set => Set(ref _emergencyName, value); }
+    private string _emergencyPhone = "";
+    public string EmergencyPhone { get => _emergencyPhone; set => Set(ref _emergencyPhone, value); }
+
     public EmployeeEditViewModel(Employee employee)
     {
         _id = employee.Id;
@@ -38,6 +58,14 @@ public class EmployeeEditViewModel : ViewModelBase
         _email = employee.Email;
         _phone = employee.Phone;
         _notes = employee.Notes;
+        _position = employee.Position;
+        _hireDate = employee.Id == 0 ? DateTime.Today : employee.HireDate;
+        _payType = string.IsNullOrWhiteSpace(employee.PayType) ? "Hourly" : employee.PayType;
+        _salaryPerPeriod = employee.SalaryPerPeriod;
+        _costRate = employee.CostRate;
+        _address = employee.Address;
+        _emergencyName = employee.EmergencyContactName;
+        _emergencyPhone = employee.EmergencyContactPhone;
     }
 
     public void Save()
@@ -52,6 +80,14 @@ public class EmployeeEditViewModel : ViewModelBase
         entity.Email = Email.Trim();
         entity.Phone = Phone.Trim();
         entity.Notes = Notes.Trim();
+        entity.Position = Position.Trim();
+        entity.HireDate = HireDate;
+        entity.PayType = PayType;
+        entity.SalaryPerPeriod = SalaryPerPeriod;
+        entity.CostRate = CostRate;
+        entity.Address = Address.Trim();
+        entity.EmergencyContactName = EmergencyName.Trim();
+        entity.EmergencyContactPhone = EmergencyPhone.Trim();
 
         if (_id == 0) db.Employees.Add(entity);
         db.SaveChanges();

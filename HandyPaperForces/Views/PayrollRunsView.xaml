@@ -26,6 +26,8 @@
                 <DataGridTextColumn Header="Run date" Binding="{Binding RunDate, StringFormat=d}" Width="1*"/>
                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.8*"/>
                 <DataGridTextColumn Header="Total gross pay" Binding="{Binding TotalGrossPay, StringFormat={}{0:C}}" Width="1*"/>
+                <DataGridTextColumn Header="Withheld" Binding="{Binding TotalWithheld, StringFormat={}{0:C}}" Width="0.8*"/>
+                <DataGridTextColumn Header="Net pay" Binding="{Binding TotalNetPay, StringFormat={}{0:C}}" Width="0.9*"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

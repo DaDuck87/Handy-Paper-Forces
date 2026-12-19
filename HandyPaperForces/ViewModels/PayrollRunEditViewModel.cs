@@ -31,6 +31,8 @@ public class PayrollRunEditViewModel : ViewModelBase
 
     public ObservableCollection<PayrollRunItemEditViewModel> Items { get; } = new();
     public decimal TotalGrossPay => Items.Sum(i => i.GrossPay);
+    public decimal TotalNetPay => Items.Sum(i => i.NetPay);
+    public string TotalsText => $"Gross {TotalGrossPay:C} · withheld {Items.Sum(i => i.Withheld):C} · net {TotalNetPay:C}";
 
     public RelayCommand GenerateCommand { get; }
     public RelayCommand FinalizeCommand { get; }
@@ -58,14 +60,16 @@ public class PayrollRunEditViewModel : ViewModelBase
                     HourlyRate = i.HourlyRate,
                     RegularHours = i.RegularHours,
                     OvertimeHours = i.OvertimeHours,
-                    MileageReimbursement = i.MileageReimbursement
+                    MileageReimbursement = i.MileageReimbursement,
+                    FlatPay = i.FlatPay,
+                    WithholdingPct = i.WithholdingPct
                 });
         }
 
         GenerateCommand = new RelayCommand(GenerateFromTimeClock, () => Status == "Draft");
         FinalizeCommand = new RelayCommand(() => { Status = "Finalized"; Save(); }, () => IsSaved && Status == "Draft");
 
-        Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(TotalGrossPay));
+        Items.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(TotalGrossPay)); OnPropertyChanged(nameof(TotalsText)); };
     }
 
     /// <summary>
@@ -93,7 +97,8 @@ public class PayrollRunEditViewModel : ViewModelBase
                 .AsEnumerable()
                 .Sum(m => m.Reimbursement);
 
-            if (hours == 0 && mileage == 0) continue;
+            var salaried = emp.PayType == "Salary" && emp.SalaryPerPeriod > 0;
+            if (hours == 0 && mileage == 0 && !salaried) continue;
 
             decimal regular = Math.Min(hours, 40m);
             decimal overtime = Math.Max(hours - 40m, 0m);
@@ -102,15 +107,16 @@ public class PayrollRunEditViewModel : ViewModelBase
             {
                 EmployeeId = emp.Id,
                 EmployeeName = emp.Name,
-                HourlyRate = emp.HourlyRate,
-                RegularHours = regular,
-                OvertimeHours = overtime,
+                HourlyRate = salaried ? 0 : emp.HourlyRate,
+                RegularHours = salaried ? 0 : regular,
+                OvertimeHours = salaried ? 0 : overtime,
+                FlatPay = salaried ? emp.SalaryPerPeriod : 0,
                 MileageReimbursement = mileage
             };
-            item.PropertyChanged += (_, _) => OnPropertyChanged(nameof(TotalGrossPay));
+            item.PropertyChanged += (_, _) => { OnPropertyChanged(nameof(TotalGrossPay)); OnPropertyChanged(nameof(TotalsText)); };
             Items.Add(item);
         }
-        OnPropertyChanged(nameof(TotalGrossPay));
+        { OnPropertyChanged(nameof(TotalGrossPay)); OnPropertyChanged(nameof(TotalsText)); }
     }
 
     public void Save()
@@ -135,7 +141,9 @@ public class PayrollRunEditViewModel : ViewModelBase
                 HourlyRate = i.HourlyRate,
                 RegularHours = i.RegularHours,
                 OvertimeHours = i.OvertimeHours,
-                MileageReimbursement = i.MileageReimbursement
+                MileageReimbursement = i.MileageReimbursement,
+                FlatPay = i.FlatPay,
+                WithholdingPct = i.WithholdingPct
             });
 
         bool wasNew = _id == null;

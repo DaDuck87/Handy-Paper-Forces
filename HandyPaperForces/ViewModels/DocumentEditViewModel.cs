@@ -120,6 +120,22 @@ public class DocumentEditViewModel : ViewModelBase
     public decimal Tax => Math.Round(Subtotal * TaxRate / 100m, 2);
     public decimal Total => Subtotal + Tax;
     public decimal DepositAmount => Math.Round(Total * DepositPct / 100m, 2);
+    // Job costs for this invoice (owners): billed, expenses, labor, profit.
+    public string JobCostText
+    {
+        get
+        {
+            if (Type != DocType.Invoice || _id is not int id || !Services.CurrentSession.IsAdmin) return "";
+            try
+            {
+                var row = JobCostData.Build(Date.Year).Invoices.FirstOrDefault(r => r.Invoice.Id == id);
+                return row == null ? "" : $"Job costs · Billed {row.Billed:C} · Expenses {row.Expenses:C} · Labor {row.Labor:C} · Profit {row.Profit:C}";
+            }
+            catch { return ""; }
+        }
+    }
+    public bool HasJobCost => JobCostText != "";
+
     public string TaxLine => $"{TaxOption} ({TaxRate:0.##}%): {Tax:C}";
 
     public RelayCommand AddItemCommand { get; }
