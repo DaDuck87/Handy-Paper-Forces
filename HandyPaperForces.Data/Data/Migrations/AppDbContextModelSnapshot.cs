@@ -262,6 +262,36 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.FabricationComponent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MinutesPerUnit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Style")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FabricationComponents");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.HousePart", b =>
                 {
                     b.Property<int>("Id")
@@ -581,6 +611,78 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("PurchaseOrderItems");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.TimeEstimate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ClientId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("LaborRatePerHour")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.ToTable("TimeEstimates");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.TimeEstimateItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ComponentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MinutesPerUnit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Style")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TimeEstimateId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComponentId");
+
+                    b.HasIndex("TimeEstimateId");
+
+                    b.ToTable("TimeEstimateItems");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.Vendor", b =>
                 {
                     b.Property<int>("Id")
@@ -821,6 +923,34 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("PurchaseOrder");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.TimeEstimate", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.TimeEstimateItem", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.FabricationComponent", "Component")
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HandyPaperForces.Models.TimeEstimate", "TimeEstimate")
+                        .WithMany("Items")
+                        .HasForeignKey("TimeEstimateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Component");
+
+                    b.Navigation("TimeEstimate");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.WorkOrder", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.Client", "Client")
@@ -860,6 +990,11 @@ namespace HandyPaperForces.Data.Migrations
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.PurchaseOrder", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.TimeEstimate", b =>
                 {
                     b.Navigation("Items");
                 });

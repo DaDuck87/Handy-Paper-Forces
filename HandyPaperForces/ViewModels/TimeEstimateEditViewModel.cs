@@ -1,0 +1,185 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using HandyPaperForces.Data;
+using HandyPaperForces.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace HandyPaperForces.ViewModels;
+
+public class TimeEstimateEditViewModel : ViewModelBase
+{
+    private int? _id;
+    public bool IsSaved => _id != null;
+
+    private string _name = "";
+    public string Name { get => _name; set => Set(ref _name, value); }
+
+    private DateTime _date = DateTime.Today;
+    public DateTime Date { get => _date; set => Set(ref _date, value); }
+
+    public ObservableCollection<Client> Clients { get; } = new();
+
+    private Client? _selectedClient;
+    public Client? SelectedClient { get => _selectedClient; set => Set(ref _selectedClient, value); }
+
+    private decimal _laborRatePerHour;
+    public decimal LaborRatePerHour
+    {
+        get => _laborRatePerHour;
+        set { if (Set(ref _laborRatePerHour, value)) RecalcTotals(); }
+    }
+
+    private string _notes = "";
+    public string Notes { get => _notes; set => Set(ref _notes, value); }
+
+    // ---- Library picker (for adding new lines) ----
+    public ObservableCollection<FabricationComponent> LibraryComponents { get; } = new();
+
+    private FabricationComponent? _pickedComponent;
+    public FabricationComponent? PickedComponent { get => _pickedComponent; set => Set(ref _pickedComponent, value); }
+
+    private decimal _pickedQuantity = 1;
+    public decimal PickedQuantity { get => _pickedQuantity; set => Set(ref _pickedQuantity, value); }
+
+    // ---- Edit-mode items (drag-and-drop reorderable) ----
+    public ObservableCollection<TimeEstimateItemEditViewModel> Items { get; } = new();
+
+    private TimeEstimateItemEditViewModel? _selectedItem;
+    public TimeEstimateItemEditViewModel? SelectedItem { get => _selectedItem; set => Set(ref _selectedItem, value); }
+
+    // ---- Read-only results ----
+    public ObservableCollection<TimeEstimateSummaryRow> ResultRows { get; } = new();
+
+    private decimal _totalMinutes;
+    public decimal TotalMinutes { get => _totalMinutes; set => Set(ref _totalMinutes, value); }
+    public decimal TotalHours => TotalMinutes / 60m;
+    public decimal TotalCost => TotalHours * LaborRatePerHour;
+
+    public RelayCommand AddItemCommand { get; }
+    public RelayCommand RemoveItemCommand { get; }
+
+    public TimeEstimateEditViewModel(int? id)
+    {
+        _id = id;
+
+        using var db = new AppDbContext();
+        foreach (var c in db.Clients.OrderBy(c => c.Company))
+            Clients.Add(c);
+        foreach (var c in db.FabricationComponents.OrderBy(c => c.Group).ThenBy(c => c.Name))
+            LibraryComponents.Add(c);
+
+        if (id is int estId)
+        {
+            var e = db.TimeEstimates.Include(e => e.Items).First(e => e.Id == estId);
+            Name = e.Name;
+            Date = e.Date;
+            LaborRatePerHour = e.LaborRatePerHour;
+            Notes = e.Notes;
+            if (e.ClientId is int cid) _selectedClient = Clients.FirstOrDefault(c => c.Id == cid);
+
+            foreach (var i in e.Items.OrderBy(i => i.SortOrder))
+                Items.Add(new TimeEstimateItemEditViewModel
+                {
+                    Id = i.Id,
+                    ComponentId = i.ComponentId,
+                    Name = i.Name,
+                    Group = i.Group,
+                    Style = i.Style,
+                    MinutesPerUnit = i.MinutesPerUnit,
+                    Quantity = i.Quantity,
+                    SortOrder = i.SortOrder
+                });
+        }
+        else
+        {
+            Name = $"Estimate {DateTime.Today:yyyy-MM-dd}";
+        }
+
+        AddItemCommand = new RelayCommand(AddItem, () => PickedComponent != null);
+        RemoveItemCommand = new RelayCommand(RemoveItem, () => SelectedItem != null);
+
+        Items.CollectionChanged += (_, _) => RecalcTotals();
+        RecalcTotals();
+    }
+
+    private void AddItem()
+    {
+        if (PickedComponent == null) return;
+        var item = TimeEstimateItemEditViewModel.FromComponent(PickedComponent);
+        item.Quantity = PickedQuantity <= 0 ? 1 : PickedQuantity;
+        item.SortOrder = Items.Count;
+        item.PropertyChanged += (_, _) => RecalcTotals();
+        Items.Add(item);
+        PickedQuantity = 1;
+    }
+
+    private void RemoveItem()
+    {
+        if (SelectedItem == null) return;
+        Items.Remove(SelectedItem);
+        Renumber();
+    }
+
+    /// <summary>Called by the view after a drag-and-drop reorder moves an item in the collection.</summary>
+    public void Renumber()
+    {
+        for (int i = 0; i < Items.Count; i++)
+            Items[i].SortOrder = i;
+        RecalcTotals();
+    }
+
+    public void RecalcTotals()
+    {
+        TotalMinutes = Items.Sum(i => i.TotalMinutes);
+        OnPropertyChanged(nameof(TotalHours));
+        OnPropertyChanged(nameof(TotalCost));
+
+        ResultRows.Clear();
+        var groups = Items
+            .GroupBy(i => (Group: i.Group, Style: i.Style))
+            .OrderBy(g => g.Key.Group).ThenBy(g => g.Key.Style)
+            .Select(g => new TimeEstimateSummaryRow
+            {
+                Group = string.IsNullOrWhiteSpace(g.Key.Group) ? "(Ungrouped)" : g.Key.Group,
+                Style = g.Key.Style,
+                TotalMinutes = g.Sum(i => i.TotalMinutes)
+            });
+        foreach (var row in groups)
+            ResultRows.Add(row);
+    }
+
+    public void Save()
+    {
+        using var db = new AppDbContext();
+        TimeEstimate entity = _id is int id
+            ? db.TimeEstimates.Include(e => e.Items).First(e => e.Id == id)
+            : new TimeEstimate();
+
+        entity.Name = Name.Trim();
+        entity.Date = Date;
+        entity.ClientId = SelectedClient?.Id;
+        entity.LaborRatePerHour = LaborRatePerHour;
+        entity.Notes = Notes.Trim();
+
+        entity.Items.Clear();
+        foreach (var i in Items)
+            entity.Items.Add(new TimeEstimateItem
+            {
+                ComponentId = i.ComponentId,
+                Name = i.Name,
+                Group = i.Group,
+                Style = i.Style,
+                MinutesPerUnit = i.MinutesPerUnit,
+                Quantity = i.Quantity,
+                SortOrder = i.SortOrder
+            });
+
+        bool wasNew = _id == null;
+        if (wasNew) db.TimeEstimates.Add(entity);
+        db.SaveChanges();
+        if (wasNew) _id = entity.Id;
+
+        OnPropertyChanged(nameof(IsSaved));
+    }
+}

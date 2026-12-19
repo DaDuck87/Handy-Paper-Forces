@@ -26,6 +26,8 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowPartsCommand { get; }
     public RelayCommand ShowHousePartsCommand { get; }
     public RelayCommand ShowPurchaseOrdersCommand { get; }
+    public RelayCommand ShowComponentsCommand { get; }
+    public RelayCommand ShowTimeEstimatesCommand { get; }
     public RelayCommand ShowSettingsCommand { get; }
     public RelayCommand RunRecurringCommand { get; }
 
@@ -40,6 +42,8 @@ public class MainViewModel : ViewModelBase
         ShowPartsCommand = new RelayCommand(ShowParts);
         ShowHousePartsCommand = new RelayCommand(ShowHouseParts);
         ShowPurchaseOrdersCommand = new RelayCommand(ShowPurchaseOrders);
+        ShowComponentsCommand = new RelayCommand(ShowComponents);
+        ShowTimeEstimatesCommand = new RelayCommand(ShowTimeEstimates);
         ShowSettingsCommand = new RelayCommand(ShowSettings);
         RunRecurringCommand = new RelayCommand(RunRecurring);
         ShowClients();
@@ -118,5 +122,17 @@ public class MainViewModel : ViewModelBase
     {
         ActiveNav = "purchaseorders";
         CurrentView = new PurchaseOrdersView();
+    }
+
+    private void ShowComponents()
+    {
+        ActiveNav = "components";
+        CurrentView = new FabricationComponentsView();
+    }
+
+    private void ShowTimeEstimates()
+    {
+        ActiveNav = "timeestimates";
+        CurrentView = new TimeEstimatesView();
     }
 }

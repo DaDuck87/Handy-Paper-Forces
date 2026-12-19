@@ -24,6 +24,9 @@ public class AppDbContext : DbContext
     public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
+    public DbSet<FabricationComponent> FabricationComponents => Set<FabricationComponent>();
+    public DbSet<TimeEstimate> TimeEstimates => Set<TimeEstimate>();
+    public DbSet<TimeEstimateItem> TimeEstimateItems => Set<TimeEstimateItem>();
 
     public static string DataFolder
     {
@@ -187,6 +190,27 @@ public class AppDbContext : DbContext
             .HasOne(i => i.Part)
             .WithMany()
             .HasForeignKey(i => i.PartId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // ---- Manufacturing Time Estimator ----
+        modelBuilder.Entity<TimeEstimate>()
+            .HasMany(e => e.Items)
+            .WithOne(i => i.TimeEstimate!)
+            .HasForeignKey(i => i.TimeEstimateId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<TimeEstimate>()
+            .HasOne(e => e.Client)
+            .WithMany()
+            .HasForeignKey(e => e.ClientId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // The item snapshots the component's fields at add-time, so deleting a library
+        // component later just clears the link, not the historical estimate line.
+        modelBuilder.Entity<TimeEstimateItem>()
+            .HasOne(i => i.Component)
+            .WithMany()
+            .HasForeignKey(i => i.ComponentId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

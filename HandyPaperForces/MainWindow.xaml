@@ -15,7 +15,7 @@
             <StackPanel Margin="0,20,0,20">
                 <TextBlock Text="Handy Paper Forces" Foreground="White" FontSize="16" FontWeight="Bold"
                            TextWrapping="Wrap" Margin="16,0,16,24"/>
-                <TextBlock Text="v0.4.0 (C# core)" Foreground="#9FB0CC" FontSize="11" Margin="16,-20,16,20"/>
+                <TextBlock Text="v0.5.0 (C# core)" Foreground="#9FB0CC" FontSize="11" Margin="16,-20,16,20"/>
 
                 <Button Content="Clients" Command="{Binding ShowClientsCommand}"
                         HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
@@ -46,6 +46,16 @@
                         HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
                         BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
                 <Button Content="Purchase Orders" Command="{Binding ShowPurchaseOrdersCommand}"
+                        HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
+                        BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
+
+                <Border BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0" Margin="16,16,16,16"/>
+
+                <TextBlock Text="MANUFACTURING" Foreground="#7F9FC9" FontSize="10" FontWeight="Bold" Margin="16,0,16,6"/>
+                <Button Content="Components" Command="{Binding ShowComponentsCommand}"
+                        HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
+                        BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
+                <Button Content="Time Estimates" Command="{Binding ShowTimeEstimatesCommand}"
                         HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
                         BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
 
