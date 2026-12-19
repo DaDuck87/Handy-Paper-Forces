@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.Linq;
 using HandyPaperForces.Data;
 using HandyPaperForces.Models;
 
@@ -25,6 +27,20 @@ public class FabricationComponentEditViewModel : ViewModelBase
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
+    // System estimator rules
+    public string[] ScalesByOptions => SystemEstimator.ScalesByOptions;
+    private string _scalesBy = "Manual only";
+    public string ScalesBy { get => _scalesBy; set => Set(ref _scalesBy, value); }
+    private decimal _qtyPer = 1;
+    public decimal QtyPer { get => _qtyPer; set => Set(ref _qtyPer, value); }
+    private bool _structuresOnly;
+    public bool StructuresOnly { get => _structuresOnly; set => Set(ref _structuresOnly, value); }
+    private bool _oversizeOnly;
+    public bool OversizeOnly { get => _oversizeOnly; set => Set(ref _oversizeOnly, value); }
+    public ObservableCollection<SystemType?> Systems { get; } = new();
+    private SystemType? _system;
+    public SystemType? System { get => _system; set => Set(ref _system, value); }
+
     public FabricationComponentEditViewModel(FabricationComponent component)
     {
         _id = component.Id;
@@ -33,6 +49,14 @@ public class FabricationComponentEditViewModel : ViewModelBase
         _style = string.IsNullOrWhiteSpace(component.Style) ? "Cut" : component.Style;
         _minutesPerUnit = component.MinutesPerUnit;
         _notes = component.Notes;
+        _scalesBy = string.IsNullOrWhiteSpace(component.ScalesBy) ? "Manual only" : component.ScalesBy;
+        _qtyPer = component.QtyPer;
+        _structuresOnly = component.StructuresOnly;
+        _oversizeOnly = component.OversizeOnly;
+        using var db = new AppDbContext();
+        Systems.Add(null);
+        foreach (var st in db.SystemTypes.OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ToList()) Systems.Add(st);
+        _system = Systems.FirstOrDefault(x => x?.Id == component.SystemTypeId);
     }
 
     public void Save()
@@ -45,6 +69,11 @@ public class FabricationComponentEditViewModel : ViewModelBase
         entity.Style = Style;
         entity.MinutesPerUnit = MinutesPerUnit;
         entity.Notes = Notes.Trim();
+        entity.ScalesBy = ScalesBy;
+        entity.QtyPer = QtyPer;
+        entity.StructuresOnly = StructuresOnly;
+        entity.OversizeOnly = OversizeOnly;
+        entity.SystemTypeId = System?.Id;
 
         if (_id == 0) db.FabricationComponents.Add(entity);
         db.SaveChanges();

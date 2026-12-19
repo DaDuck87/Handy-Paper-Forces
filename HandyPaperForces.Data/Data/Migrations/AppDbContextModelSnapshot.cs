@@ -272,6 +272,9 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("SystemsSeeded")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("TaxSetAsidePct")
                         .HasColumnType("TEXT");
 
@@ -517,11 +520,29 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("OversizeOnly")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("QtyPer")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ScalesBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("StructuresOnly")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Style")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("SystemTypeId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("SystemTypeId");
 
                     b.ToTable("FabricationComponents");
                 });
@@ -1258,6 +1279,65 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("RfqVendors");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.SystemType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExcludedComponentIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Height")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MultDouble")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MultSingle")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MultTriple")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("QtyDouble")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("QtySingle")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("QtyTriple")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ShopHours")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Structures")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Width")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Workers")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SystemTypes");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.TimeClockEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -1293,6 +1373,9 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<decimal>("AdditionalLaborRatePerHour")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("CalculatedHours")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("ClientId")
                         .HasColumnType("INTEGER");
 
@@ -1302,7 +1385,23 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<DateTime>("Date")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ExcludedComponentIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Height")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("LaborRatePerHour")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MultDouble")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MultSingle")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MultTriple")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -1313,9 +1412,43 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("QtyDouble")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("QtySingle")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("QtyTriple")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ShopHours")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Structures")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SystemTypeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("UseSystemCalculator")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Width")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Workers")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("SystemTypeId");
 
                     b.ToTable("TimeEstimates");
                 });
@@ -1639,6 +1772,16 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Vendor");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.FabricationComponent", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.SystemType", "SystemType")
+                        .WithMany()
+                        .HasForeignKey("SystemTypeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("SystemType");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.InventoryTransaction", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.HousePart", "HousePart")
@@ -1897,7 +2040,21 @@ namespace HandyPaperForces.Data.Migrations
                         .HasForeignKey("ClientId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("HandyPaperForces.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HandyPaperForces.Models.SystemType", "SystemType")
+                        .WithMany()
+                        .HasForeignKey("SystemTypeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Client");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("SystemType");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.TimeEstimateItem", b =>

@@ -48,6 +48,7 @@ public class AppDbContext : DbContext
     public DbSet<Rfi> Rfis => Set<Rfi>();
     public DbSet<PartReservation> PartReservations => Set<PartReservation>();
     public DbSet<Assembly> Assemblies => Set<Assembly>();
+    public DbSet<SystemType> SystemTypes => Set<SystemType>();
     public DbSet<AssemblyComponent> AssemblyComponents => Set<AssemblyComponent>();
     public DbSet<AssemblyTask> AssemblyTasks => Set<AssemblyTask>();
     public DbSet<ProjectAssembly> ProjectAssemblies => Set<ProjectAssembly>();
@@ -310,6 +311,11 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PartReservation>().HasOne(r => r.Part).WithMany().HasForeignKey(r => r.PartId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<PartReservation>().HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.SetNull);
 
+        // ---- System types ----
+        modelBuilder.Entity<FabricationComponent>().HasOne(c => c.SystemType).WithMany().HasForeignKey(c => c.SystemTypeId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<TimeEstimate>().HasOne(t => t.SystemType).WithMany().HasForeignKey(t => t.SystemTypeId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<TimeEstimate>().HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.SetNull);
+
         // ---- Assemblies ----
         modelBuilder.Entity<Assembly>().HasMany(a => a.Components).WithOne(c => c.Assembly!).HasForeignKey(c => c.AssemblyId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<Assembly>().HasMany(a => a.Tasks).WithOne(t => t.Assembly!).HasForeignKey(t => t.AssemblyId).OnDelete(DeleteBehavior.Cascade);
@@ -358,6 +364,7 @@ public class AppDbContext : DbContext
         [typeof(TimeClockEntry)] = "Time clock entry",
         [typeof(PartReservation)] = "Reservation",
         [typeof(FabricationComponent)] = "Component",
+        [typeof(SystemType)] = "System type",
     };
 
     public static JsonSerializerOptions TrashJson { get; } = new()
@@ -382,6 +389,7 @@ public class AppDbContext : DbContext
         Rfi r => $"RFI #{r.Number}" + (string.IsNullOrWhiteSpace(r.Subject) ? "" : $" ({r.Subject})"),
         TimeEstimate t => t.Name,
         Assembly asm => asm.Name,
+        SystemType st => st.Name,
         Payment pay => $"{pay.Amount:C}",
         User u => u.Username,
         PriceListItem pl => pl.Description,
@@ -566,6 +574,42 @@ public class AppDbContext : DbContext
             return null;
         }
         return $"It belongs to a {fk.PrincipalEntityType.ClrType.Name.ToLowerInvariant()} that has since been deleted. Restore that first.";
+    }
+
+    /// <summary>One-time preload of the original app's system types and estimator component list.
+    /// Skips any component whose name already exists, so nothing you entered is duplicated.</summary>
+    public static void SeedSystemsIfNeeded()
+    {
+        using var db = new AppDbContext { SuppressTracking = true };
+        var co = db.Companies.Find(1);
+        if (co == null) { co = new Company { Id = 1 }; db.Companies.Add(co); db.SaveChanges(); }
+        if (co.SystemsSeeded) return;
+
+        var systems = db.SystemTypes.ToList();
+        int order = systems.Count;
+        foreach (var name in SystemEstimator.DefaultSystems)
+            if (!systems.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            {
+                var st = new SystemType { Name = name, SortOrder = order++ };
+                db.SystemTypes.Add(st);
+                systems.Add(st);
+            }
+        db.SaveChanges();
+
+        var existing = db.FabricationComponents.Select(c => c.Name).ToList()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in SystemEstimator.DefaultComponents)
+        {
+            if (existing.Contains(d.Name)) continue;
+            db.FabricationComponents.Add(new FabricationComponent
+            {
+                Name = d.Name, Group = d.Group, Style = d.Op, MinutesPerUnit = d.Min, QtyPer = d.QtyPer,
+                ScalesBy = d.ScalesBy, StructuresOnly = d.StructOnly, OversizeOnly = d.Oversize, Notes = d.Note,
+                SystemTypeId = string.IsNullOrEmpty(d.System) ? null : systems.First(s => s.Name == d.System).Id,
+            });
+        }
+        co.SystemsSeeded = true;
+        db.SaveChanges();
     }
 
     /// <summary>Removes trash older than 30 days.</summary>

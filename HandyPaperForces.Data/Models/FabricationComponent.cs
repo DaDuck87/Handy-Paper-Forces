@@ -12,5 +12,13 @@ public class FabricationComponent
     public decimal MinutesPerUnit { get; set; } = 1;
     public string Notes { get; set; } = "";
 
+    // ---- System estimator (how this component scales on a system estimate) ----
+    public decimal QtyPer { get; set; } = 1;            // quantity per panel / unit / structure / job
+    public string ScalesBy { get; set; } = "Manual only"; // Panels, Units, Structures, Job, Manual only
+    public bool StructuresOnly { get; set; }            // only counts when Structures > 0
+    public bool OversizeOnly { get; set; }              // only counts when a panel side is over 144"
+    public int? SystemTypeId { get; set; }              // null = applies to every system
+    public SystemType? SystemType { get; set; }
+
     public override string ToString() => Name;
 }

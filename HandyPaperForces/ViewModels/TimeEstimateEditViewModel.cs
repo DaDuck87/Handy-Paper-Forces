@@ -72,6 +72,11 @@ public class TimeEstimateEditViewModel : ViewModelBase
 
     public RelayCommand AddItemCommand { get; }
 
+    // ---- System calculator (Signature, Perfect Fit, ...) ----
+    public SystemCalculatorViewModel Calc { get; } = new();
+    public decimal ManualHours => Items.Sum(i => i.TotalMinutes) / 60m;
+    public RelayCommand AddToProjectCommand { get; }
+
     // Add a whole assembly's components at once.
     public ObservableCollection<Assembly> LibraryAssemblies { get; } = new();
     private Assembly? _pickedAssembly;
@@ -94,6 +99,7 @@ public class TimeEstimateEditViewModel : ViewModelBase
         if (id is int estId)
         {
             var e = db.TimeEstimates.Include(e => e.Items).First(e => e.Id == estId);
+            Calc.Load(db, e);
             Name = e.Name;
             Date = e.Date;
             LaborRatePerHour = e.LaborRatePerHour;
@@ -125,9 +131,16 @@ public class TimeEstimateEditViewModel : ViewModelBase
                 AdditionalLaborRatePerHour = co.LaborRate2;
             }
             Name = $"Estimate {DateTime.Today:yyyy-MM-dd}";
+            Calc.Load(db, null);
         }
 
         AddItemCommand = new RelayCommand(AddItem, () => PickedComponent != null);
+        Calc.Recalculated += RecalcTotals;
+        AddToProjectCommand = new RelayCommand(() =>
+        {
+            var msg = Calc.AddToProject(Name, ManualHours);
+            System.Windows.MessageBox.Show(msg, "Add to project schedule", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        }, () => Calc.SelectedProject != null);
         foreach (var a in db.Assemblies.Include(a => a.Components).ThenInclude(c => c.Component).OrderBy(a => a.Name).ToList())
             LibraryAssemblies.Add(a);
         AddAssemblyCommand = new RelayCommand(AddAssembly, () => PickedAssembly != null);
@@ -181,11 +194,20 @@ public class TimeEstimateEditViewModel : ViewModelBase
 
     public void RecalcTotals()
     {
-        TotalMinutes = Items.Sum(i => i.TotalMinutes);
+        TotalMinutes = Items.Sum(i => i.TotalMinutes) + Calc.TotalHours * 60m;
         OnPropertyChanged(nameof(TotalHours));
         OnPropertyChanged(nameof(TotalCost));
+        OnPropertyChanged(nameof(ManualHours));
 
         ResultRows.Clear();
+        if (Calc.Enabled)
+            foreach (var (group, hours) in Calc.GroupHours())
+                ResultRows.Add(new TimeEstimateSummaryRow
+                {
+                    Group = group,
+                    Style = Calc.SelectedSystem?.Name ?? "System calculator",
+                    TotalMinutes = hours * 60m
+                });
         var groups = Items
             .GroupBy(i => (Group: i.Group, Style: i.Style))
             .OrderBy(g => g.Key.Group).ThenBy(g => g.Key.Style)
@@ -213,6 +235,7 @@ public class TimeEstimateEditViewModel : ViewModelBase
         entity.AdditionalLaborRatePerHour = AdditionalLaborRatePerHour;
         entity.CrewSize = CrewSize;
         entity.Notes = Notes.Trim();
+        Calc.SaveInto(entity);
 
         entity.Items.Clear();
         foreach (var i in Items)

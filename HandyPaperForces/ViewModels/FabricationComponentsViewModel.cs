@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using HandyPaperForces.Data;
 using HandyPaperForces.Models;
+using Microsoft.EntityFrameworkCore;
 using HandyPaperForces.Views;
 
 namespace HandyPaperForces.ViewModels;
@@ -34,7 +35,7 @@ public class FabricationComponentsViewModel : ViewModelBase
     {
         Components.Clear();
         using var db = new AppDbContext();
-        foreach (var c in db.FabricationComponents.OrderBy(c => c.Group).ThenBy(c => c.Name))
+        foreach (var c in db.FabricationComponents.Include(c => c.SystemType).OrderBy(c => c.Group).ThenBy(c => c.Name))
             Components.Add(c);
     }
 

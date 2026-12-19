@@ -20,7 +20,27 @@ public class TimeEstimate
 
     public List<TimeEstimateItem> Items { get; set; } = new();
 
-    public decimal TotalMinutes => Items.Sum(i => i.TotalMinutes);
+    // ---- System estimator inputs ----
+    public bool UseSystemCalculator { get; set; }
+    public int? SystemTypeId { get; set; }
+    public SystemType? SystemType { get; set; }
+    public decimal Width { get; set; } = 96;
+    public decimal Height { get; set; } = 168;
+    public decimal MultSingle { get; set; } = 1;
+    public decimal MultDouble { get; set; } = 2;
+    public decimal MultTriple { get; set; } = 3;
+    public decimal QtySingle { get; set; } = 1;
+    public decimal QtyDouble { get; set; }
+    public decimal QtyTriple { get; set; }
+    public decimal Structures { get; set; }
+    public decimal ShopHours { get; set; } = 8;
+    public decimal Workers { get; set; } = 1;
+    public string ExcludedComponentIds { get; set; } = "";
+    public decimal CalculatedHours { get; set; }        // system calculator total, saved with the estimate
+    public int? ProjectId { get; set; }
+    public Project? Project { get; set; }
+
+    public decimal TotalMinutes => Items.Sum(i => i.TotalMinutes) + (UseSystemCalculator ? CalculatedHours * 60m : 0);
     public decimal TotalHours => TotalMinutes / 60m;
     public decimal TotalCost => TotalHours * (LaborRatePerHour + Math.Max(0, CrewSize - 1) * AdditionalLaborRatePerHour);
 }

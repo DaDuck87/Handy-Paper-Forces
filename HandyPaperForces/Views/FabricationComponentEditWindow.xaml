@@ -1,7 +1,7 @@
 <Window x:Class="HandyPaperForces.Views.FabricationComponentEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Component" Height="460" Width="420" WindowStartupLocation="CenterOwner"
+        Title="Component" Height="720" Width="460" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -15,10 +15,39 @@
             <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
             <Label Content="Group"/>
             <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}"/>
-            <Label Content="Fabrication style"/>
+            <Label Content="Operation (used to build tasks)"/>
             <ComboBox ItemsSource="{Binding StyleOptions}" SelectedItem="{Binding Style}"/>
             <Label Content="Minutes per unit"/>
             <TextBox Text="{Binding MinutesPerUnit, UpdateSourceTrigger=PropertyChanged}"/>
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,8"/>
+            <TextBlock Text="System calculator" FontWeight="Bold" Margin="0,0,0,2"/>
+            <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4"
+                       Text="How this component counts on a system estimate. Choose &quot;Manual only&quot; to leave it out of the calculator."/>
+            <Label Content="Scales by"/>
+            <ComboBox ItemsSource="{Binding ScalesByOptions}" SelectedItem="{Binding ScalesBy}"/>
+            <Label Content="Quantity per panel / unit / structure / job"/>
+            <TextBox Text="{Binding QtyPer, UpdateSourceTrigger=PropertyChanged}"/>
+            <Label Content="System (blank = every system)"/>
+            <ComboBox ItemsSource="{Binding Systems}" SelectedItem="{Binding System}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{Binding Name}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                            <Setter Property="Text" Value="Every system"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <CheckBox Content="Only counts if Structures &gt; 0" IsChecked="{Binding StructuresOnly}" Margin="0,4,0,4"/>
+            <CheckBox Content="Only counts if a panel side is over 144&quot; (12')" IsChecked="{Binding OversizeOnly}" Margin="0,0,0,8"/>
             <Label Content="Notes"/>
             <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="80" TextWrapping="Wrap" AcceptsReturn="True"/>
         </StackPanel>

@@ -63,6 +63,9 @@ public partial class App : Application
             }
             catch { }
 
+            // One-time preload of the system types (Signature, Perfect Fit, ...) and their components.
+            try { AppDbContext.SeedSystemsIfNeeded(); } catch { }
+
             // Deleted records older than 30 days are removed from the trash.
             try { AppDbContext.PurgeOldTrash(); } catch { }
 

@@ -23,8 +23,11 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.6*"/>
                 <DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="1.1*"/>
-                <DataGridTextColumn Header="Style" Binding="{Binding Style}" Width="0.9*"/>
-                <DataGridTextColumn Header="Min/Unit" Binding="{Binding MinutesPerUnit}" Width="0.8*"/>
+                <DataGridTextColumn Header="Operation" Binding="{Binding Style}" Width="0.8*"/>
+                <DataGridTextColumn Header="Min/Unit" Binding="{Binding MinutesPerUnit}" Width="0.6*"/>
+                <DataGridTextColumn Header="Qty per" Binding="{Binding QtyPer, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                <DataGridTextColumn Header="Scales by" Binding="{Binding ScalesBy}" Width="0.8*"/>
+                <DataGridTextColumn Header="System" Binding="{Binding SystemType.Name, TargetNullValue=Every system, FallbackValue=Every system}" Width="1.1*"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>
