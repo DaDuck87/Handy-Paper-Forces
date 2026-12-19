@@ -17,8 +17,12 @@ This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 - Parts (purchased/raw stock) and House Parts (built in-house) — each with a reorder point/quantity, a bill of materials for House Parts (made of Parts and/or other House Parts), and a stock transaction log
 - Purchase Orders — create/edit, with a "Create POs from reorder shortages" action that auto-drafts one PO per vendor for every part below its reorder point, and a "Mark received" action that posts the stock back in automatically
 - Manufacturing Time Estimator — a component library (reusable fabrication operations with a Group, a Style, and minutes-per-unit) and an estimate builder: pick components with a quantity, reorder the line items by drag-and-drop, and see a read-only results breakdown grouped by Group/Style plus grand total hours and cost
+- Expenses — receipt photo capture, billable-to-client flag, and a billing sync that lets an Invoice pull in a client's unbilled expenses as line items (billed receipts print as an appendix on the invoice PDF)
+- AR Aging — open invoices bucketed by days overdue, with a "Draft reminder email" action per invoice
+- 1099 subcontractor reporting — flag a Vendor as a 1099 subcontractor and see a by-year report of anyone paid $600+
+- Employees, Time Clock (clock in/out with a correction log), Mileage tracking, and Payroll Runs (generate hours + mileage reimbursement from the Time Clock and Mileage logs, with a Finalize step)
 
-Everything else from the Electron version (payroll, financial tracking, etc.) will be added in the same round-by-round way as before.
+Everything else from the Electron version (full employee/user login, data backups, etc.) will be added in the same round-by-round way as before.
 
 The project is split into two parts on purpose:
 - **`HandyPaperForces.Data`** — a plain .NET 8 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF-specific code lives here.
