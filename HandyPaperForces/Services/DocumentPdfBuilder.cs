@@ -39,7 +39,9 @@ public static class DocumentPdfBuilder
         if (doc.Type == DocType.Invoice && doc.Id != 0)
         {
             using var db = new AppDbContext();
-            var billedExpenses = db.Expenses.Where(e => e.DocumentId == doc.Id && e.ReceiptFilePath != "").ToList();
+            // Only receipts the user chose to include ("Include this receipt ... on the invoice"), or
+            // ones billed through the older "Add unbilled expenses" flow before that option existed.
+            var billedExpenses = db.Expenses.Where(e => e.DocumentId == doc.Id && e.ReceiptFilePath != "" && (e.AttachReceiptToInvoice || e.BilledPrice == 0)).ToList();
             foreach (var exp in billedExpenses)
             {
                 var full = Path.Combine(AppDbContext.FilesFolder, exp.ReceiptFilePath);
@@ -95,17 +97,20 @@ public static class DocumentPdfBuilder
                             c.Item().Text($"{typeLabel.ToUpper()} #{doc.Number}").FontSize(16).Bold();
                             c.Item().Text($"Date: {doc.Date:MM/dd/yyyy}");
                             if (doc.Due.HasValue)
-                                c.Item().Text($"Due: {doc.Due:MM/dd/yyyy}");
+                                c.Item().Text(doc.Type == DocType.Invoice ? $"Due: {doc.Due:MM/dd/yyyy}" : $"Valid until: {doc.Due:MM/dd/yyyy}");
                             if (!string.IsNullOrWhiteSpace(doc.Job))
-                                c.Item().Text($"Job: {doc.Job}");
-                            c.Item().Text($"Status: {doc.Status}");
+                                c.Item().Text($"Job location: {doc.Job}");
                         });
 
                         row.RelativeItem().Column(c =>
                         {
                             c.Item().Text("Bill To:").Bold();
                             if (!string.IsNullOrWhiteSpace(doc.CustomerName))
-                                c.Item().Text(doc.CustomerName);
+                                c.Item().Text(doc.CustomerName).SemiBold();
+                            if (!string.IsNullOrWhiteSpace(doc.CustomerCompany) && doc.CustomerCompany != doc.CustomerName)
+                                c.Item().Text(doc.CustomerCompany);
+                            if (!string.IsNullOrWhiteSpace(doc.CustomerContact))
+                                c.Item().Text($"Attn: {doc.CustomerContact}");
                             if (!string.IsNullOrWhiteSpace(doc.CustomerAddress))
                                 c.Item().Text(doc.CustomerAddress);
                             if (!string.IsNullOrWhiteSpace(doc.CustomerPhone))
@@ -148,7 +153,11 @@ public static class DocumentPdfBuilder
 
                     col.Item().PaddingTop(10).AlignRight().Column(c =>
                     {
+                        c.Item().Text($"Subtotal: {doc.Subtotal:C}");
+                        c.Item().Text($"{doc.TaxOption} ({doc.TaxRate:0.##}%): {doc.Tax:C}");
                         c.Item().Text($"Total: {doc.Total:C}").Bold().FontSize(12);
+                        if (doc.Type == DocType.Estimate && doc.DepositPct > 0)
+                            c.Item().Text($"Deposit requested ({doc.DepositPct:0.##}%): {doc.DepositAmount:C}");
 
                         if (doc.Type == DocType.Invoice && doc.Payments.Count > 0)
                         {
@@ -191,6 +200,8 @@ public static class DocumentPdfBuilder
                         col.Item().PaddingTop(14).Text("Notes").Bold();
                         col.Item().Text(doc.Notes);
                     }
+                    col.Item().PaddingTop(8).Text("Terms").Bold();
+                    col.Item().Text(doc.Terms);
 
                     if (doc.Type == DocType.Invoice && (qrBytes != null || !string.IsNullOrWhiteSpace(company.PaymentInstructions)))
                     {

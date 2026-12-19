@@ -6,6 +6,8 @@ using HandyPaperForces.Data;
 using HandyPaperForces.Models;
 using HandyPaperForces.Services;
 using Microsoft.Win32;
+using Microsoft.EntityFrameworkCore;
+using System.Windows;
 
 namespace HandyPaperForces.ViewModels;
 
@@ -14,10 +16,41 @@ public class ExpenseEditViewModel : ViewModelBase
     private int _id;
     public bool IsSaved => _id != 0;
 
-    public string[] CategoryOptions { get; } =
-        { "Materials", "Supplies", "Fuel", "Tools", "Subcontractor", "Office", "Other" };
+    // Categories and payment methods from the original app.
+    public static readonly string[] Categories =
+    {
+        "Materials", "Tools & Equipment", "Fuel & Vehicle", "Vehicle Repairs", "Subcontractors", "Permits",
+        "Dump / Disposal Fees", "Office Supplies", "Phone & Internet", "Insurance", "Advertising",
+        "Software & Subscriptions", "Professional Services", "Meals", "Other",
+    };
+    public static readonly string[] Methods =
+        { "Cash", "Check", "Credit / Debit Card", "Zelle", "Venmo", "PayPal", "Bank Transfer / ACH", "Other" };
+    public ObservableCollection<string> CategoryOptions { get; } = new(Categories);
+    public ObservableCollection<string> PaymentMethodOptions { get; } = new(Methods);
 
-    public string[] PaymentMethodOptions { get; } = { "Cash", "Check", "Card", "Bank Transfer", "Other" };
+    private string _reference = "";
+    public string Reference { get => _reference; set => Set(ref _reference, value); }
+    public ObservableCollection<Project?> Projects { get; } = new();
+    private Project? _selectedProject;
+    public Project? SelectedProject { get => _selectedProject; set => Set(ref _selectedProject, value); }
+
+    // "Assign to invoice": saving adds a line to that invoice at cost (+20% markup if checked).
+    public ObservableCollection<Document?> Invoices { get; } = new();
+    private Document? _assignInvoice;
+    public Document? AssignInvoice
+    {
+        get => _assignInvoice;
+        set { if (Set(ref _assignInvoice, value)) { OnPropertyChanged(nameof(ShowBillingOptions)); OnPropertyChanged(nameof(BillingPreview)); } }
+    }
+    private bool _markup = true;
+    public bool Markup { get => _markup; set { if (Set(ref _markup, value)) OnPropertyChanged(nameof(BillingPreview)); } }
+    private bool _attachReceiptToInvoice;
+    public bool AttachReceiptToInvoice { get => _attachReceiptToInvoice; set => Set(ref _attachReceiptToInvoice, value); }
+    public bool ShowBillingOptions => AssignInvoice != null && !IsBilled;
+    public bool CanChangeInvoice => !IsBilled;
+    public string BillingPreview => AssignInvoice == null || IsBilled ? "" :
+        $"Saving adds a line to invoice #{AssignInvoice.Number}: {Category} - {(string.IsNullOrWhiteSpace(Description) ? "Expense" : Description)} - " +
+        $"{Math.Round(Amount * (Markup ? 1.2m : 1m), 2):C}. The vendor{(Markup ? ", original cost and markup" : " and cost")} stay private.";
 
     private DateTime _date = DateTime.Today;
     public DateTime Date { get => _date; set => Set(ref _date, value); }
@@ -45,9 +78,9 @@ public class ExpenseEditViewModel : ViewModelBase
     public string Description { get => _description; set => Set(ref _description, value); }
 
     private decimal _amount;
-    public decimal Amount { get => _amount; set => Set(ref _amount, value); }
+    public decimal Amount { get => _amount; set { if (Set(ref _amount, value)) OnPropertyChanged(nameof(BillingPreview)); } }
 
-    private string _paymentMethod = "Card";
+    private string _paymentMethod = "";
     public string PaymentMethod { get => _paymentMethod; set => Set(ref _paymentMethod, value); }
 
     private bool _billable;
@@ -65,7 +98,7 @@ public class ExpenseEditViewModel : ViewModelBase
     public bool IsBilled { get; private set; }
     public int? BilledInvoiceNumber { get; private set; }
     public string BilledStatusText => IsBilled
-        ? $"Billed on Invoice #{BilledInvoiceNumber}"
+        ? $"Billed on Invoice #{BilledInvoiceNumber}. Editing it won't add a second line."
         : (Billable ? "Billable - not yet invoiced" : "Not billable");
 
     // ---- Receipt photo ----
@@ -86,14 +119,24 @@ public class ExpenseEditViewModel : ViewModelBase
             Vendors.Add(v);
         foreach (var c in db.Clients.OrderBy(c => c.Company))
             Clients.Add(c);
+        Projects.Add(null);
+        foreach (var p in db.Projects.OrderBy(p => p.Name).ToList()) Projects.Add(p);
+        Invoices.Add(null);
+        foreach (var d in db.Documents.Where(d => d.Type == DocType.Invoice).OrderByDescending(d => d.Number).ToList()) Invoices.Add(d);
 
         Date = expense.Date;
         if (expense.VendorId is int vid) _selectedVendor = Vendors.FirstOrDefault(v => v.Id == vid);
         VendorName = expense.VendorName;
         Category = string.IsNullOrWhiteSpace(expense.Category) ? "Materials" : expense.Category;
+        if (!CategoryOptions.Contains(Category)) CategoryOptions.Add(Category);
         Description = expense.Description;
         Amount = expense.Amount;
-        PaymentMethod = string.IsNullOrWhiteSpace(expense.PaymentMethod) ? "Card" : expense.PaymentMethod;
+        PaymentMethod = expense.PaymentMethod ?? "";
+        if (PaymentMethod != "" && !PaymentMethodOptions.Contains(PaymentMethod)) PaymentMethodOptions.Add(PaymentMethod);
+        Reference = expense.Reference;
+        _selectedProject = Projects.FirstOrDefault(p => p != null && p.Id == expense.ProjectId);
+        _markup = expense.Markup;
+        _attachReceiptToInvoice = expense.AttachReceiptToInvoice;
         Billable = expense.Billable;
         if (expense.ClientId is int cid) _selectedClient = Clients.FirstOrDefault(c => c.Id == cid);
         Notes = expense.Notes;
@@ -104,6 +147,7 @@ public class ExpenseEditViewModel : ViewModelBase
         {
             var doc = db.Documents.Find(docId);
             BilledInvoiceNumber = doc?.Number;
+            _assignInvoice = Invoices.FirstOrDefault(d => d != null && d.Id == docId);
         }
 
         AttachReceiptCommand = new RelayCommand(AttachReceipt, () => IsSaved);
@@ -126,11 +170,43 @@ public class ExpenseEditViewModel : ViewModelBase
         entity.Billable = Billable;
         entity.ClientId = Billable ? SelectedClient?.Id : null;
         entity.Notes = Notes.Trim();
+        entity.Reference = Reference.Trim();
+        entity.ProjectId = SelectedProject?.Id;
+        entity.Markup = Markup;
+        entity.AttachReceiptToInvoice = AttachReceiptToInvoice;
 
         bool wasNew = _id == 0;
         if (wasNew) db.Expenses.Add(entity);
         db.SaveChanges();
         if (wasNew) _id = entity.Id;
+
+        // Assign to invoice: add one line showing only category, description and final price.
+        if (AssignInvoice != null && !entity.IsBilled)
+        {
+            var inv = db.Documents.Include(d => d.Items).FirstOrDefault(d => d.Id == AssignInvoice.Id);
+            if (inv != null)
+            {
+                var price = entity.PriceToBill;
+                inv.Items.Add(new DocItem { Category = string.IsNullOrWhiteSpace(entity.Category) ? "Expense" : entity.Category,
+                    Description = string.IsNullOrWhiteSpace(entity.Description) ? "Expense" : entity.Description, Qty = 1, Rate = price });
+                entity.IsBilled = true;
+                entity.Billable = true;
+                entity.ClientId ??= inv.ClientId;
+                entity.DocumentId = inv.Id;
+                entity.BilledPrice = price;
+                db.SaveChanges();
+                IsBilled = true;
+                BilledInvoiceNumber = inv.Number;
+                OnPropertyChanged(nameof(ShowBillingOptions));
+                OnPropertyChanged(nameof(CanChangeInvoice));
+                OnPropertyChanged(nameof(BillingPreview));
+                MessageBox.Show($"Added to invoice #{inv.Number} at {price:C}.", "Expense billed", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        else if (entity.IsBilled)
+        {
+            db.SaveChanges();
+        }
 
         AttachReceiptCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsSaved));

@@ -1,3 +1,4 @@
+using System;
 namespace HandyPaperForces.Models;
 
 // A lightweight payroll record -- NOT a user account/login. Full employee/user management
@@ -13,6 +14,15 @@ public class Employee
     public string Email { get; set; } = "";
     public string Phone { get; set; } = "";
     public string Notes { get; set; } = "";
+
+    public string Position { get; set; } = "";
+    public DateTime? HireDate { get; set; }
+    public string PayType { get; set; } = "Hourly";      // Hourly, Salary
+    public decimal SalaryPerPeriod { get; set; }         // used when PayType = Salary
+    public decimal CostRate { get; set; }                // labor cost rate for job costing (0 = use pay rate)
+    public string Address { get; set; } = "";
+    public string EmergencyContactName { get; set; } = "";
+    public string EmergencyContactPhone { get; set; } = "";
 
     public override string ToString() => Name;
 }

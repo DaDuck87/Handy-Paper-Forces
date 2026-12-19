@@ -31,4 +31,15 @@ public class Expense
     public Document? Document { get; set; }
 
     public string Notes { get; set; } = "";
+
+    public string Reference { get; set; } = "";
+    public int? ProjectId { get; set; }
+    public Project? Project { get; set; }
+    public int? PurchaseOrderId { get; set; }      // payment made against a PO
+    public bool Markup { get; set; } = true;       // bill the customer cost + 20%
+    public decimal BilledPrice { get; set; }       // what the invoice line was billed at
+    public bool AttachReceiptToInvoice { get; set; }
+
+    public const decimal MarkupRate = 0.20m;
+    public decimal PriceToBill => Math.Round(Amount * (Markup ? 1 + MarkupRate : 1m), 2);
 }

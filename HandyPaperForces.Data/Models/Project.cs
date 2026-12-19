@@ -15,6 +15,7 @@ public class Project
     public DateTime StartDate { get; set; } = DateTime.Today;
     public string Status { get; set; } = "Planning"; // Planning, Active, On Hold, Completed, Cancelled
     public string Notes { get; set; } = "";
+    public decimal ContractValue { get; set; }
 
     public List<ProjectTask> Tasks { get; set; } = new();
     public List<ProjectAttachment> Attachments { get; set; } = new();

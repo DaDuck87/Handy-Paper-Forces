@@ -21,5 +21,5 @@ public class PaymentEditViewModel : ViewModelBase
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
-    public static readonly string[] MethodOptions = { "Cash", "Check", "Card", "Bank Transfer", "Other" };
+    public static readonly string[] MethodOptions = { "Cash", "Check", "Credit / Debit Card", "Zelle", "Venmo", "PayPal", "Bank Transfer / ACH", "Other", "Card", "Bank Transfer" };
 }

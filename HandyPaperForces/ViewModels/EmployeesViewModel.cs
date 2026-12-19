@@ -54,7 +54,7 @@ public class EmployeesViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
-        var r = MessageBox.Show($"Delete employee \"{Selected.Name}\"? This cannot be undone.",
+        var r = MessageBox.Show($"Delete employee \"{Selected.Name}\"? It goes to the trash for 30 days (Settings > Data & backups).",
             "Delete employee", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (r != MessageBoxResult.Yes) return;
 

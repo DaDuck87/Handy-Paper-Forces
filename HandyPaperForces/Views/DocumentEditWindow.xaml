@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:HandyPaperForces.ViewModels"
-        Title="Document" Height="820" Width="820" WindowStartupLocation="CenterOwner"
+        Title="Document" Height="880" Width="900" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -25,38 +25,97 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <Label Content="Client"/>
-                        <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}"
-                                  DisplayMemberPath="Company"/>
-                        <Label Content="Customer name"/>
+                        <TextBlock Text="Customer &amp; job" FontSize="15" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <Label Content="Choose from client database"/>
+                        <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}" DisplayMemberPath="Name"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0"><Label Content="Company name"/><TextBox Text="{Binding CustomerCompany, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <StackPanel Grid.Column="2"><Label Content="Contact name"/><TextBox Text="{Binding CustomerContact, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        </Grid>
+                        <Label Content="Customer name (shown on the document)"/>
                         <TextBox Text="{Binding CustomerName, UpdateSourceTrigger=PropertyChanged}"/>
                         <Label Content="Customer address"/>
-                        <TextBox Text="{Binding CustomerAddress, UpdateSourceTrigger=PropertyChanged}"/>
-                        <Label Content="Customer phone / email"/>
-                        <TextBox Text="{Binding CustomerPhone, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBox Text="{Binding CustomerEmail, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Text="{Binding CustomerAddress, UpdateSourceTrigger=PropertyChanged}" Height="48" TextWrapping="Wrap" AcceptsReturn="True"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0"><Label Content="Phone"/><TextBox Text="{Binding CustomerPhone, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <StackPanel Grid.Column="2"><Label Content="Email"/><TextBox Text="{Binding CustomerEmail, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        </Grid>
+                        <Label Content="Job location"/>
+                        <TextBox Text="{Binding Job, UpdateSourceTrigger=PropertyChanged}" Height="40" TextWrapping="Wrap" AcceptsReturn="True"/>
+                        <Label Content="Project"/>
+                        <ComboBox ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" DisplayMemberPath="Name"/>
+                        <StackPanel Visibility="{Binding IsInvoice, Converter={StaticResource BoolToVisibility}}">
+                            <Label Content="Work order (for job costing)"/>
+                            <ComboBox ItemsSource="{Binding WorkOrders}" SelectedItem="{Binding SelectedWorkOrder}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock>
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text">
+                                                        <Setter.Value>
+                                                            <MultiBinding StringFormat="#{0} {1}">
+                                                                <Binding Path="Number"/>
+                                                                <Binding Path="Job"/>
+                                                            </MultiBinding>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                                            <Setter Property="Text" Value="None"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                        <Label Content="Date"/>
-                        <DatePicker SelectedDate="{Binding Date}"/>
-                        <Label Content="Due / valid until"/>
-                        <DatePicker SelectedDate="{Binding Due}"/>
-                        <Label Content="Job location"/>
-                        <TextBox Text="{Binding Job, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Document details" FontSize="15" FontWeight="Bold" Margin="0,0,0,4"/>
                         <Label Content="Status"/>
                         <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding Status}"/>
+                        <Label Content="Date"/>
+                        <DatePicker SelectedDate="{Binding Date}"/>
+                        <Label Content="Due date (invoice) / valid until (estimate)"/>
+                        <DatePicker SelectedDate="{Binding Due}"/>
+                        <Label Content="Tax option"/>
+                        <ComboBox ItemsSource="{Binding TaxOptionNames}" SelectedItem="{Binding TaxOptionName}"/>
+                        <StackPanel Visibility="{Binding IsEstimate, Converter={StaticResource BoolToVisibility}}">
+                            <Label Content="Deposit requested (% of total)"/>
+                            <TextBox Text="{Binding DepositPct, UpdateSourceTrigger=LostFocus}"/>
+                        </StackPanel>
+                        <Label Content="Terms (set automatically)"/>
+                        <TextBlock Text="{Binding Terms}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <StackPanel Visibility="{Binding IsEstimate, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,0">
+                            <TextBlock Text="Convert this estimate" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <WrapPanel>
+                                <Button Content="Convert to Invoice" Style="{StaticResource AccentButton}" Command="{Binding ConvertToInvoiceCommand}" Margin="0,0,8,8"/>
+                                <Button Content="Convert to Work Order" Style="{StaticResource AccentButton}" Command="{Binding ConvertToWorkOrderCommand}" Margin="0,0,8,8"/>
+                                <Button Content="Convert to Project" Style="{StaticResource AccentButton}" Command="{Binding ConvertToProjectCommand}" Margin="0,0,8,8"/>
+                            </WrapPanel>
+                            <TextBlock Text="Save the estimate first. Converting copies the customer, job and line items." Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Content="Repeat monthly" Command="{Binding RepeatMonthlyCommand}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                Visibility="{Binding IsInvoice, Converter={StaticResource BoolToVisibility}}"/>
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Margin="0,16,0,0">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="Line items" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                        <Button Content="+ Add item" Command="{Binding AddItemCommand}"/>
-                        <Button Content="Remove item" Command="{Binding RemoveItemCommand}" Background="#B4232D" Foreground="White"/>
-                        <Button Content="Add unbilled expenses..." Command="{Binding AddUnbilledExpensesCommand}"
+                    <WrapPanel Margin="0,0,0,8">
+                        <TextBlock Text="Labor, expenses &amp; materials" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                        <Button Content="+ Labor / Service" Click="AddLabor_Click" Margin="0,0,8,8"/>
+                        <Button Content="+ Material" Click="AddMaterial_Click" Margin="0,0,8,8"/>
+                        <Button Content="+ Expense" Click="AddExpense_Click" Margin="0,0,8,8"/>
+                        <Button Content="Remove item" Command="{Binding RemoveItemCommand}" Background="#B4232D" Foreground="White" Margin="0,0,8,8"/>
+                        <Button Content="Add unbilled expenses..." Command="{Binding AddUnbilledExpensesCommand}" Margin="0,0,8,8"
                                 Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}"/>
-                    </StackPanel>
+                    </WrapPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding HasPriceList, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="From price list:" VerticalAlignment="Center" Margin="0,0,8,8" Foreground="{StaticResource MutedBrush}"/>
                         <ComboBox ItemsSource="{Binding PriceList}" SelectedItem="{Binding SelectedPriceItem}" Width="300"/>
@@ -66,7 +125,7 @@
                               AutoGenerateColumns="False" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="220">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Category" Binding="{Binding Category, UpdateSourceTrigger=PropertyChanged}" Width="1.3*"/>
+                            <DataGridComboBoxColumn Header="Category" x:Name="CategoryColumn" SelectedItemBinding="{Binding Category}" Width="1.3*"/>
                             <DataGridTextColumn Header="Description" Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="2.5*"/>
                             <DataGridTextColumn Header="Qty" Binding="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" Width="0.6*"/>
                             <DataGridTextColumn Header="Rate" Binding="{Binding Rate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:C}}" Width="0.8*"/>
@@ -178,11 +237,20 @@
             </StackPanel>
         </ScrollViewer>
 
-        <TextBlock Grid.Row="2" Text="{Binding Total, StringFormat=Total: {0:C}}" FontSize="18" FontWeight="Bold"
-                   HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,0"/>
+        <StackPanel Grid.Row="2" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <TextBlock Text="{Binding Subtotal, StringFormat=Subtotal: {0:C}}" HorizontalAlignment="Right"/>
+            <TextBlock Text="{Binding TaxLine}" HorizontalAlignment="Right"/>
+            <TextBlock Text="{Binding Total, StringFormat=Total: {0:C}}" FontSize="18" FontWeight="Bold"
+                       HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}"/>
+            <TextBlock Text="{Binding DepositAmount, StringFormat=Deposit requested: {0:C}}" HorizontalAlignment="Right"
+                       Visibility="{Binding IsEstimate, Converter={StaticResource BoolToVisibility}}"/>
+            <TextBlock Text="{Binding Balance, StringFormat=Balance due: {0:C}}" HorizontalAlignment="Right" FontWeight="Bold"
+                       Visibility="{Binding IsInvoice, Converter={StaticResource BoolToVisibility}}"/>
+        </StackPanel>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Print / PDF" Command="{Binding PrintCommand}" Style="{StaticResource AccentButton}"/>
+            <Button Content="Save PDF &amp; email" Command="{Binding SavePdfAndEmailCommand}"/>
             <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>

@@ -55,7 +55,7 @@ public class ProjectsViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
-        var r = MessageBox.Show($"Delete project \"{Selected.Name}\"? This also deletes its tasks and attachments. This cannot be undone.",
+        var r = MessageBox.Show($"Delete project \"{Selected.Name}\"? This also deletes its tasks and attachments. It goes to the trash for 30 days (Settings > Data & backups).",
             "Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (r != MessageBoxResult.Yes) return;
 

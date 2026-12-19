@@ -16,4 +16,6 @@ public class PayrollRun
     public List<PayrollRunItem> Items { get; set; } = new();
 
     public decimal TotalGrossPay => Items.Sum(i => i.GrossPay);
+    public decimal TotalWithheld => Items.Sum(i => i.Withheld);
+    public decimal TotalNetPay => Items.Sum(i => i.NetPay);
 }

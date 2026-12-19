@@ -22,6 +22,10 @@ public class DocumentListViewModel : ViewModelBase
         set => Set(ref _selected, value);
     }
 
+    private string _search = "";
+    public string Search { get => _search; set { if (Set(ref _search, value)) Reload(); } }
+    public bool IsEstimates => Type == DocType.Estimate;
+    public RelayCommand ConvertCommand { get; }
     public RelayCommand NewCommand { get; }
     public RelayCommand EditCommand { get; }
     public RelayCommand DeleteCommand { get; }
@@ -32,6 +36,13 @@ public class DocumentListViewModel : ViewModelBase
         NewCommand = new RelayCommand(New);
         EditCommand = new RelayCommand(Edit, () => Selected != null);
         DeleteCommand = new RelayCommand(Delete, () => Selected != null);
+        ConvertCommand = new RelayCommand(() =>
+        {
+            if (Selected == null) return;
+            var vm = new DocumentEditViewModel(DocType.Estimate, Selected.Id);
+            vm.ConvertToInvoiceCommand.Execute(null);
+            Reload();
+        }, () => Selected != null && Type == DocType.Estimate && Selected.Status != "Converted");
         Reload();
     }
 
@@ -39,8 +50,14 @@ public class DocumentListViewModel : ViewModelBase
     {
         Documents.Clear();
         using var db = new AppDbContext();
-        foreach (var d in db.Documents.Include(d => d.Items).Include(d => d.Payments).Where(d => d.Type == Type).OrderByDescending(d => d.Number))
+        var q = (Search ?? "").Trim().ToLowerInvariant();
+        foreach (var d in db.Documents.Include(d => d.Items).Include(d => d.Payments).Include(d => d.Project)
+                     .Where(d => d.Type == Type).OrderByDescending(d => d.Number).ToList())
+        {
+            if (q.Length > 0 && !($"{d.Number} {d.CustomerName} {d.CustomerCompany} {d.Status} {d.Job} {d.Project?.Name}").ToLowerInvariant().Contains(q))
+                continue;
             Documents.Add(d);
+        }
     }
 
     private void New()
@@ -49,7 +66,7 @@ public class DocumentListViewModel : ViewModelBase
         if (win.ShowDialog() == true) Reload();
     }
 
-    private void Edit()
+    public void Edit()
     {
         if (Selected == null) return;
         var win = new DocumentEditWindow(Type, Selected.Id);
@@ -59,7 +76,7 @@ public class DocumentListViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
-        var r = MessageBox.Show($"Delete {Type} #{Selected.Number}? This cannot be undone.",
+        var r = MessageBox.Show($"Delete {Type} #{Selected.Number}? It goes to the trash for 30 days (Settings > Data & backups).",
             "Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (r != MessageBoxResult.Yes) return;
 

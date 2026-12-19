@@ -21,6 +21,22 @@ public class Document
     public string CustomerAddress { get; set; } = "";
     public string CustomerPhone { get; set; } = "";
     public string CustomerEmail { get; set; } = "";
+    public string CustomerCompany { get; set; } = "";
+    public string CustomerContact { get; set; } = "";
+
+    // Links for job costing / filing
+    public int? ProjectId { get; set; }
+    public Project? Project { get; set; }
+    public int? WorkOrderId { get; set; }          // invoice: the work order it bills
+    public WorkOrder? WorkOrder { get; set; }
+    public int? SourceEstimateId { get; set; }     // invoice/work order made from an estimate
+
+    // Sales tax (old app's tax options)
+    public string TaxOption { get; set; } = "No Tax";
+    public decimal TaxRate { get; set; }           // percent, e.g. 8.75
+
+    // Estimates: deposit requested as % of total
+    public decimal DepositPct { get; set; }
 
     public string Job { get; set; } = "";
     public string Notes { get; set; } = "";
@@ -28,7 +44,25 @@ public class Document
 
     public List<DocItem> Items { get; set; } = new();
 
-    public decimal Total => Items.Sum(i => i.Amount);
+    public decimal Subtotal => Items.Sum(i => i.Amount);
+    public decimal Tax => Math.Round(Subtotal * TaxRate / 100m, 2);
+    public decimal Total => Subtotal + Tax;
+    public decimal DepositAmount => Math.Round(Total * DepositPct / 100m, 2);
+
+    /// <summary>Payment terms printed on the document (same wording as the original app).</summary>
+    public string Terms => Type == DocType.Estimate
+        ? "Payment is due by the date on the Invoice."
+        : Due.HasValue ? $"Payment is due by {Due.Value:MM/dd/yyyy}." : "Payment is due upon receipt.";
+
+    /// <summary>Tax options and rates from the original app.</summary>
+    public static readonly (string Name, decimal Rate)[] TaxOptions =
+    {
+        ("No Tax", 0m), ("NYS Tax", 4m), ("Suffolk Tax", 4.75m), ("NYS + Suffolk Taxes", 8.75m),
+    };
+
+    public bool IsOverdue => Type == DocType.Invoice && Balance > 0 && EffectiveDue < DateTime.Today;
+    /// <summary>No due date counts as due 30 days after the invoice date (old app's rule).</summary>
+    public DateTime EffectiveDue => Due ?? Date.AddDays(30);
 
     // ---- Payments received (Invoices) ----
     public List<Payment> Payments { get; set; } = new();

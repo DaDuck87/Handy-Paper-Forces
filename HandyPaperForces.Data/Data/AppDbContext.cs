@@ -49,6 +49,8 @@ public class AppDbContext : DbContext
     public DbSet<PartReservation> PartReservations => Set<PartReservation>();
     public DbSet<Assembly> Assemblies => Set<Assembly>();
     public DbSet<SystemType> SystemTypes => Set<SystemType>();
+    public DbSet<WorkOrderTask> WorkOrderTasks => Set<WorkOrderTask>();
+    public DbSet<WorkOrderPhoto> WorkOrderPhotos => Set<WorkOrderPhoto>();
     public DbSet<AssemblyComponent> AssemblyComponents => Set<AssemblyComponent>();
     public DbSet<AssemblyTask> AssemblyTasks => Set<AssemblyTask>();
     public DbSet<ProjectAssembly> ProjectAssemblies => Set<ProjectAssembly>();
@@ -310,6 +312,19 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Rfi>().HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<PartReservation>().HasOne(r => r.Part).WithMany().HasForeignKey(r => r.PartId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<PartReservation>().HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.SetNull);
+
+        // ---- Work order details / time charged to jobs ----
+        modelBuilder.Entity<WorkOrder>().HasMany(w => w.Tasks).WithOne(t => t.WorkOrder!).HasForeignKey(t => t.WorkOrderId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<WorkOrder>().HasMany(w => w.Photos).WithOne(p => p.WorkOrder!).HasForeignKey(p => p.WorkOrderId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<WorkOrder>().HasOne(w => w.MakeHousePart).WithMany().HasForeignKey(w => w.MakeHousePartId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<TimeClockEntry>().HasOne(t => t.WorkOrder).WithMany().HasForeignKey(t => t.WorkOrderId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<TimeClockEntry>().HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.SetNull);
+
+        // ---- Document links ----
+        modelBuilder.Entity<Document>().HasOne(d => d.Project).WithMany().HasForeignKey(d => d.ProjectId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<Document>().HasOne(d => d.WorkOrder).WithMany().HasForeignKey(d => d.WorkOrderId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<Expense>().HasOne(e => e.Project).WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<Expense>().HasOne<PurchaseOrder>().WithMany().HasForeignKey(e => e.PurchaseOrderId).OnDelete(DeleteBehavior.SetNull);
 
         // ---- System types ----
         modelBuilder.Entity<FabricationComponent>().HasOne(c => c.SystemType).WithMany().HasForeignKey(c => c.SystemTypeId).OnDelete(DeleteBehavior.SetNull);

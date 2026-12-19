@@ -15,7 +15,26 @@ public partial class DocumentEditWindow : Window
         DataContext = _vm;
         Title = $"{type} #{_vm.Number}";
         HeaderText.Text = $"{type} #{_vm.Number}";
+
+        // Line categories from the original app, plus any custom ones already on this document.
+        var cats = new System.Collections.Generic.List<string> { "Labor / Service", "Material", "Expense" };
+        foreach (var it in _vm.Items)
+            if (!string.IsNullOrWhiteSpace(it.Category) && !cats.Contains(it.Category)) cats.Add(it.Category);
+        CategoryColumn.ItemsSource = cats;
+
+        _vm.Converted += msg => MessageBox.Show(msg, "Converted", MessageBoxButton.OK, MessageBoxImage.Information);
     }
+
+    private void AddLine(string category)
+    {
+        var item = new DocItemEditViewModel { Category = category, Qty = 1 };
+        _vm.Items.Add(item);
+        _vm.SelectedItem = item;
+    }
+
+    private void AddLabor_Click(object sender, RoutedEventArgs e) => AddLine("Labor / Service");
+    private void AddMaterial_Click(object sender, RoutedEventArgs e) => AddLine("Material");
+    private void AddExpense_Click(object sender, RoutedEventArgs e) => AddLine("Expense");
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
@@ -31,6 +50,7 @@ public partial class DocumentEditWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e)
     {
-        DialogResult = true;
+        try { DialogResult = true; }
+        catch (System.InvalidOperationException) { Close(); } // opened with Show(), not ShowDialog()
     }
 }

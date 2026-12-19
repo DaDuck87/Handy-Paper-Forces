@@ -21,5 +21,10 @@ public class PayrollRunItem
     // Simplification: overtime is whatever's over 40 hours for the whole pay period, not
     // computed per individual week -- fine for a one- or two-week period, which covers the
     // common cases (weekly/biweekly payroll).
-    public decimal GrossPay => RegularHours * HourlyRate + OvertimeHours * HourlyRate * 1.5m + MileageReimbursement;
+    public decimal FlatPay { get; set; }                 // salary for the period (salaried employees)
+    public decimal WithholdingPct { get; set; }          // withholding / deductions you enter (not calculated)
+
+    public decimal GrossPay => RegularHours * HourlyRate + OvertimeHours * HourlyRate * 1.5m + FlatPay + MileageReimbursement;
+    public decimal Withheld => System.Math.Round(GrossPay * WithholdingPct / 100m, 2);
+    public decimal NetPay => GrossPay - Withheld;
 }

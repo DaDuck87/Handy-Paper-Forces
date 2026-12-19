@@ -42,13 +42,13 @@ public class ARAgingViewModel : ViewModelBase
             .Where(d => d.Type == DocType.Invoice)
             .AsEnumerable()
             .Where(d => d.Balance > 0)
-            .OrderBy(d => d.Due ?? DateTime.MaxValue)
+            .OrderBy(d => d.EffectiveDue)
             .ToList();
 
         foreach (var d in openInvoices)
         {
-            int daysOverdue = d.Due.HasValue ? (int)(today - d.Due.Value).TotalDays : -1;
-            string bucket = daysOverdue < 0 ? "Current" :
+            int daysOverdue = (int)(today - d.EffectiveDue).TotalDays; // no due date = 30 days after the invoice date
+            string bucket = daysOverdue <= 0 ? "Current" :
                              daysOverdue <= 30 ? "1-30 days" :
                              daysOverdue <= 60 ? "31-60 days" :
                              daysOverdue <= 90 ? "61-90 days" : "90+ days";
@@ -59,7 +59,7 @@ public class ARAgingViewModel : ViewModelBase
                 Number = d.Number,
                 CustomerName = d.CustomerName,
                 CustomerEmail = d.CustomerEmail,
-                Due = d.Due,
+                Due = d.EffectiveDue,
                 Balance = d.Balance,
                 DaysOverdue = daysOverdue,
                 Bucket = bucket

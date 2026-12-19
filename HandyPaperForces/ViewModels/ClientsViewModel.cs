@@ -54,7 +54,7 @@ public class ClientsViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
-        var r = MessageBox.Show($"Delete client \"{Selected.Company}\"? This cannot be undone.",
+        var r = MessageBox.Show($"Delete client \"{Selected.Company}\"? It goes to the trash for 30 days (Settings > Data & backups).",
             "Delete client", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (r != MessageBoxResult.Yes) return;
 

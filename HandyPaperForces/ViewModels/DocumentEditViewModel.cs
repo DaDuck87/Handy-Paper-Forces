@@ -26,7 +26,7 @@ public class DocumentEditViewModel : ViewModelBase
     public DateTime Date { get => _date; set => Set(ref _date, value); }
 
     private DateTime? _due;
-    public DateTime? Due { get => _due; set => Set(ref _due, value); }
+    public DateTime? Due { get => _due; set { if (Set(ref _due, value)) OnPropertyChanged(nameof(Terms)); } }
 
     public ObservableCollection<Client> Clients { get; } = new();
 
@@ -39,7 +39,9 @@ public class DocumentEditViewModel : ViewModelBase
             if (Set(ref _selectedClient, value) && value != null)
             {
                 // Snapshot the client's info onto the document; still editable afterward.
-                CustomerName = value.Company;
+                CustomerName = string.IsNullOrWhiteSpace(value.DisplayName) ? value.Company : value.DisplayName;
+                CustomerCompany = value.Company;
+                CustomerContact = value.Contact;
                 CustomerAddress = value.Address;
                 CustomerPhone = value.Phone;
                 CustomerEmail = value.Email;
@@ -59,6 +61,48 @@ public class DocumentEditViewModel : ViewModelBase
     private string _customerEmail = "";
     public string CustomerEmail { get => _customerEmail; set => Set(ref _customerEmail, value); }
 
+    private string _customerCompany = "";
+    public string CustomerCompany { get => _customerCompany; set => Set(ref _customerCompany, value); }
+    private string _customerContact = "";
+    public string CustomerContact { get => _customerContact; set => Set(ref _customerContact, value); }
+
+    // ---- Links ----
+    public ObservableCollection<Project?> Projects { get; } = new();
+    private Project? _selectedProject;
+    public Project? SelectedProject { get => _selectedProject; set => Set(ref _selectedProject, value); }
+    public ObservableCollection<WorkOrder?> WorkOrders { get; } = new();
+    private WorkOrder? _selectedWorkOrder;
+    public WorkOrder? SelectedWorkOrder { get => _selectedWorkOrder; set => Set(ref _selectedWorkOrder, value); }
+    private int? _sourceEstimateId;
+
+    // ---- Tax & deposit ----
+    public string[] TaxOptionNames { get; } = Document.TaxOptions.Select(t => $"{t.Name} ({t.Rate:0.##}%)").ToArray();
+    private string _taxOptionName = "No Tax (0%)";
+    public string TaxOptionName
+    {
+        get => _taxOptionName;
+        set { if (Set(ref _taxOptionName, value)) RecalcTotal(); }
+    }
+    public string TaxOption => Document.TaxOptions.FirstOrDefault(t => TaxOptionName.StartsWith(t.Name + " (")).Name ?? "No Tax";
+    public decimal TaxRate => Document.TaxOptions.FirstOrDefault(t => t.Name == TaxOption).Rate;
+    private decimal _depositPct;
+    public decimal DepositPct { get => _depositPct; set { if (Set(ref _depositPct, value)) RecalcTotal(); } }
+    public bool IsEstimate => Type == DocType.Estimate;
+    public bool IsInvoice => Type == DocType.Invoice;
+
+    public string Terms => Type == DocType.Estimate
+        ? "Payment is due by the date on the Invoice."
+        : Due.HasValue ? $"Payment is due by {Due.Value:MM/dd/yyyy}." : "Payment is due upon receipt.";
+
+    // ---- Conversions (estimates) ----
+    public RelayCommand ConvertToInvoiceCommand { get; }
+    public RelayCommand ConvertToWorkOrderCommand { get; }
+    public RelayCommand ConvertToProjectCommand { get; }
+    public RelayCommand SavePdfAndEmailCommand { get; }
+    public RelayCommand RepeatMonthlyCommand { get; }
+    /// <summary>Raised after a conversion so the window can close / refresh.</summary>
+    public event Action<string>? Converted;
+
     private string _job = "";
     public string Job { get => _job; set => Set(ref _job, value); }
 
@@ -72,7 +116,11 @@ public class DocumentEditViewModel : ViewModelBase
 
     public ObservableCollection<DocItemEditViewModel> Items { get; } = new();
 
-    public decimal Total => Items.Sum(i => i.Amount);
+    public decimal Subtotal => Items.Sum(i => i.Amount);
+    public decimal Tax => Math.Round(Subtotal * TaxRate / 100m, 2);
+    public decimal Total => Subtotal + Tax;
+    public decimal DepositAmount => Math.Round(Total * DepositPct / 100m, 2);
+    public string TaxLine => $"{TaxOption} ({TaxRate:0.##}%): {Tax:C}";
 
     public RelayCommand AddItemCommand { get; }
 
@@ -178,12 +226,16 @@ public class DocumentEditViewModel : ViewModelBase
         _id = id;
         StatusOptions = type == DocType.Invoice
             ? new[] { "Draft", "Sent", "Paid" }
-            : new[] { "Draft", "Sent", "Accepted" };
+            : new[] { "Draft", "Sent", "Approved", "Converted" };
         _status = StatusOptions[0];
 
         using var db = new AppDbContext();
         foreach (var c in db.Clients.OrderBy(c => c.Company))
             Clients.Add(c);
+        Projects.Add(null);
+        foreach (var p in db.Projects.OrderBy(p => p.Name).ToList()) Projects.Add(p);
+        WorkOrders.Add(null);
+        foreach (var w in db.WorkOrders.Include(w => w.Client).OrderByDescending(w => w.Number).ToList()) WorkOrders.Add(w);
 
         if (id is int docId)
         {
@@ -203,6 +255,13 @@ public class DocumentEditViewModel : ViewModelBase
             CustomerAddress = doc.CustomerAddress;
             CustomerPhone = doc.CustomerPhone;
             CustomerEmail = doc.CustomerEmail;
+            CustomerCompany = doc.CustomerCompany;
+            CustomerContact = doc.CustomerContact;
+            _selectedProject = Projects.FirstOrDefault(p => p != null && p.Id == doc.ProjectId);
+            _selectedWorkOrder = WorkOrders.FirstOrDefault(w => w != null && w.Id == doc.WorkOrderId);
+            _sourceEstimateId = doc.SourceEstimateId;
+            _taxOptionName = TaxOptionNames.FirstOrDefault(n => n.StartsWith((doc.TaxOption ?? "No Tax") + " (")) ?? TaxOptionNames[0];
+            _depositPct = doc.DepositPct;
             if (doc.ClientId is int cid)
                 _selectedClient = Clients.FirstOrDefault(c => c.Id == cid);
 
@@ -248,6 +307,8 @@ public class DocumentEditViewModel : ViewModelBase
         {
             var max = db.Documents.Where(d => d.Type == type).Select(d => (int?)d.Number).Max() ?? (type == DocType.Invoice ? 1000 : 2000);
             Number = max + 1;
+            var co = db.Companies.Find(1);
+            Notes = $"Thank you for choosing {(string.IsNullOrWhiteSpace(co?.Name) ? "Handy Force LLC" : co!.Name)}.";
         }
 
         AddItemCommand = new RelayCommand(() => Items.Add(new DocItemEditViewModel { Qty = 1 }));
@@ -293,11 +354,104 @@ public class DocumentEditViewModel : ViewModelBase
         ClearSignatureCommand = new RelayCommand(ClearSignature, () => IsSaved && HasSignature);
 
         PrintCommand = new RelayCommand(PrintPdf, () => IsSaved);
+        SavePdfAndEmailCommand = new RelayCommand(SavePdfAndEmail, () => IsSaved);
+        ConvertToInvoiceCommand = new RelayCommand(() => Convert("invoice"), () => IsSaved && Type == DocType.Estimate);
+        ConvertToWorkOrderCommand = new RelayCommand(() => Convert("workorder"), () => IsSaved && Type == DocType.Estimate);
+        ConvertToProjectCommand = new RelayCommand(() => Convert("project"), () => IsSaved && Type == DocType.Estimate);
+        RepeatMonthlyCommand = new RelayCommand(() =>
+        {
+            IsRecurring = true;
+            RecurrenceFrequency = "Monthly";
+            NextRunDate = Date.AddMonths(1);
+            MessageBox.Show($"This invoice will repeat monthly. The next draft is created on {NextRunDate:MM/dd/yyyy}. Click Save to keep it.",
+                "Repeat monthly", MessageBoxButton.OK, MessageBoxImage.Information);
+        }, () => Type == DocType.Invoice);
+        foreach (var it in Items) it.PropertyChanged += (_, _) => RecalcTotal();
+        Items.CollectionChanged += (_, e) =>
+        {
+            if (e.NewItems != null) foreach (DocItemEditViewModel it in e.NewItems) it.PropertyChanged += (_, _) => RecalcTotal();
+            RecalcTotal();
+        };
+    }
+
+    /// <summary>Estimate → invoice / work order / project (the old app's Convert buttons).</summary>
+    private void Convert(string target)
+    {
+        if (_id is not int estId) return;
+        Save();
+        using var db = new AppDbContext();
+        var est = db.Documents.Include(d => d.Items).First(d => d.Id == estId);
+        string message;
+        switch (target)
+        {
+            case "invoice":
+            {
+                var inv = new Document
+                {
+                    Type = DocType.Invoice,
+                    Number = (db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => (int?)d.Number).Max() ?? 1000) + 1,
+                    Date = DateTime.Today,
+                    ClientId = est.ClientId, CustomerName = est.CustomerName, CustomerCompany = est.CustomerCompany,
+                    CustomerContact = est.CustomerContact, CustomerAddress = est.CustomerAddress, CustomerPhone = est.CustomerPhone,
+                    CustomerEmail = est.CustomerEmail, Job = est.Job, Notes = est.Notes, ProjectId = est.ProjectId,
+                    TaxOption = est.TaxOption, TaxRate = est.TaxRate, SourceEstimateId = est.Id,
+                };
+                foreach (var it in est.Items) inv.Items.Add(new DocItem { Category = it.Category, Description = it.Description, Qty = it.Qty, Rate = it.Rate });
+                db.Documents.Add(inv);
+                est.Status = "Converted";
+                db.SaveChanges();
+                message = $"Invoice #{inv.Number} was created from this estimate.";
+                Status = "Converted";
+                new DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+                break;
+            }
+            case "workorder":
+            {
+                var wo = new WorkOrder
+                {
+                    Number = (db.WorkOrders.Select(w => (int?)w.Number).Max() ?? 2999) + 1,
+                    Date = DateTime.Today, ClientId = est.ClientId, ProjectId = est.ProjectId,
+                    Job = string.IsNullOrWhiteSpace(est.Job) ? $"Estimate #{est.Number}" : est.Job,
+                    Description = string.Join(Environment.NewLine, est.Items.Select(i => $"{i.Qty:0.##} x {i.Description}")),
+                    Notes = $"From estimate #{est.Number}",
+                    SourceEstimateId = est.Id,
+                };
+                db.WorkOrders.Add(wo);
+                db.SaveChanges();
+                message = $"Work order #{wo.Number} was created from this estimate.";
+                new WorkOrderEditWindow(wo.Id, null) { Owner = Application.Current.MainWindow }.ShowDialog();
+                break;
+            }
+            default:
+            {
+                var pr = new Project
+                {
+                    Name = string.IsNullOrWhiteSpace(est.Job) ? $"{est.CustomerName} - Estimate #{est.Number}".Trim(' ', '-') : est.Job,
+                    ClientId = est.ClientId, StartDate = DateTime.Today, Status = "Planning",
+                    ContractValue = est.Total, Notes = $"From estimate #{est.Number}",
+                };
+                db.Projects.Add(pr);
+                db.SaveChanges();
+                est.ProjectId = pr.Id;
+                db.SaveChanges();
+                _selectedProject = null;
+                Projects.Add(pr);
+                SelectedProject = pr;
+                message = $"Project \"{pr.Name}\" was created from this estimate and linked to it.";
+                new ProjectEditWindow(pr.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+                break;
+            }
+        }
+        Converted?.Invoke(message);
     }
 
     public void RecalcTotal()
     {
+        OnPropertyChanged(nameof(Subtotal));
+        OnPropertyChanged(nameof(Tax));
+        OnPropertyChanged(nameof(TaxLine));
         OnPropertyChanged(nameof(Total));
+        OnPropertyChanged(nameof(DepositAmount));
         OnPropertyChanged(nameof(Balance));
     }
 
@@ -308,14 +462,18 @@ public class DocumentEditViewModel : ViewModelBase
         var picker = new ExpensePickerWindow(SelectedClient.Id) { Owner = Application.Current.MainWindow };
         if (picker.ShowDialog() != true) return;
 
+        using var db = new AppDbContext();
         foreach (var picked in picker.SelectedExpenses)
         {
+            // Same rule as "Assign to invoice" on the expense: cost + 20% unless markup is off.
+            var exp = db.Expenses.Find(picked.Id);
+            var price = exp?.PriceToBill ?? picked.Amount;
             Items.Add(new DocItemEditViewModel
             {
-                Category = "Expense",
-                Description = picked.Description,
+                Category = string.IsNullOrWhiteSpace(exp?.Category) ? "Expense" : exp!.Category,
+                Description = string.IsNullOrWhiteSpace(picked.Description) ? "Expense" : picked.Description,
                 Qty = 1,
-                Rate = picked.Amount
+                Rate = price
             });
             _pendingBilledExpenseIds.Add(picked.Id);
         }
@@ -338,6 +496,14 @@ public class DocumentEditViewModel : ViewModelBase
         entity.Job = Job.Trim();
         entity.Notes = Notes.Trim();
         entity.Status = Status;
+        entity.CustomerCompany = CustomerCompany.Trim();
+        entity.CustomerContact = CustomerContact.Trim();
+        entity.ProjectId = SelectedProject?.Id;
+        entity.WorkOrderId = Type == DocType.Invoice ? SelectedWorkOrder?.Id : null;
+        entity.SourceEstimateId = _sourceEstimateId;
+        entity.TaxOption = TaxOption;
+        entity.TaxRate = TaxRate;
+        entity.DepositPct = Type == DocType.Estimate ? DepositPct : 0;
 
         if (Type == DocType.Invoice)
         {
@@ -385,6 +551,7 @@ public class DocumentEditViewModel : ViewModelBase
                 if (exp == null) continue;
                 exp.IsBilled = true;
                 exp.DocumentId = entity.Id;
+                exp.BilledPrice = exp.PriceToBill;
             }
             db.SaveChanges();
             _pendingBilledExpenseIds.Clear();
@@ -504,6 +671,32 @@ public class DocumentEditViewModel : ViewModelBase
         SignedByName = "";
         SignedAt = null;
         ClearSignatureCommand.RaiseCanExecuteChanged();
+    }
+
+    private void SavePdfAndEmail()
+    {
+        if (_id is not int docId) return;
+        Save();
+        using var db = new AppDbContext();
+        var doc = db.Documents.Include(d => d.Items).Include(d => d.Payments).First(d => d.Id == docId);
+        var company = db.Companies.Find(1) ?? new Company();
+        try
+        {
+            var path = DocumentPdfBuilder.Generate(doc, company);
+            // Show the PDF in its folder so it can be dragged into the email, then open the email.
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            var subject = $"{company.Name} {doc.Type} #{doc.Number}";
+            var body = $"Hello {doc.CustomerName},\n\nAttached is {doc.Type} #{doc.Number} for {doc.Total:C}" +
+                       (doc.Type == DocType.Invoice ? $" (balance due {doc.Balance:C})" : "") +
+                       $".\n\nThank you,\n{company.Name}\n{company.Phone}";
+            var mailto = $"mailto:{Uri.EscapeDataString(doc.CustomerEmail ?? "")}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
+            Process.Start(new ProcessStartInfo(mailto) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not create the PDF or open your email: {ex.Message}", "Save PDF & email",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void PrintPdf()

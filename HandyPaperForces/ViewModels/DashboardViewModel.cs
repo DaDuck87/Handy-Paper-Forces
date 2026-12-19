@@ -13,6 +13,20 @@ public class DashboardViewModel : ViewModelBase
     private User? CurrentUser => Services.CurrentSession.CurrentUser;
 
     public decimal TotalOutstandingAR { get; private set; }
+    public decimal InvoicedThisMonth { get; private set; }
+    public decimal PaidThisMonth { get; private set; }
+    public decimal ExpensesThisMonth { get; private set; }
+    public string CompanyNameUpper { get; private set; } = "";
+    public ObservableCollection<Document> Overdue { get; } = new();
+    public ObservableCollection<Document> RecentDocuments { get; } = new();
+    public bool HasOverdue => Overdue.Count > 0;
+    public bool HasNoDocuments => RecentDocuments.Count == 0;
+    private Document? _selectedOverdue;
+    public Document? SelectedOverdue { get => _selectedOverdue; set => Set(ref _selectedOverdue, value); }
+    private Document? _selectedRecent;
+    public Document? SelectedRecent { get => _selectedRecent; set => Set(ref _selectedRecent, value); }
+    public RelayCommand OpenOverdueCommand { get; }
+    public RelayCommand RemindCommand { get; }
     public int OverdueInvoiceCount { get; private set; }
     public int LowStockPartsCount { get; private set; }
     public int OpenWorkOrdersCount { get; private set; }
@@ -28,6 +42,30 @@ public class DashboardViewModel : ViewModelBase
     public DashboardViewModel()
     {
         RefreshCommand = new RelayCommand(Reload);
+        OpenOverdueCommand = new RelayCommand(() =>
+        {
+            if (SelectedOverdue == null) return;
+            new Views.DocumentEditWindow(DocType.Invoice, SelectedOverdue.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+            Reload();
+        }, () => SelectedOverdue != null);
+        RemindCommand = new RelayCommand(() =>
+        {
+            if (SelectedOverdue == null) return;
+            var d = SelectedOverdue;
+            var row = new AROverdueRow
+            {
+                DocumentId = d.Id, Number = d.Number, CustomerName = d.CustomerName, CustomerEmail = d.CustomerEmail,
+                Due = d.EffectiveDue, Balance = d.Balance, DaysOverdue = (DateTime.Today - d.EffectiveDue).Days,
+            };
+            new Views.ReminderEmailWindow(row) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+        }, () => SelectedOverdue != null);
+        Reload();
+    }
+
+    public void OpenRecent()
+    {
+        if (SelectedRecent == null) return;
+        new Views.DocumentEditWindow(SelectedRecent.Type, SelectedRecent.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
         Reload();
     }
 
@@ -36,10 +74,19 @@ public class DashboardViewModel : ViewModelBase
         using var db = new AppDbContext();
         var today = DateTime.Today;
 
-        var invoices = db.Documents.Include(d => d.Items).Include(d => d.Payments)
-            .Where(d => d.Type == DocType.Invoice).AsEnumerable().Where(d => d.Balance > 0).ToList();
+        var allDocs = db.Documents.Include(d => d.Items).Include(d => d.Payments).ToList();
+        var allInvoices = allDocs.Where(d => d.Type == DocType.Invoice).ToList();
+        var invoices = allInvoices.Where(d => d.Balance > 0).ToList();
         TotalOutstandingAR = invoices.Sum(d => d.Balance);
-        OverdueInvoiceCount = invoices.Count(d => d.Due.HasValue && d.Due.Value < today);
+        OverdueInvoiceCount = invoices.Count(d => d.IsOverdue);
+        InvoicedThisMonth = allInvoices.Where(d => d.Date.Year == today.Year && d.Date.Month == today.Month).Sum(d => d.Total);
+        PaidThisMonth = allInvoices.SelectMany(d => d.Payments).Where(p => p.Date.Year == today.Year && p.Date.Month == today.Month).Sum(p => p.Amount);
+        ExpensesThisMonth = db.Expenses.Where(e => e.Date.Year == today.Year && e.Date.Month == today.Month).AsEnumerable().Sum(e => e.Amount);
+        CompanyNameUpper = (db.Companies.Find(1)?.Name ?? "Handy Force LLC").ToUpperInvariant();
+        Overdue.Clear();
+        foreach (var d in invoices.Where(d => d.IsOverdue).OrderBy(d => d.EffectiveDue)) Overdue.Add(d);
+        RecentDocuments.Clear();
+        foreach (var d in allDocs.OrderByDescending(d => d.Date).ThenByDescending(d => d.Id).Take(8)) RecentDocuments.Add(d);
 
         LowStockPartsCount = db.Parts.Count(p => p.ReorderPoint > 0 && p.QuantityOnHand <= p.ReorderPoint);
 
@@ -73,6 +120,12 @@ public class DashboardViewModel : ViewModelBase
             });
 
         OnPropertyChanged(nameof(TotalOutstandingAR));
+        OnPropertyChanged(nameof(InvoicedThisMonth));
+        OnPropertyChanged(nameof(PaidThisMonth));
+        OnPropertyChanged(nameof(ExpensesThisMonth));
+        OnPropertyChanged(nameof(CompanyNameUpper));
+        OnPropertyChanged(nameof(HasOverdue));
+        OnPropertyChanged(nameof(HasNoDocuments));
         OnPropertyChanged(nameof(OverdueInvoiceCount));
         OnPropertyChanged(nameof(LowStockPartsCount));
         OnPropertyChanged(nameof(OpenWorkOrdersCount));
