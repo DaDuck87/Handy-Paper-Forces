@@ -47,7 +47,7 @@
                     <Button Content="Remove item" Command="{Binding RemoveItemCommand}" Background="#B4232D" Foreground="White"/>
                 </StackPanel>
                 <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
-                          AutoGenerateColumns="False" CanUserAddRows="False" Background="White"
+                          AutoGenerateColumns="False" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
                           GridLinesVisibility="Horizontal" HeadersVisibility="Column">
                     <DataGrid.Columns>
                         <DataGridComboBoxColumn Header="Part (optional)" SelectedItemBinding="{Binding Part}"

@@ -7,10 +7,11 @@ public partial class WorkOrderEditWindow : Window
 {
     private readonly WorkOrderEditViewModel _vm;
 
-    public WorkOrderEditWindow(int? id, int? presetProjectId)
+    public WorkOrderEditWindow(int? id, int? presetProjectId, System.DateTime? presetScheduledDate = null)
     {
         InitializeComponent();
         _vm = new WorkOrderEditViewModel(id, presetProjectId);
+        if (presetScheduledDate != null) _vm.ScheduledDate = presetScheduledDate;
         DataContext = _vm;
         Title = id == null ? "New work order" : $"Work order #{_vm.Number}";
     }

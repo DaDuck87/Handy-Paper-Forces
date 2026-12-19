@@ -37,6 +37,9 @@ public partial class App : Application
         {
             QuestPDF.Settings.License = LicenseType.Community;
 
+            // Light/dark theme must be applied before any window is created.
+            try { ThemeService.Apply(this); } catch { /* fall back to the light palette */ }
+
             using var db = new AppDbContext();
 
             // Beta-transition safety net: earlier 0.1.0 builds created the db with
@@ -51,6 +54,17 @@ public partial class App : Application
             }
 
             db.Database.Migrate();
+
+            // Working-day calendar for project scheduling (Settings > General > Shop hours).
+            try
+            {
+                var co = db.Companies.FirstOrDefault();
+                if (co != null) Models.ShopCalendar.Load(co);
+            }
+            catch { }
+
+            // Deleted records older than 30 days are removed from the trash.
+            try { AppDbContext.PurgeOldTrash(); } catch { }
 
             // Auto-generate any invoices whose recurring schedule has come due.
             try { RecurringInvoiceService.GenerateDueInvoices(); } catch { /* best-effort on startup */ }
@@ -82,6 +96,9 @@ public partial class App : Application
 
                 Services.CurrentSession.CurrentUser = login.LoggedInUser;
             }
+
+            AppDbContext.CurrentUserName = Services.CurrentSession.CurrentUser?.Username ?? "";
+            AutoLockService.Start();
 
             var mainWindow = new MainWindow();
             MainWindow = mainWindow;

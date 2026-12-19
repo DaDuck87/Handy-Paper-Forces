@@ -1,7 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using HandyPaperForces.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace HandyPaperForces.Data;
 
@@ -34,6 +39,21 @@ public class AppDbContext : DbContext
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
     public DbSet<PayrollRunItem> PayrollRunItems => Set<PayrollRunItem>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<PriceListItem> PriceListItems => Set<PriceListItem>();
+    public DbSet<ActivityLogEntry> ActivityLog => Set<ActivityLogEntry>();
+    public DbSet<TrashItem> Trash => Set<TrashItem>();
+    public DbSet<Rfq> Rfqs => Set<Rfq>();
+    public DbSet<RfqItem> RfqItems => Set<RfqItem>();
+    public DbSet<RfqVendor> RfqVendors => Set<RfqVendor>();
+    public DbSet<Rfi> Rfis => Set<Rfi>();
+    public DbSet<PartReservation> PartReservations => Set<PartReservation>();
+
+    /// <summary>Username written into the activity log / trash. Set by the app at sign-in.</summary>
+    public static string CurrentUserName { get; set; } = "";
+
+    /// <summary>When true, deletes are not copied to the trash and nothing is logged
+    /// (used by "Delete database" and by restoring from the trash).</summary>
+    public bool SuppressTracking { get; set; }
 
     public static string DefaultDataFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -276,5 +296,267 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Username)
             .IsUnique();
+
+        // ---- RFQs / RFIs / reservations ----
+        modelBuilder.Entity<Rfq>().HasMany(r => r.Items).WithOne(i => i.Rfq!).HasForeignKey(i => i.RfqId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Rfq>().HasMany(r => r.Vendors).WithOne(v => v.Rfq!).HasForeignKey(v => v.RfqId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Rfq>().HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<Rfi>().HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<PartReservation>().HasOne(r => r.Part).WithMany().HasForeignKey(r => r.PartId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<PartReservation>().HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    // ------------------------------------------------------------------
+    // Activity log + trash
+    // ------------------------------------------------------------------
+
+    // Records that go to the trash when deleted (with their child rows), and their friendly names.
+    private static readonly Dictionary<Type, string> TrashKinds = new()
+    {
+        [typeof(Document)] = "Document",
+        [typeof(WorkOrder)] = "Work order",
+        [typeof(Client)] = "Client",
+        [typeof(Expense)] = "Expense",
+        [typeof(Employee)] = "Employee",
+        [typeof(Project)] = "Project",
+        [typeof(PurchaseOrder)] = "Purchase order",
+        [typeof(Vendor)] = "Vendor",
+        [typeof(Part)] = "Part",
+        [typeof(HousePart)] = "House part",
+        [typeof(Rfq)] = "RFQ",
+        [typeof(Rfi)] = "RFI",
+        [typeof(TimeEstimate)] = "Time estimate",
+    };
+
+    // Top-level records worth a line in the activity log (child rows like line items are skipped).
+    private static readonly Dictionary<Type, string> LoggedKinds = new(TrashKinds)
+    {
+        [typeof(Payment)] = "Payment",
+        [typeof(User)] = "User",
+        [typeof(Company)] = "Company information",
+        [typeof(PriceListItem)] = "Price list item",
+        [typeof(PayrollRun)] = "Payroll run",
+        [typeof(MileageEntry)] = "Mileage entry",
+        [typeof(TimeClockEntry)] = "Time clock entry",
+        [typeof(PartReservation)] = "Reservation",
+        [typeof(FabricationComponent)] = "Component",
+    };
+
+    public static JsonSerializerOptions TrashJson { get; } = new()
+    {
+        ReferenceHandler = ReferenceHandler.IgnoreCycles,
+        WriteIndented = false,
+    };
+
+    public static string Describe(object e) => e switch
+    {
+        Document d => $"{d.Type} #{d.Number}" + (string.IsNullOrWhiteSpace(d.CustomerName) ? "" : $" ({d.CustomerName})"),
+        WorkOrder w => $"Work order #{w.Number}" + (string.IsNullOrWhiteSpace(w.Job) ? "" : $" ({w.Job})"),
+        Client c => string.IsNullOrWhiteSpace(c.Company) ? c.Contact : c.Company,
+        Expense x => $"{x.Date:d} {x.Amount:C} {x.Description}".Trim(),
+        Employee em => em.Name,
+        Project p => p.Name,
+        PurchaseOrder po => $"PO #{po.Number}",
+        Vendor v => v.Name,
+        Part pt => pt.ToString(),
+        HousePart hp => string.IsNullOrWhiteSpace(hp.PartNumber) ? hp.Name : $"{hp.PartNumber} - {hp.Name}",
+        Rfq r => $"RFQ #{r.Number}" + (string.IsNullOrWhiteSpace(r.Subject) ? "" : $" ({r.Subject})"),
+        Rfi r => $"RFI #{r.Number}" + (string.IsNullOrWhiteSpace(r.Subject) ? "" : $" ({r.Subject})"),
+        TimeEstimate t => t.Name,
+        Payment pay => $"{pay.Amount:C}",
+        User u => u.Username,
+        PriceListItem pl => pl.Description,
+        PayrollRun pr => $"Payroll run {pr.Id}",
+        MileageEntry m => $"{m.Date:d} {m.Miles} mi",
+        PartReservation pr2 => $"{pr2.Qty} reserved",
+        FabricationComponent fc => fc.Name,
+        _ => e.GetType().Name,
+    };
+
+    public override int SaveChanges()
+    {
+        if (!SuppressTracking)
+        {
+            try { TrackChanges(); } catch { /* logging/trash must never block a save */ }
+        }
+        UnlinkTasksOfDeletedProjects();
+        return base.SaveChanges();
+    }
+
+    // A project's tasks can depend on each other (Restrict), which makes SQLite refuse the
+    // cascade when the project is deleted. Clear those links first (the trash copy keeps them).
+    private void UnlinkTasksOfDeletedProjects()
+    {
+        var ids = ChangeTracker.Entries<Project>().Where(e => e.State == EntityState.Deleted).Select(e => e.Entity.Id).ToList();
+        if (ids.Count == 0) return;
+        foreach (var t in ProjectTasks.Where(t => ids.Contains(t.ProjectId)).ToList())
+            t.DependsOnTaskId = null;
+    }
+
+    private void TrackChanges()
+    {
+        ChangeTracker.DetectChanges();
+        var entries = ChangeTracker.Entries()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Where(e => LoggedKinds.ContainsKey(e.Entity.GetType()))
+            // A sign-in only stamps LastLoginAt -- not worth a log line.
+            .Where(e => !(e.State == EntityState.Modified && e.Properties.Where(p => p.IsModified).All(p => p.Metadata.Name == "LastLoginAt")))
+            .ToList();
+        if (entries.Count == 0) return;
+
+        var user = CurrentUserName;
+        foreach (var e in entries)
+        {
+            var type = e.Entity.GetType();
+            var kind = LoggedKinds[type];
+            var label = Describe(e.Entity);
+            var verb = e.State switch
+            {
+                EntityState.Added => "Added",
+                EntityState.Deleted => "Deleted",
+                _ => "Updated",
+            };
+
+            if (e.State == EntityState.Deleted && TrashKinds.ContainsKey(type))
+            {
+                var json = SnapshotForTrash(type, e);
+                if (json != null)
+                {
+                    var friendly = e.Entity is Document doc ? doc.Type.ToString() : TrashKinds[type];
+                    Trash.Add(new TrashItem
+                    {
+                        Kind = type.Name,
+                        KindLabel = friendly,
+                        Label = label,
+                        Json = json,
+                        DeletedAt = DateTime.Now,
+                        DeletedBy = user,
+                    });
+                }
+            }
+
+            var text = type == typeof(Company) ? $"{verb} company information" : $"{verb} {Lower(kind)}: {label}";
+            if (e.Entity is Document d2) text = $"{verb} {d2.Type.ToString().ToLowerInvariant()}: {label}";
+            ActivityLog.Add(new ActivityLogEntry { At = DateTime.Now, User = user, Text = text });
+        }
+    }
+
+    private static string Lower(string kind) => kind.All(c => !char.IsLetter(c) || char.IsUpper(c)) ? kind : kind.ToLowerInvariant();
+
+    // Loads the record fresh from the database together with its owned child collections
+    // (line items, payments, tasks...) so the trash copy can be restored in full.
+    private static string? SnapshotForTrash(Type type, EntityEntry entry)
+    {
+        var key = entry.Properties.First(p => p.Metadata.IsPrimaryKey()).OriginalValue;
+        if (key is not int id || id == 0) return null;
+
+        using var ctx = new AppDbContext();
+        var entity = ctx.Find(type, id);
+        if (entity == null) return null;
+        foreach (var nav in ctx.Entry(entity).Collections)
+            nav.Load();
+        return JsonSerializer.Serialize(entity, type, TrashJson);
+    }
+
+    /// <summary>Puts a trashed record (and its child rows) back. Returns an error message, or null on success.</summary>
+    public static string? RestoreFromTrash(int trashId)
+    {
+        using var db = new AppDbContext { SuppressTracking = true };
+        var t = db.Trash.Find(trashId);
+        if (t == null) return "That item is no longer in the trash.";
+
+        var type = typeof(AppDbContext).Assembly.GetTypes().FirstOrDefault(x => x.Namespace == "HandyPaperForces.Models" && x.Name == t.Kind);
+        if (type == null) return "Unknown record type.";
+
+        var entity = JsonSerializer.Deserialize(t.Json, type, TrashJson);
+        if (entity == null) return "The saved copy could not be read.";
+
+        var et = db.Model.FindEntityType(type)!;
+        var idProp = type.GetProperty("Id")!;
+        if (db.Find(type, idProp.GetValue(entity)!) != null)
+            return "A record with the same ID already exists, so this one can't be restored.";
+
+        // Any optional link to a record that no longer exists is cleared; a required one blocks the restore.
+        string? problem = FixForeignKeys(db, et, entity);
+        if (problem != null) return problem;
+        // Rows coming back together (e.g. a task that depends on another task of the same project).
+        var restoring = new HashSet<(Type, object)>();
+        foreach (var nav in et.GetNavigations().Where(n => n.IsCollection))
+            if (type.GetProperty(nav.Name)?.GetValue(entity) is System.Collections.IEnumerable kids0)
+                foreach (var k in kids0)
+                    if (k.GetType().GetProperty("Id")?.GetValue(k) is object kid) restoring.Add((k.GetType(), kid));
+
+        foreach (var nav in et.GetNavigations().Where(n => n.IsCollection))
+        {
+            if (type.GetProperty(nav.Name)?.GetValue(entity) is System.Collections.IEnumerable children)
+                foreach (var child in children)
+                {
+                    var childEt = db.Model.FindEntityType(child.GetType());
+                    if (childEt == null) continue;
+                    foreach (var fk in childEt.GetForeignKeys().Where(f => f.PrincipalEntityType != et))
+                    {
+                        var v = fk.Properties[0].PropertyInfo?.GetValue(child);
+                        if (v != null && restoring.Contains((fk.PrincipalEntityType.ClrType, v))) continue;
+                        problem = FixForeignKey(db, fk, child);
+                        if (problem != null) return problem;
+                    }
+                }
+        }
+
+        // Only FK ids are restored; drop any object references so EF doesn't try to insert duplicates.
+        ClearReferenceNavigations(db, entity);
+        foreach (var nav in et.GetNavigations().Where(n => n.IsCollection))
+            if (type.GetProperty(nav.Name)?.GetValue(entity) is System.Collections.IEnumerable kids)
+                foreach (var kid in kids) ClearReferenceNavigations(db, kid);
+
+        db.Add(entity);
+        db.Trash.Remove(t);
+        db.ActivityLog.Add(new ActivityLogEntry { User = CurrentUserName, Text = $"Restored from trash: {t.KindLabel.ToLowerInvariant()} {t.Label}" });
+        db.SaveChanges();
+        return null;
+    }
+
+    private static void ClearReferenceNavigations(AppDbContext db, object entity)
+    {
+        var et = db.Model.FindEntityType(entity.GetType());
+        if (et == null) return;
+        foreach (var nav in et.GetNavigations().Where(n => !n.IsCollection))
+            nav.PropertyInfo?.SetValue(entity, null);
+    }
+
+    private static string? FixForeignKeys(AppDbContext db, Microsoft.EntityFrameworkCore.Metadata.IEntityType et, object entity)
+    {
+        foreach (var fk in et.GetForeignKeys())
+        {
+            var p = FixForeignKey(db, fk, entity);
+            if (p != null) return p;
+        }
+        return null;
+    }
+
+    private static string? FixForeignKey(AppDbContext db, Microsoft.EntityFrameworkCore.Metadata.IForeignKey fk, object entity)
+    {
+        var prop = fk.Properties[0].PropertyInfo;
+        if (prop == null) return null;
+        var value = prop.GetValue(entity);
+        if (value == null) return null;
+        if (db.Find(fk.PrincipalEntityType.ClrType, value) != null) return null;
+        if (!fk.IsRequired || Nullable.GetUnderlyingType(prop.PropertyType) != null)
+        {
+            prop.SetValue(entity, null);
+            return null;
+        }
+        return $"It belongs to a {fk.PrincipalEntityType.ClrType.Name.ToLowerInvariant()} that has since been deleted. Restore that first.";
+    }
+
+    /// <summary>Removes trash older than 30 days.</summary>
+    public static void PurgeOldTrash()
+    {
+        using var db = new AppDbContext { SuppressTracking = true };
+        var cutoff = DateTime.Now.AddDays(-30);
+        var old = db.Trash.Where(t => t.DeletedAt < cutoff).ToList();
+        if (old.Count == 0) return;
+        db.Trash.RemoveRange(old);
+        db.SaveChanges();
     }
 }

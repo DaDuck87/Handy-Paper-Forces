@@ -23,6 +23,7 @@ public partial class LoginWindow : Window
             SubtitleText.Text = "Welcome! Create the first admin account to get started.";
             ConfirmPanel.Visibility = Visibility.Visible;
             ActionButton.Content = "Create account";
+            ForgotButton.Visibility = Visibility.Collapsed;
         }
 
         UsernameBox.Focus();
@@ -43,5 +44,11 @@ public partial class LoginWindow : Window
 
         LoggedInUser = user;
         DialogResult = true;
+    }
+
+    private void Forgot_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new RecoveryWindow(_vm.Username) { Owner = this };
+        win.ShowDialog();
     }
 }

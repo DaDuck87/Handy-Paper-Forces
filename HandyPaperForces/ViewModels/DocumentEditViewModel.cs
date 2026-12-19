@@ -75,6 +75,13 @@ public class DocumentEditViewModel : ViewModelBase
     public decimal Total => Items.Sum(i => i.Amount);
 
     public RelayCommand AddItemCommand { get; }
+
+    // "From price list": saved services/materials (Settings > Price list).
+    public ObservableCollection<PriceListItem> PriceList { get; } = new();
+    private PriceListItem? _selectedPriceItem;
+    public PriceListItem? SelectedPriceItem { get => _selectedPriceItem; set => Set(ref _selectedPriceItem, value); }
+    public bool HasPriceList => PriceList.Count > 0;
+    public RelayCommand AddFromPriceListCommand { get; }
     public RelayCommand RemoveItemCommand { get; }
 
     // ---- Expense <-> Invoice billing sync (Invoices only) ----
@@ -244,6 +251,21 @@ public class DocumentEditViewModel : ViewModelBase
         }
 
         AddItemCommand = new RelayCommand(() => Items.Add(new DocItemEditViewModel { Qty = 1 }));
+
+        foreach (var pl in db.PriceListItems.ToList().OrderBy(p => p.Description))
+            PriceList.Add(pl);
+        AddFromPriceListCommand = new RelayCommand(() =>
+        {
+            if (SelectedPriceItem == null) return;
+            Items.Add(new DocItemEditViewModel
+            {
+                Category = SelectedPriceItem.Category,
+                Description = SelectedPriceItem.Description,
+                Qty = 1,
+                Rate = SelectedPriceItem.Rate
+            });
+            RecalcTotal();
+        }, () => SelectedPriceItem != null);
         RemoveItemCommand = new RelayCommand(
             () => { if (SelectedItem != null) Items.Remove(SelectedItem); },
             () => SelectedItem != null);

@@ -40,6 +40,12 @@ public class WorkOrderEditViewModel : ViewModelBase
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
+    private DateTime? _scheduledDate;
+    public DateTime? ScheduledDate { get => _scheduledDate; set => Set(ref _scheduledDate, value); }
+
+    private string _assignedTo = "";
+    public string AssignedTo { get => _assignedTo; set => Set(ref _assignedTo, value); }
+
     public WorkOrderEditViewModel(int? id, int? presetProjectId)
     {
         _id = id;
@@ -60,6 +66,8 @@ public class WorkOrderEditViewModel : ViewModelBase
             Description = wo.Description;
             Status = wo.Status;
             Notes = wo.Notes;
+            ScheduledDate = wo.ScheduledDate;
+            AssignedTo = wo.AssignedTo;
             if (wo.ClientId is int cid) _selectedClient = Clients.FirstOrDefault(c => c.Id == cid);
             if (wo.ProjectId is int pid) _selectedProject = Projects.FirstOrDefault(p => p?.Id == pid);
         }
@@ -83,6 +91,8 @@ public class WorkOrderEditViewModel : ViewModelBase
         entity.Job = Job.Trim();
         entity.Description = Description.Trim();
         entity.Status = Status;
+        entity.ScheduledDate = ScheduledDate;
+        entity.AssignedTo = AssignedTo.Trim();
         entity.Notes = Notes.Trim();
 
         if (_id == null) db.WorkOrders.Add(entity);

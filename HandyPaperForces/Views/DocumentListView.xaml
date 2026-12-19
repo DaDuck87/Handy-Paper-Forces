@@ -19,7 +19,7 @@
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Documents}" SelectedItem="{Binding Selected}"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                  Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+                  Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="0.6*"/>
                 <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>

@@ -20,5 +20,6 @@ public class ProjectTask
     public int? DependsOnTaskId { get; set; }
     public ProjectTask? DependsOnTask { get; set; }
 
-    public DateTime EndDate => StartDate.AddDays(Math.Max(1, DurationDays) - 1);
+    // Counts only shop working days when shop-hours scheduling is on (see ShopCalendar).
+    public DateTime EndDate => ShopCalendar.EndDate(StartDate, DurationDays);
 }

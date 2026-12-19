@@ -19,7 +19,7 @@
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding HouseParts}" SelectedItem="{Binding Selected}"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                  Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+                  Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Part #" Binding="{Binding PartNumber}" Width="1*"/>
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/>

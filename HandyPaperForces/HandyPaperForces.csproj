@@ -9,7 +9,7 @@
     <AssemblyName>HandyPaperForces</AssemblyName>
     <RootNamespace>HandyPaperForces</RootNamespace>
     <ApplicationIcon></ApplicationIcon>
-    <Version>0.7.6</Version>
+    <Version>0.8.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

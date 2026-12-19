@@ -12,11 +12,11 @@
         <TextBlock Grid.Row="0" Text="Job Profit by Client" FontSize="22" FontWeight="Bold"
                    Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
         <TextBlock Grid.Row="1" Text="Invoiced total minus expenses tied to that client (billed or not)." FontSize="12"
-                   Foreground="#888" Margin="0,0,0,12"/>
+                   Foreground="{StaticResource MutedBrush}" Margin="0,0,0,12"/>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                  Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+                  Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Client" Binding="{Binding ClientName}" Width="1.6*"/>
                 <DataGridTextColumn Header="Invoiced" Binding="{Binding TotalInvoiced, StringFormat={}{0:C}}" Width="1*"/>

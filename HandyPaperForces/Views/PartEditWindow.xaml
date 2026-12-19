@@ -64,7 +64,7 @@
                                Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}}"/>
 
                     <DataGrid ItemsSource="{Binding Transactions}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                              Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="180">
+                              Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="180">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>
                             <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="0.8*"/>

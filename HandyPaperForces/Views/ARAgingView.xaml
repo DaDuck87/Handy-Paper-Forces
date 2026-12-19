@@ -16,7 +16,7 @@
                    Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Margin="0,0,0,12"/>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Buckets}" AutoGenerateColumns="False" IsReadOnly="True"
-                  CanUserAddRows="False" Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                  CanUserAddRows="False" Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
                   MaxHeight="150" Margin="0,0,0,12">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Aging bucket" Binding="{Binding Label}" Width="1.4*"/>
@@ -33,7 +33,7 @@
 
         <DataGrid Grid.Row="4" ItemsSource="{Binding Invoices}" SelectedItem="{Binding Selected}"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                  Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+                  Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Invoice #" Binding="{Binding Number}" Width="0.7*"/>
                 <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="1.4*"/>

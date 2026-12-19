@@ -18,4 +18,8 @@ public class WorkOrder
     public string Description { get; set; } = "";
     public string Status { get; set; } = "Open"; // Open, In Progress, Completed, Cancelled
     public string Notes { get; set; } = "";
+
+    // Calendar: the day the job is scheduled (null = not scheduled yet).
+    public DateTime? ScheduledDate { get; set; }
+    public string AssignedTo { get; set; } = "";
 }

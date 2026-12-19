@@ -29,7 +29,7 @@ public partial class GanttChartControl : UserControl
         {
             RootCanvas.Width = 300;
             RootCanvas.Height = 40;
-            var empty = new TextBlock { Text = "No tasks yet. Add one below.", Foreground = Brushes.Gray, FontStyle = FontStyles.Italic };
+            var empty = new TextBlock { Text = "No tasks yet. Add one below.", Foreground = (Brush)FindResource("MutedBrush"), FontStyle = FontStyles.Italic };
             Canvas.SetLeft(empty, 8);
             Canvas.SetTop(empty, 8);
             RootCanvas.Children.Add(empty);
@@ -48,7 +48,7 @@ public partial class GanttChartControl : UserControl
         {
             var x = LabelWidth + d * DayWidth;
             var date = minDate.AddDays(d);
-            var tick = new TextBlock { Text = date.ToString("MM/dd"), FontSize = 10, Foreground = Brushes.Gray };
+            var tick = new TextBlock { Text = date.ToString("MM/dd"), FontSize = 10, Foreground = (Brush)FindResource("MutedBrush") };
             Canvas.SetLeft(tick, x);
             Canvas.SetTop(tick, 2);
             RootCanvas.Children.Add(tick);
@@ -56,7 +56,7 @@ public partial class GanttChartControl : UserControl
             var line = new System.Windows.Shapes.Line
             {
                 X1 = x, Y1 = HeaderHeight, X2 = x, Y2 = HeaderHeight + list.Count * RowHeight,
-                Stroke = Brushes.Gainsboro, StrokeThickness = 1
+                Stroke = (Brush)FindResource("LineBrush"), StrokeThickness = 1
             };
             RootCanvas.Children.Add(line);
         }

@@ -66,4 +66,47 @@ public static class AppConfig
     {
         try { if (File.Exists(RememberedUserFile)) File.Delete(RememberedUserFile); } catch { /* best-effort */ }
     }
+
+    // ---- Per-computer preferences (theme, auto-lock) ----
+    private static string ThemeFile => Path.Combine(ConfigDir, "theme.txt");
+    private static string AutoLockFile => Path.Combine(ConfigDir, "autolock.txt");
+
+    /// <summary>"System", "Light" or "Dark".</summary>
+    public static string GetTheme()
+    {
+        try
+        {
+            if (File.Exists(ThemeFile))
+            {
+                var t = File.ReadAllText(ThemeFile).Trim();
+                if (t is "System" or "Light" or "Dark") return t;
+            }
+        }
+        catch { }
+        return "Light";
+    }
+
+    public static void SetTheme(string theme)
+    {
+        Directory.CreateDirectory(ConfigDir);
+        File.WriteAllText(ThemeFile, theme);
+    }
+
+    /// <summary>Minutes of inactivity before the app locks; 0 = never.</summary>
+    public static int GetAutoLockMinutes()
+    {
+        try
+        {
+            if (File.Exists(AutoLockFile) && int.TryParse(File.ReadAllText(AutoLockFile).Trim(), out var m) && m >= 0)
+                return m;
+        }
+        catch { }
+        return 0;
+    }
+
+    public static void SetAutoLockMinutes(int minutes)
+    {
+        Directory.CreateDirectory(ConfigDir);
+        File.WriteAllText(AutoLockFile, minutes.ToString());
+    }
 }

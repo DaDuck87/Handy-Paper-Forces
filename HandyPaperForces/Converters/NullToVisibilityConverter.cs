@@ -34,10 +34,11 @@ public class BoolToVisibilityConverter : IValueConverter
 // chip/stripe/text color, mirroring the old app's ".quick button.active" look.
 public class ActiveNavBackgroundConverter : IValueConverter
 {
-    private static readonly Brush Chip = new SolidColorBrush(Color.FromRgb(0xED, 0xF3, 0xF6));
-
     public object Convert(object? value, Type targetType, object parameter, CultureInfo culture)
-        => IsActive(value, parameter) ? Chip : Brushes.Transparent;
+        => IsActive(value, parameter) ? Res("ChipBrush") : Brushes.Transparent;
+
+    internal static Brush Res(string key)
+        => System.Windows.Application.Current?.TryFindResource(key) as Brush ?? Brushes.Gray;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
@@ -48,10 +49,8 @@ public class ActiveNavBackgroundConverter : IValueConverter
 
 public class ActiveNavStripeConverter : IValueConverter
 {
-    private static readonly Brush Blue = new SolidColorBrush(Color.FromRgb(0x00, 0x38, 0xA8));
-
     public object Convert(object? value, Type targetType, object parameter, CultureInfo culture)
-        => ActiveNavBackgroundConverter.IsActive(value, parameter) ? Blue : Brushes.Transparent;
+        => ActiveNavBackgroundConverter.IsActive(value, parameter) ? ActiveNavBackgroundConverter.Res("BrandBrush") : Brushes.Transparent;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
@@ -59,11 +58,10 @@ public class ActiveNavStripeConverter : IValueConverter
 
 public class ActiveNavForegroundConverter : IValueConverter
 {
-    private static readonly Brush Blue = new SolidColorBrush(Color.FromRgb(0x00, 0x38, 0xA8));
-    private static readonly Brush Ink = new SolidColorBrush(Color.FromRgb(0x0F, 0x2A, 0x5E));
-
     public object Convert(object? value, Type targetType, object parameter, CultureInfo culture)
-        => ActiveNavBackgroundConverter.IsActive(value, parameter) ? Blue : Ink;
+        => ActiveNavBackgroundConverter.IsActive(value, parameter)
+            ? ActiveNavBackgroundConverter.Res("BrandBrush")
+            : ActiveNavBackgroundConverter.Res("DarkBrush");
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();

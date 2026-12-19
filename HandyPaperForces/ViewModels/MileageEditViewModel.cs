@@ -19,9 +19,11 @@ public class MileageEditViewModel : ViewModelBase
         set
         {
             if (Set(ref _selectedEmployee, value) && value != null)
-                RatePerMile = value.MileageRatePerMile;
+                RatePerMile = value.MileageRatePerMile > 0 ? value.MileageRatePerMile : _companyRate;
         }
     }
+
+    private decimal _companyRate = 0.67m; // Settings > General > Mileage rate
 
     private DateTime _date = DateTime.Today;
     public DateTime Date { get => _date; set => Set(ref _date, value); }
@@ -59,7 +61,9 @@ public class MileageEditViewModel : ViewModelBase
         Date = entry.Id == 0 ? DateTime.Today : entry.Date;
         if (entry.EmployeeId is int eid) _selectedEmployee = Employees.FirstOrDefault(e => e.Id == eid);
         Miles = entry.Miles;
-        RatePerMile = entry.Id == 0 ? 0.67m : entry.RatePerMile;
+        var co = db.Companies.FirstOrDefault();
+        if (co != null && co.MileageRate > 0) _companyRate = co.MileageRate;
+        RatePerMile = entry.Id == 0 ? _companyRate : entry.RatePerMile;
         Purpose = entry.Purpose;
         Notes = entry.Notes;
     }

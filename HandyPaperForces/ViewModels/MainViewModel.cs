@@ -53,6 +53,10 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowGlobalSearchCommand { get; }
     public RelayCommand ShowSettingsCommand { get; }
     public RelayCommand RunRecurringCommand { get; }
+    public RelayCommand ShowCalendarCommand { get; }
+    public RelayCommand ShowRfqsCommand { get; }
+    public RelayCommand ShowRfisCommand { get; }
+    public RelayCommand ShowReservationsCommand { get; }
 
     public MainViewModel()
     {
@@ -91,6 +95,10 @@ public class MainViewModel : ViewModelBase
         ShowDashboardCommand = new RelayCommand(ShowDashboard);
         ShowSettingsCommand = new RelayCommand(ShowSettings);
         RunRecurringCommand = new RelayCommand(RunRecurring);
+        ShowCalendarCommand = new RelayCommand(() => { ActiveNav = "calendar"; CurrentView = new CalendarView(); });
+        ShowRfqsCommand = new RelayCommand(() => { ActiveNav = "rfqs"; CurrentView = new RfqsView(); });
+        ShowRfisCommand = new RelayCommand(() => { ActiveNav = "rfis"; CurrentView = new RfisView(); });
+        ShowReservationsCommand = new RelayCommand(() => { ActiveNav = "reservations"; CurrentView = new ReservationsView(); });
         ShowDashboard();
     }
 
@@ -108,7 +116,7 @@ public class MainViewModel : ViewModelBase
 
     private void ShowDataSettings()
     {
-        var win = new DataSettingsWindow { Owner = Application.Current.MainWindow };
+        var win = new SettingsWindow(SettingsWindow.DataTab) { Owner = Application.Current.MainWindow };
         win.ShowDialog();
     }
 
@@ -134,6 +142,13 @@ public class MainViewModel : ViewModelBase
     {
         var win = new SettingsWindow { Owner = Application.Current.MainWindow };
         win.ShowDialog();
+        try
+        {
+            using var db = new AppDbContext();
+            var co = db.Companies.FirstOrDefault();
+            if (co != null && !string.IsNullOrWhiteSpace(co.Name)) CompanyName = co.Name;
+        }
+        catch { }
     }
 
     private void RunRecurring()
@@ -274,6 +289,7 @@ public class MainViewModel : ViewModelBase
         }
 
         CurrentSession.CurrentUser = login.LoggedInUser;
+        AppDbContext.CurrentUserName = login.LoggedInUser.Username;
 
         var next = new MainWindow();
         Application.Current.MainWindow = next;

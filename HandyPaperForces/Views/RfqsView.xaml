@@ -1,0 +1,32 @@
+<UserControl x:Class="HandyPaperForces.Views.RfqsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="RFQs" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
+        <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
+                   Text="Requests for quotation: ask vendors to price a scope of work, compare their quotes, then award and turn the winner into a purchase order."/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="+ RFQ" Style="{StaticResource AccentButton}" Command="{Binding NewCommand}"/>
+            <Button Content="Open" Command="{Binding EditCommand}"/>
+            <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
+        </StackPanel>
+        <DataGrid Grid.Row="3" x:Name="Grid" ItemsSource="{Binding Rfqs}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="RFQ" Binding="{Binding Number, StringFormat=#{0}}" Width="70"/>
+                <DataGridTextColumn Header="SUBJECT" Binding="{Binding Subject}" Width="2*"/>
+                <DataGridTextColumn Header="PROJECT" Binding="{Binding Project.Name}" Width="1.3*"/>
+                <DataGridTextColumn Header="QUOTES DUE" Binding="{Binding Due, StringFormat=d}" Width="1*"/>
+                <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="1*"/>
+                <DataGridTextColumn Header="QUOTES" Binding="{Binding QuotedCount}" Width="0.7*"/>
+                <DataGridTextColumn Header="LOWEST" Binding="{Binding LowestQuote, StringFormat=C}" Width="1*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

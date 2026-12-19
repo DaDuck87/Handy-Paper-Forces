@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using HandyPaperForces.Data;
+using HandyPaperForces.Models;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace HandyPaperForces.Services;
+
+/// <summary>Restore-from-backup, delete-database and app restart.</summary>
+public static class DataMaintenanceService
+{
+    public class BackupFile
+    {
+        public string Path { get; set; } = "";
+        public string Name => System.IO.Path.GetFileName(Path);
+        public DateTime Saved { get; set; }
+        public long SizeKb { get; set; }
+    }
+
+    public static List<BackupFile> ListBackups()
+    {
+        try
+        {
+            return Directory.GetFiles(BackupService.BackupsFolder, "backup-*.zip")
+                .Select(f => new FileInfo(f))
+                .OrderByDescending(f => f.LastWriteTime)
+                .Select(f => new BackupFile { Path = f.FullName, Saved = f.LastWriteTime, SizeKb = Math.Max(1, f.Length / 1024) })
+                .ToList();
+        }
+        catch { return new List<BackupFile>(); }
+    }
+
+    /// <summary>
+    /// Replaces all records and attached files with the contents of a backup zip. User accounts
+    /// on this computer are kept (so nobody is locked out by restoring an older copy). A safety
+    /// backup of the current data is taken first. The app must restart afterwards.
+    /// </summary>
+    public static void RestoreBackup(string zipPath)
+    {
+        // 1. Safety copy of what's there now.
+        BackupService.BackupNow();
+
+        // 2. Remember current user accounts.
+        List<User> users;
+        using (var db = new AppDbContext())
+            users = db.Users.AsNoTracking().ToList();
+
+        // 3. Unpack to a temp folder and check it's really one of our backups.
+        var temp = Path.Combine(Path.GetTempPath(), "hpf-restore-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            ZipFile.ExtractToDirectory(zipPath, temp);
+            var dbFile = Path.Combine(temp, "handypaperforces.db");
+            if (!File.Exists(dbFile))
+                throw new InvalidOperationException("That file doesn't contain a Handy Paper Forces database.");
+
+            // 4. Swap the database file in (close pooled connections first).
+            SqliteConnection.ClearAllPools();
+            foreach (var ext in new[] { "-wal", "-shm" })
+                if (File.Exists(AppDbContext.DbPath + ext)) File.Delete(AppDbContext.DbPath + ext);
+            File.Copy(dbFile, AppDbContext.DbPath, overwrite: true);
+
+            // 5. Swap attached files in.
+            var filesSrc = Path.Combine(temp, "files");
+            var filesDst = AppDbContext.FilesFolder;
+            foreach (var f in Directory.GetFiles(filesDst, "*", SearchOption.AllDirectories)) File.Delete(f);
+            if (Directory.Exists(filesSrc))
+                foreach (var f in Directory.GetFiles(filesSrc, "*", SearchOption.AllDirectories))
+                {
+                    var dest = Path.Combine(filesDst, Path.GetRelativePath(filesSrc, f));
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                    File.Copy(f, dest, true);
+                }
+
+            // 6. Bring an older backup up to the current schema, then put the user accounts back.
+            using var db2 = new AppDbContext { SuppressTracking = true };
+            db2.Database.Migrate();
+            db2.Users.RemoveRange(db2.Users.ToList());
+            db2.SaveChanges();
+            var employeeIds = db2.Employees.Select(e => e.Id).ToHashSet();
+            foreach (var u in users)
+            {
+                u.Employee = null;
+                if (u.EmployeeId is int eid && !employeeIds.Contains(eid)) u.EmployeeId = null;
+                db2.Users.Add(u);
+            }
+            db2.ActivityLog.Add(new ActivityLogEntry { User = AppDbContext.CurrentUserName, Text = $"Restored backup {Path.GetFileName(zipPath)}" });
+            db2.SaveChanges();
+        }
+        finally
+        {
+            try { Directory.Delete(temp, true); } catch { }
+        }
+    }
+
+    /// <summary>Deletes every business record (invoices, clients, expenses, payroll, projects,
+    /// inventory...) and attached files. User accounts, company information, the price list
+    /// and the activity log are kept. A backup is taken first.</summary>
+    public static void DeleteDatabase()
+    {
+        BackupService.BackupNow();
+
+        var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Users", "Companies", "PriceListItems", "ActivityLog", "__EFMigrationsHistory", "sqlite_sequence"
+        };
+
+        using (var db = new AppDbContext { SuppressTracking = true })
+        {
+            var conn = db.Database.GetDbConnection();
+            conn.Open();
+            var tables = new List<string>();
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table'";
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) tables.Add(r.GetString(0));
+            }
+
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA foreign_keys = OFF;";
+                cmd.ExecuteNonQuery();
+            }
+            using (var tx = conn.BeginTransaction())
+            {
+                foreach (var t in tables.Where(t => !keep.Contains(t)))
+                {
+                    using var cmd = conn.CreateCommand();
+                    cmd.Transaction = tx;
+                    cmd.CommandText = $"DELETE FROM \"{t.Replace("\"", "\"\"")}\";";
+                    cmd.ExecuteNonQuery();
+                }
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.Transaction = tx;
+                    cmd.CommandText = "UPDATE Users SET EmployeeId = NULL;";
+                    cmd.ExecuteNonQuery();
+                }
+                tx.Commit();
+            }
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA foreign_keys = ON;";
+                cmd.ExecuteNonQuery();
+            }
+            conn.Close();
+        }
+
+        try
+        {
+            foreach (var f in Directory.GetFiles(AppDbContext.FilesFolder, "*", SearchOption.AllDirectories))
+                File.Delete(f);
+        }
+        catch { /* best-effort */ }
+
+        using var db2 = new AppDbContext { SuppressTracking = true };
+        db2.ActivityLog.Add(new ActivityLogEntry { User = AppDbContext.CurrentUserName, Text = "Deleted the database (users and company information kept)" });
+        db2.SaveChanges();
+    }
+
+    public static void RestartApp()
+    {
+        var exe = Environment.ProcessPath;
+        if (!string.IsNullOrEmpty(exe))
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        System.Windows.Application.Current.Shutdown();
+    }
+}

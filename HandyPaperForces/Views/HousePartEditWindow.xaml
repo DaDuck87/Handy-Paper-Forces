@@ -49,7 +49,7 @@
                         <Button Content="Remove" Command="{Binding RemoveBomItemCommand}" Background="#B4232D" Foreground="White"/>
                     </StackPanel>
                     <DataGrid ItemsSource="{Binding BomItems}" SelectedItem="{Binding SelectedBomItem}"
-                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" Background="White"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="160">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Component" Binding="{Binding ComponentLabel}" Width="3*"/>
@@ -73,7 +73,7 @@
                                Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}}"/>
 
                     <DataGrid ItemsSource="{Binding Transactions}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                              Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
+                              Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>
                             <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="0.8*"/>

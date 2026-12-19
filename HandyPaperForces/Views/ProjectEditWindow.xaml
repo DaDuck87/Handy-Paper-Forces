@@ -55,7 +55,7 @@
                     </StackPanel>
 
                     <DataGrid ItemsSource="{Binding Tasks}" SelectedItem="{Binding SelectedTask}"
-                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" Background="White"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="160" Margin="0,0,0,10">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Task" Binding="{Binding Name}" Width="2*"/>
@@ -68,13 +68,13 @@
 
                     <local:GanttChartControl x:Name="Gantt" Height="220"/>
                     <TextBlock Text="Dependent tasks reschedule automatically whenever you save, after whatever they depend on."
-                               FontStyle="Italic" Foreground="#666" Margin="0,6,0,0"/>
+                               FontStyle="Italic" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
                 </StackPanel>
 
                 <!-- Attachments -->
                 <Expander Header="Attachments" Margin="0,16,0,0" IsExpanded="True">
                     <StackPanel Margin="4,8,4,4">
-                        <TextBlock Text="Save this project once before adding attachments." FontStyle="Italic" Foreground="#666"
+                        <TextBlock Text="Save this project once before adding attachments." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
                                    Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
                                    Margin="0,0,0,8"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -83,7 +83,7 @@
                             <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D" Foreground="White"/>
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding Attachments}" SelectedItem="{Binding SelectedAttachment}"
-                                  AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White"
+                                  AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="{StaticResource SurfaceBrush}"
                                   GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="2*"/>
@@ -96,7 +96,7 @@
                 <!-- Related Work Orders (deep link) -->
                 <Expander Header="Work Orders for this project" Margin="0,12,0,0" IsExpanded="True">
                     <StackPanel Margin="4,8,4,4">
-                        <TextBlock Text="Save this project once before adding work orders." FontStyle="Italic" Foreground="#666"
+                        <TextBlock Text="Save this project once before adding work orders." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
                                    Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
                                    Margin="0,0,0,8"/>
                         <ContentControl x:Name="WorkOrdersHost"

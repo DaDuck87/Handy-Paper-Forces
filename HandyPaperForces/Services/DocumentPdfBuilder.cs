@@ -28,6 +28,9 @@ public static class DocumentPdfBuilder
         {
             qrBytes = BuildQrPng(company.PayLinkUrl);
         }
+        // An uploaded payment QR image (Zelle, Venmo...) takes priority over the generated one.
+        if (doc.Type == DocType.Invoice && company.PayQrImage is { Length: > 0 } && doc.Balance > 0)
+            qrBytes = company.PayQrImage;
 
         // Billed expense receipts get printed as an appendix to the invoice (image receipts only --
         // a receipt saved as a PDF is listed by name instead of embedded).

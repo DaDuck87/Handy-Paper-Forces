@@ -64,6 +64,18 @@
                     <TextBlock Text="Open purchase orders" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
+            <Border Style="{StaticResource CardBorder}" Width="220">
+                <StackPanel>
+                    <TextBlock Text="{Binding TaxSetAside, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
+                    <TextBlock Text="{Binding TaxSetAsideLabel}" Style="{StaticResource CardLabel}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardBorder}" Width="220">
+                <StackPanel>
+                    <TextBlock Text="{Binding OpenReservationsCount}" Style="{StaticResource CardNumber}"/>
+                    <TextBlock Text="Open part reservations" Style="{StaticResource CardLabel}"/>
+                </StackPanel>
+            </Border>
         </WrapPanel>
 
         <Border Grid.Row="2" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch">

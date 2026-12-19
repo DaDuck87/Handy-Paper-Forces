@@ -36,7 +36,11 @@
             <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
 
-        <Button Grid.Row="4" x:Name="ActionButton" Content="Log in" HorizontalAlignment="Right"
-                Style="{StaticResource AccentButton}" Click="Action_Click"/>
+        <DockPanel Grid.Row="4" LastChildFill="False">
+            <Button x:Name="ForgotButton" DockPanel.Dock="Left" Content="Forgot password?" Click="Forgot_Click"
+                    Background="Transparent" BorderThickness="0" Foreground="{StaticResource BrandBrush}" Padding="0,8"/>
+            <Button DockPanel.Dock="Right" x:Name="ActionButton" Content="Log in" Margin="0"
+                    Style="{StaticResource AccentButton}" Click="Action_Click" IsDefault="True"/>
+        </DockPanel>
     </Grid>
 </Window>

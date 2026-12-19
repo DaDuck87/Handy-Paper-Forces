@@ -1,0 +1,43 @@
+<UserControl x:Class="HandyPaperForces.Views.CalendarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,6">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="&#x2190; Previous" Click="Prev_Click"/>
+                <Button Content="Today" Click="Today_Click"/>
+                <Button Content="Next &#x2192;" Click="Next_Click" Margin="0"/>
+            </StackPanel>
+            <TextBlock x:Name="MonthTitle" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                   Text="Blue: open or scheduled · Orange: in progress · Grey: completed · Outlined: invoice due. Click a day's + to schedule a new work order; click a chip to open it."/>
+
+        <UniformGrid Grid.Row="2" Columns="7" x:Name="DayHeaders" Margin="0,0,0,4"/>
+        <Border Grid.Row="3" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,1,0,0" Background="{StaticResource SurfaceBrush}">
+            <UniformGrid x:Name="DaysGrid" Columns="7" Rows="6"/>
+        </Border>
+
+        <StackPanel Grid.Row="4" x:Name="UnscheduledPanel" Margin="0,12,0,0">
+            <TextBlock Text="Not scheduled yet" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
+            <DataGrid x:Name="UnscheduledGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                      HeadersVisibility="Column" MaxHeight="170" MouseDoubleClick="Unscheduled_DoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="WORK ORDER" Binding="{Binding Number, StringFormat=#{0}}" Width="0.7*"/>
+                    <DataGridTextColumn Header="CUSTOMER" Binding="{Binding Client.Company}" Width="1.3*"/>
+                    <DataGridTextColumn Header="JOB" Binding="{Binding Job}" Width="2*"/>
+                    <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="0.8*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="Double-click one to open it and pick a scheduled date." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -21,7 +21,7 @@
 
             <Label Content="Password" Margin="0,12,0,0"/>
             <TextBlock x:Name="PasswordHint" Text="Leave blank to keep the current password." FontStyle="Italic"
-                       Foreground="#888" FontSize="11" Margin="0,0,0,4"/>
+                       Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,0,4"/>
             <PasswordBox x:Name="PasswordBox" Padding="6,4" Margin="0,0,0,8"/>
             <Label Content="Confirm password"/>
             <PasswordBox x:Name="ConfirmPasswordBox" Padding="6,4" Margin="0,0,0,8"/>

@@ -20,4 +20,23 @@ public class Company
     // Click-to-pay link (e.g. PayPal.Me, Venmo, Square invoice link, Stripe payment link, etc.)
     public bool PayLinkEnabled { get; set; }
     public string PayLinkUrl { get; set; } = "";
+
+    // Uploaded payment QR image (e.g. a Zelle/Venmo QR). When set, it is printed on
+    // invoices instead of the QR generated from the pay link.
+    public byte[]? PayQrImage { get; set; }
+
+    // Money / rates
+    public decimal TaxSetAsidePct { get; set; } = 25m;      // % of net cash to set aside for taxes
+    public decimal MileageRate { get; set; } = 0.67m;      // default $/mile for new mileage entries
+    public decimal LaborRate1 { get; set; }                // job labor: first person on a job ($/hr)
+    public decimal LaborRate2 { get; set; }                // job labor: each additional person ($/hr)
+
+    // Structured shop hours (used to schedule project tasks on working days only)
+    public bool ShopHoursEnabled { get; set; }
+    public string ShopOpen { get; set; } = "07:00";
+    public string ShopClose { get; set; } = "15:30";
+    public string WorkingDays { get; set; } = "0111110";   // Sun..Sat, '1' = working day
+
+    // Owner recovery key (PBKDF2 hash, same format as passwords). Empty = none set.
+    public string RecoveryKeyHash { get; set; } = "";
 }

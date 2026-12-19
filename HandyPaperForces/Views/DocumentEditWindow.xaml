@@ -57,8 +57,13 @@
                         <Button Content="Add unbilled expenses..." Command="{Binding AddUnbilledExpensesCommand}"
                                 Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}"/>
                     </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding HasPriceList, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="From price list:" VerticalAlignment="Center" Margin="0,0,8,8" Foreground="{StaticResource MutedBrush}"/>
+                        <ComboBox ItemsSource="{Binding PriceList}" SelectedItem="{Binding SelectedPriceItem}" Width="300"/>
+                        <Button Content="Add" Command="{Binding AddFromPriceListCommand}" Margin="8,0,0,8"/>
+                    </StackPanel>
                     <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
-                              AutoGenerateColumns="False" CanUserAddRows="False" Background="White"
+                              AutoGenerateColumns="False" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="220">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Category" Binding="{Binding Category, UpdateSourceTrigger=PropertyChanged}" Width="1.3*"/>
@@ -90,7 +95,7 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="Use &quot;Generate due recurring invoices&quot; on the Invoices screen to create the next copy once it's due."
-                                   TextWrapping="Wrap" FontStyle="Italic" Foreground="#666" Margin="0,8,0,0"/>
+                                   TextWrapping="Wrap" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Expander>
 
@@ -103,7 +108,7 @@
                             <Button Content="Remove payment" Command="{Binding RemovePaymentCommand}" Background="#B4232D" Foreground="White"/>
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding Payments}" SelectedItem="{Binding SelectedPayment}"
-                                  AutoGenerateColumns="False" CanUserAddRows="False" Background="White"
+                                  AutoGenerateColumns="False" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
                                   GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat={}{0:MM/dd/yyyy}}" Width="1*"/>
@@ -129,7 +134,7 @@
                 <Expander Header="Attachments" Margin="0,12,0,0" IsExpanded="True"
                           Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Estimate}">
                     <StackPanel Margin="4,8,4,4">
-                        <TextBlock Text="Save this estimate once before adding attachments." FontStyle="Italic" Foreground="#666"
+                        <TextBlock Text="Save this estimate once before adding attachments." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
                                    Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
                                    Margin="0,0,0,8"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -138,7 +143,7 @@
                             <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D" Foreground="White"/>
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding Attachments}" SelectedItem="{Binding SelectedAttachment}"
-                                  AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White"
+                                  AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="{StaticResource SurfaceBrush}"
                                   GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="2*"/>
@@ -151,7 +156,7 @@
                 <!-- Signature capture -->
                 <Expander Header="Signature" Margin="0,12,0,0" IsExpanded="False">
                     <StackPanel Margin="4,8,4,4">
-                        <TextBlock Text="Save this document once before capturing a signature." FontStyle="Italic" Foreground="#666"
+                        <TextBlock Text="Save this document once before capturing a signature." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
                                    Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
                                    Margin="0,0,0,8"/>
                         <Image Source="{Binding SignaturePreview}" Height="70" HorizontalAlignment="Left"

@@ -15,7 +15,7 @@
             <TextBox x:Name="SignedByBox" Width="250" HorizontalAlignment="Left"/>
         </StackPanel>
 
-        <Border Grid.Row="1" BorderBrush="#999" BorderThickness="1" Background="White" Margin="0,8">
+        <Border Grid.Row="1" BorderBrush="#999" BorderThickness="1" Background="{StaticResource SurfaceBrush}" Margin="0,8">
             <InkCanvas x:Name="Canvas"/>
         </Border>
 

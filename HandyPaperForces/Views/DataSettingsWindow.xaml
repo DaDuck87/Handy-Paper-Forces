@@ -13,22 +13,22 @@
         <StackPanel Margin="0,0,12,0">
             <TextBlock Text="Data storage" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,8"/>
             <Label Content="Current data folder"/>
-            <TextBox Text="{Binding CurrentFolder}" IsReadOnly="True" Background="#EEE"/>
+            <TextBox Text="{Binding CurrentFolder}" IsReadOnly="True" Background="{StaticResource ChipBrush}"/>
             <Button Content="Change data folder..." Command="{Binding ChangeFolderCommand}" HorizontalAlignment="Left" Margin="0,4,0,16" Style="{StaticResource AccentButton}"/>
 
-            <Border BorderBrush="#DDD" BorderThickness="0,1,0,0" Margin="0,0,0,16"/>
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,0,0,16"/>
 
             <TextBlock Text="Export / import" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,8"/>
-            <TextBlock Text="Export everything (database and files) to a single backup file you can store elsewhere, or restore from one." TextWrapping="Wrap" Margin="0,0,0,8" FontSize="12" Foreground="#666"/>
+            <TextBlock Text="Export everything (database and files) to a single backup file you can store elsewhere, or restore from one." TextWrapping="Wrap" Margin="0,0,0,8" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
             <StackPanel Orientation="Horizontal">
                 <Button Content="Export data..." Command="{Binding ExportDataCommand}"/>
                 <Button Content="Import data..." Command="{Binding ImportDataCommand}" Background="#B4232D" Foreground="White"/>
             </StackPanel>
 
-            <Border BorderBrush="#DDD" BorderThickness="0,1,0,0" Margin="0,16,0,16"/>
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,16,0,16"/>
 
             <TextBlock Text="Automatic backups" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,8"/>
-            <TextBlock Text="A backup is made automatically once a day. Backups older than 30 days are removed automatically." TextWrapping="Wrap" Margin="0,0,0,8" FontSize="12" Foreground="#666"/>
+            <TextBlock Text="A backup is made automatically once a day. Backups older than 30 days are removed automatically." TextWrapping="Wrap" Margin="0,0,0,8" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
             <TextBlock Text="{Binding LastBackupText}" FontWeight="Bold" Margin="0,0,0,8"/>
             <StackPanel Orientation="Horizontal">
                 <Button Content="Backup now" Command="{Binding BackupNowCommand}" Style="{StaticResource AccentButton}"/>

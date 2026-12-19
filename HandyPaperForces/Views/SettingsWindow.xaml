@@ -1,63 +1,358 @@
 <Window x:Class="HandyPaperForces.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Company Settings" Height="680" Width="480" WindowStartupLocation="CenterOwner"
+        xmlns:views="clr-namespace:HandyPaperForces.Views"
+        Title="Settings" Height="780" Width="960" MinHeight="500" MinWidth="720"
+        WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
-    <Grid Margin="20">
+    <Window.Resources>
+        <!-- White rounded card, matching the old app's .card sections. -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style x:Key="H2" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource DarkBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style x:Key="Empty" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="FontStyle" Value="Italic"/>
+            <Setter Property="Margin" Value="0,8,0,0"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20,16,20,16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <Label Content="Company name"/>
-                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
-                <Label Content="Address"/>
-                <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Height="50" TextWrapping="Wrap" AcceptsReturn="True"/>
-                <Label Content="Phone"/>
-                <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"/>
-                <Label Content="Email"/>
-                <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
-                <Label Content="Website"/>
-                <TextBox Text="{Binding Website, UpdateSourceTrigger=PropertyChanged}"/>
-                <Label Content="Shop hours (shown on invoices)"/>
-                <TextBox Text="{Binding ShopHours, UpdateSourceTrigger=PropertyChanged}" Height="50" TextWrapping="Wrap" AcceptsReturn="True"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Text="SETTINGS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+            <TextBlock Text="Settings" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+        </StackPanel>
 
-                <Label Content="Logo (shown on printed documents)" Margin="0,12,0,0"/>
-                <Image Source="{Binding LogoPreview}" Height="80" HorizontalAlignment="Left" Margin="0,4,0,4"
-                       Visibility="{Binding LogoPreview, Converter={StaticResource NullToVisibility}}"/>
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="Choose logo..." Command="{Binding PickLogoCommand}"/>
-                    <Button Content="Clear" Command="{Binding ClearLogoCommand}" Background="#999" Foreground="White"/>
-                </StackPanel>
+        <TabControl Grid.Row="1" x:Name="Tabs">
+            <!-- ======================= GENERAL ======================= -->
+            <TabItem Header="General">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,12,0">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Appearance" Style="{StaticResource H2}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <Label Content="Theme"/>
+                                        <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <Label Content="Auto-lock after inactivity (this computer)"/>
+                                        <ComboBox ItemsSource="{Binding AutoLockOptions}" SelectedItem="{Binding AutoLock}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Style="{StaticResource Caption}" Text="System follows your Windows light or dark setting. These choices apply on this computer only; a theme change takes effect when the app restarts."/>
+                            </StackPanel>
+                        </Border>
 
-                <Label Content="Payment instructions (shown on invoices)" Margin="0,12,0,0"/>
-                <TextBox Text="{Binding PaymentInstructions, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
+                        <Border Style="{StaticResource Card}" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="Company information" Style="{StaticResource H2}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <Label Content="Company name"/>
+                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <Label Content="Address"/>
+                                        <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Height="52" TextWrapping="Wrap" AcceptsReturn="True"/>
+                                        <Label Content="Website"/>
+                                        <TextBox Text="{Binding Website, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <Label Content="Tax set-aside (% of net cash)"/>
+                                        <TextBox Text="{Binding TaxSetAsidePct, UpdateSourceTrigger=LostFocus}"/>
+                                        <Label Content="Job labor rate: first person on a job ($/hr)"/>
+                                        <TextBox Text="{Binding LaborRate1, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.00}}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <Label Content="Phone"/>
+                                        <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <Label Content="Email"/>
+                                        <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <Label Content=" " Height="52" Visibility="Hidden"/>
+                                        <Label Content="Mileage rate ($ per mile)"/>
+                                        <TextBox Text="{Binding MileageRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.000}}"/>
+                                        <Label Content="Job labor rate: each additional person ($/hr)"/>
+                                        <TextBox Text="{Binding LaborRate2, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.00}}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Style="{StaticResource Caption}" Text="The mileage rate is the default for new mileage entries (an employee's own rate wins if set). Job labor rates are the defaults for new time estimates; payroll always uses the hourly rate on the employee's record. The tax set-aside shows on the Dashboard."/>
 
-                <CheckBox Content="Show a &quot;Pay now&quot; link and QR code on invoices" IsChecked="{Binding PayLinkEnabled}" Margin="0,16,0,4"/>
-                <Label Content="Pay link URL (PayPal.Me, Venmo, Square, Stripe payment link, etc.)"/>
-                <TextBox Text="{Binding PayLinkUrl, UpdateSourceTrigger=PropertyChanged}"/>
+                                <Label Content="Payment instructions (printed on invoices)"/>
+                                <TextBox Text="{Binding PaymentInstructions, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
 
-                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,20,0,0" Padding="0,16,0,0">
-                    <StackPanel>
-                        <Label Content="App updates" Padding="0" FontWeight="Bold"/>
-                        <TextBlock Text="{Binding AppVersion}" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,8"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="Check for updates" Command="{Binding CheckForUpdateCommand}"/>
-                            <Button Content="Download &amp; install update" Command="{Binding InstallUpdateCommand}"
-                                    Style="{StaticResource AccentButton}" Margin="8,0,0,0"
-                                    Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibility}}"/>
-                        </StackPanel>
-                        <TextBlock Text="{Binding UpdateStatusText}" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <Label Content="Company logo (printed on documents)"/>
+                                        <Image Source="{Binding LogoPreview}" Height="80" HorizontalAlignment="Left" Margin="0,4,0,6"
+                                               Visibility="{Binding LogoPreview, Converter={StaticResource NullToVisibility}}"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Choose logo..." Command="{Binding PickLogoCommand}"/>
+                                            <Button Content="Remove logo" Command="{Binding ClearLogoCommand}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <Label Content="Payment QR code image (Zelle, Venmo...)"/>
+                                        <Image Source="{Binding PayQrPreview}" Height="80" HorizontalAlignment="Left" Margin="0,4,0,6"
+                                               Visibility="{Binding PayQrPreview, Converter={StaticResource NullToVisibility}}"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Choose QR image..." Command="{Binding PickQrCommand}"/>
+                                            <Button Content="Remove QR" Command="{Binding ClearQrCommand}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="Online payment link" Style="{StaticResource H2}" Margin="0,18,0,6"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Off by default. When on, invoices show a &quot;Pay now&quot; link (and a QR code, unless you uploaded your own QR image above) pointing at a payment link you create yourself: a Stripe Payment Link, PayPal.me, Square, etc. This app doesn't process payments; you still record the payment yourself."/>
+                                <CheckBox Content="Show a &quot;Pay now&quot; link on invoices" IsChecked="{Binding PayLinkEnabled}" Margin="0,0,0,6"/>
+                                <Label Content="Payment link URL"/>
+                                <TextBox Text="{Binding PayLinkUrl, UpdateSourceTrigger=PropertyChanged}"/>
+
+                                <TextBlock Text="Shop hours" Style="{StaticResource H2}" Margin="0,18,0,6"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Used to schedule project tasks: a task's length counts only working days (skipping weekends and days off), and moving a task pushes every task that depends on it."/>
+                                <CheckBox Content="Schedule tasks within shop hours" IsChecked="{Binding ShopHoursEnabled}" Margin="0,0,0,6"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <Label Content="Shop opens (e.g. 07:00)"/>
+                                        <TextBox Text="{Binding ShopOpen, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <Label Content="Shop closes (e.g. 15:30)"/>
+                                        <TextBox Text="{Binding ShopClose, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Label Content="Working days"/>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <CheckBox Content="Sun" IsChecked="{Binding DaySun}" Margin="0,0,14,0"/>
+                                    <CheckBox Content="Mon" IsChecked="{Binding DayMon}" Margin="0,0,14,0"/>
+                                    <CheckBox Content="Tue" IsChecked="{Binding DayTue}" Margin="0,0,14,0"/>
+                                    <CheckBox Content="Wed" IsChecked="{Binding DayWed}" Margin="0,0,14,0"/>
+                                    <CheckBox Content="Thu" IsChecked="{Binding DayThu}" Margin="0,0,14,0"/>
+                                    <CheckBox Content="Fri" IsChecked="{Binding DayFri}" Margin="0,0,14,0"/>
+                                    <CheckBox Content="Sat" IsChecked="{Binding DaySat}"/>
+                                </WrapPanel>
+                                <Label Content="Shop hours text printed on invoices (optional)"/>
+                                <TextBox Text="{Binding ShopHours, UpdateSourceTrigger=PropertyChanged}" Height="44" TextWrapping="Wrap" AcceptsReturn="True"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Save company information" Style="{StaticResource AccentButton}" Command="{Binding SaveCompanyCommand}"/>
+                                    <TextBlock Text="{Binding SavedMessage}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </ScrollViewer>
+            </TabItem>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Cancel" Background="#999" Foreground="White" Click="Cancel_Click"/>
-            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
+            <!-- ======================= USERS ======================= -->
+            <TabItem Header="Users" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="0">
+                        <views:UsersView/>
+                    </Border>
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0">
+                        <StackPanel>
+                            <TextBlock Text="Owner recovery key" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{Binding RecoveryStatusText}" Style="{StaticResource Caption}"/>
+                            <StackPanel Visibility="{Binding ShowNewRecoveryKey, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
+                                <TextBox Text="{Binding NewRecoveryKey, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="20"
+                                         FontWeight="Bold" HorizontalAlignment="Left" MinWidth="300"/>
+                                <TextBlock Text="Write this down now. It will not be shown again." Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <Button Content="{Binding RecoveryButtonText}" Command="{Binding CreateRecoveryKeyCommand}" HorizontalAlignment="Left"/>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" Text="To reset another user's password: select them above, choose Edit and type a new password."/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ======================= DATA & BACKUPS ======================= -->
+            <TabItem Header="Data &amp; backups" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,12,0">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="App updates" Style="{StaticResource H2}"/>
+                                <TextBlock Text="{Binding AppVersion}" Style="{StaticResource Caption}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Check for updates" Style="{StaticResource AccentButton}" Command="{Binding CheckForUpdateCommand}"/>
+                                    <Button Content="Download &amp; install update" Command="{Binding InstallUpdateCommand}"
+                                            Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibility}}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" DataContext="{Binding Data}">
+                            <StackPanel>
+                                <TextBlock Text="Data storage" Style="{StaticResource H2}"/>
+                                <TextBlock Style="{StaticResource Caption}">
+                                    <Run Text="Current folder:"/> <Run Text="{Binding CurrentFolder, Mode=OneWay}" FontWeight="Bold"/>
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource Caption}" Text="Put the folder in OneDrive, Dropbox or a network share so other people can sign in from their computers. Everyone points the app at the same folder. Use Reload to pick up changes someone else made."/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Change storage location" Style="{StaticResource AccentButton}" Command="{Binding ChangeFolderCommand}"/>
+                                    <Button Content="Reload from folder" Command="{Binding ReloadCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" DataContext="{Binding Data}">
+                            <StackPanel>
+                                <TextBlock Text="Automatic backups" Style="{StaticResource H2}"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="A backup is saved each day you use the app; the last 30 days are kept. To restore one, select it and click Restore. User accounts are kept, and your current data is backed up first."/>
+                                <TextBlock Text="{Binding LastBackupText}" Style="{StaticResource Caption}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="Back up now" Style="{StaticResource AccentButton}" Command="{Binding BackupNowCommand}"/>
+                                    <Button Content="Open backups folder" Command="{Binding OpenBackupsFolderCommand}"/>
+                                    <Button Content="Restore selected backup" Command="{Binding RestoreBackupCommand}"/>
+                                </StackPanel>
+                                <DataGrid ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" Height="200"
+                                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="BACKUP" Binding="{Binding Name}" Width="2*"/>
+                                        <DataGridTextColumn Header="SAVED" Binding="{Binding Saved, StringFormat=g}" Width="1.3*"/>
+                                        <DataGridTextColumn Header="SIZE (KB)" Binding="{Binding SizeKb}" Width="0.7*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock Text="No backups yet." Style="{StaticResource Empty}" Visibility="{Binding BackupsIsEmpty, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" DataContext="{Binding Data}">
+                            <StackPanel>
+                                <TextBlock Text="Data backup file" Style="{StaticResource H2}"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Export everything (database and attached files) to a single file you can keep elsewhere, or restore from one."/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Back up data..." Command="{Binding ExportDataCommand}"/>
+                                    <Button Content="Restore backup file..." Command="{Binding ImportDataCommand}"/>
+                                </StackPanel>
+
+                                <TextBlock Text="Delete database" Style="{StaticResource H2}" Margin="0,18,0,6"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Permanently deletes all invoices, estimates, work orders, clients, expenses, payroll, projects and inventory records. User accounts, company information and the price list are kept. A backup is saved first."/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox Text="{Binding DeleteConfirmText, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,8,0"
+                                             ToolTip="Type DELETE to confirm"/>
+                                    <Button Content="Permanently delete" Background="#B4232D" Foreground="White" BorderBrush="#B4232D"
+                                            Command="{Binding DeleteDatabaseCommand}" VerticalAlignment="Top"/>
+                                </StackPanel>
+                                <TextBlock Text="Type DELETE in the box to enable the button." Style="{StaticResource Caption}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" DataContext="{Binding Data}">
+                            <StackPanel>
+                                <TextBlock Text="Trash" Style="{StaticResource H2}"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Deleted invoices, estimates, work orders, clients, expenses, projects, vendors, parts and more are kept here for 30 days."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="Restore" Style="{StaticResource AccentButton}" Command="{Binding RestoreTrashCommand}"/>
+                                    <Button Content="Delete forever" Command="{Binding DeleteTrashForeverCommand}"/>
+                                    <Button Content="Empty trash" Background="#B4232D" Foreground="White" BorderBrush="#B4232D" Command="{Binding EmptyTrashCommand}"/>
+                                </StackPanel>
+                                <DataGrid ItemsSource="{Binding Trash}" SelectedItem="{Binding SelectedTrash}" Height="220"
+                                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="ITEM" Binding="{Binding Label}" Width="2.2*"/>
+                                        <DataGridTextColumn Header="TYPE" Binding="{Binding KindLabel}" Width="1*"/>
+                                        <DataGridTextColumn Header="DELETED" Binding="{Binding DeletedAt, StringFormat=d}" Width="1*"/>
+                                        <DataGridTextColumn Header="BY" Binding="{Binding DeletedBy}" Width="0.9*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock Text="Trash is empty." Style="{StaticResource Empty}" Visibility="{Binding TrashIsEmpty, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ======================= PRICE LIST ======================= -->
+            <TabItem Header="Price list" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource Card}" Margin="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0">
+                            <TextBlock Text="Price list" Style="{StaticResource H2}"/>
+                            <TextBlock Style="{StaticResource Caption}" Text="Saved services and materials. Pick them on invoices and estimates with &quot;From price list&quot;. Click a cell to edit it, then Save."/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="+ Add item" Command="{Binding AddPriceItemCommand}"/>
+                            <Button Content="Delete" Background="#B4232D" Foreground="White" BorderBrush="#B4232D" Command="{Binding DeletePriceItemCommand}"/>
+                            <Button Content="Save price list" Style="{StaticResource AccentButton}" Command="{Binding SavePriceListCommand}"/>
+                        </StackPanel>
+                        <DataGrid Grid.Row="2" x:Name="PriceGrid" ItemsSource="{Binding PriceList}" SelectedItem="{Binding SelectedPriceItem}"
+                                  AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="ITEM" Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="2.4*"/>
+                                <DataGridComboBoxColumn Header="CATEGORY" x:Name="CategoryColumn" SelectedItemBinding="{Binding Category}" Width="1.2*"/>
+                                <DataGridTextColumn Header="RATE" Binding="{Binding Rate, StringFormat={}{0:0.00}}" Width="0.8*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- ======================= ACTIVITY ======================= -->
+            <TabItem Header="Activity" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource Card}" Margin="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding RefreshActivityCommand}" Margin="0"/>
+                            <StackPanel>
+                                <TextBlock Text="Activity log" Style="{StaticResource H2}"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Who added, changed or deleted what, newest first (last 200 entries)."/>
+                            </StackPanel>
+                        </DockPanel>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Activity}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  CanUserAddRows="False" HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="WHEN" Binding="{Binding At, StringFormat=g}" Width="1*"/>
+                                <DataGridTextColumn Header="WHO" Binding="{Binding User}" Width="0.8*"/>
+                                <DataGridTextColumn Header="WHAT" Binding="{Binding Text}" Width="3*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Close" Click="Close_Click"/>
+            <Button Content="Save &amp; close" Style="{StaticResource AccentButton}" Click="Save_Click" Margin="0"/>
         </StackPanel>
     </Grid>
 </Window>

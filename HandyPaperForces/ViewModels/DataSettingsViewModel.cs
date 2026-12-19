@@ -1,5 +1,8 @@
 using System;
+using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
+using HandyPaperForces.Models;
 using System.IO.Compression;
 using System.Windows;
 using HandyPaperForces.Data;
@@ -28,8 +31,39 @@ public class DataSettingsViewModel : ViewModelBase
     public RelayCommand BackupNowCommand { get; }
     public RelayCommand OpenBackupsFolderCommand { get; }
 
+    // Backups list
+    public ObservableCollection<DataMaintenanceService.BackupFile> Backups { get; } = new();
+    private DataMaintenanceService.BackupFile? _selectedBackup;
+    public DataMaintenanceService.BackupFile? SelectedBackup { get => _selectedBackup; set => Set(ref _selectedBackup, value); }
+    public RelayCommand RestoreBackupCommand { get; }
+    public RelayCommand ReloadCommand { get; }
+
+    // Delete database
+    private string _deleteConfirmText = "";
+    public string DeleteConfirmText { get => _deleteConfirmText; set { Set(ref _deleteConfirmText, value); DeleteDatabaseCommand.RaiseCanExecuteChanged(); } }
+    public RelayCommand DeleteDatabaseCommand { get; }
+
+    // Trash
+    public ObservableCollection<TrashItem> Trash { get; } = new();
+    private TrashItem? _selectedTrash;
+    public TrashItem? SelectedTrash { get => _selectedTrash; set => Set(ref _selectedTrash, value); }
+    public bool TrashIsEmpty => Trash.Count == 0;
+    public bool BackupsIsEmpty => Backups.Count == 0;
+    public RelayCommand RestoreTrashCommand { get; }
+    public RelayCommand DeleteTrashForeverCommand { get; }
+    public RelayCommand EmptyTrashCommand { get; }
+
     public DataSettingsViewModel()
     {
+        RestoreBackupCommand = new RelayCommand(RestoreBackup, () => SelectedBackup != null);
+        ReloadCommand = new RelayCommand(ReloadMainWindow);
+        DeleteDatabaseCommand = new RelayCommand(DeleteDatabase, () => DeleteConfirmText == "DELETE");
+        RestoreTrashCommand = new RelayCommand(RestoreTrash, () => SelectedTrash != null);
+        DeleteTrashForeverCommand = new RelayCommand(DeleteTrashForever, () => SelectedTrash != null);
+        EmptyTrashCommand = new RelayCommand(EmptyTrash, () => Trash.Count > 0);
+        LoadBackups();
+        LoadTrash();
+
         ChangeFolderCommand = new RelayCommand(ChangeFolder);
         ExportDataCommand = new RelayCommand(ExportData);
         ImportDataCommand = new RelayCommand(ImportData);
@@ -119,6 +153,7 @@ public class DataSettingsViewModel : ViewModelBase
         {
             var path = BackupService.BackupNow();
             OnPropertyChanged(nameof(LastBackupText));
+            LoadBackups();
             MessageBox.Show($"Backup saved to:\n{path}", "Backup complete", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -139,5 +174,116 @@ public class DataSettingsViewModel : ViewModelBase
             File.Copy(file, Path.Combine(destDir, Path.GetFileName(file)), overwrite: true);
         foreach (var dir in Directory.GetDirectories(sourceDir))
             CopyDirectory(dir, Path.Combine(destDir, Path.GetFileName(dir)));
+    }
+
+    public void LoadBackups()
+    {
+        Backups.Clear();
+        foreach (var b in DataMaintenanceService.ListBackups().Take(30)) Backups.Add(b);
+        OnPropertyChanged(nameof(BackupsIsEmpty));
+    }
+
+    public void LoadTrash()
+    {
+        Trash.Clear();
+        try
+        {
+            using var db = new AppDbContext();
+            foreach (var t in db.Trash.OrderByDescending(t => t.DeletedAt).ToList()) Trash.Add(t);
+        }
+        catch { }
+        OnPropertyChanged(nameof(TrashIsEmpty));
+    }
+
+    private void RestoreBackup()
+    {
+        if (SelectedBackup == null) return;
+        var r = MessageBox.Show(
+            $"Replace ALL current invoices, clients, expenses, projects and other records with the backup from {SelectedBackup.Saved:g}?\n\n" +
+            "User accounts are kept. A backup of your current data is saved first, so you can undo this by restoring that one. " +
+            "The app will restart when it's done.",
+            "Restore backup", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (r != MessageBoxResult.Yes) return;
+
+        try
+        {
+            DataMaintenanceService.RestoreBackup(SelectedBackup.Path);
+            MessageBox.Show("Backup restored. Handy Paper Forces will now restart.", "Restore backup",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            DataMaintenanceService.RestartApp();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not restore that backup: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Re-reads everything from the data folder (useful when the folder is shared and
+    /// someone else made changes) by rebuilding the main window.</summary>
+    private void ReloadMainWindow()
+    {
+        var current = Application.Current.MainWindow;
+        foreach (Window w in Application.Current.Windows)
+            if (w != current && w.IsVisible) { try { w.Close(); } catch { } }
+        var next = new MainWindow();
+        Application.Current.MainWindow = next;
+        next.Show();
+        current?.Close();
+    }
+
+    private void DeleteDatabase()
+    {
+        var r = MessageBox.Show(
+            "Permanently delete all invoices, estimates, work orders, clients, expenses, payroll, projects and inventory records?\n\n" +
+            "User accounts, company information and the price list are kept. A backup is saved first.",
+            "Delete database", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (r != MessageBoxResult.Yes) return;
+        try
+        {
+            DataMaintenanceService.DeleteDatabase();
+            DeleteConfirmText = "";
+            LoadBackups();
+            LoadTrash();
+            MessageBox.Show("Database deleted. Users and company information were kept.", "Delete database",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            ReloadMainWindow();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not delete the database: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void RestoreTrash()
+    {
+        if (SelectedTrash == null) return;
+        var err = AppDbContext.RestoreFromTrash(SelectedTrash.Id);
+        if (err != null)
+            MessageBox.Show(err, "Can't restore", MessageBoxButton.OK, MessageBoxImage.Warning);
+        else
+            MessageBox.Show($"{SelectedTrash.KindLabel} \"{SelectedTrash.Label}\" was restored.", "Restored",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        LoadTrash();
+    }
+
+    private void DeleteTrashForever()
+    {
+        if (SelectedTrash == null) return;
+        if (MessageBox.Show($"Permanently delete \"{SelectedTrash.Label}\"? This cannot be undone.", "Delete forever",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        using var db = new AppDbContext { SuppressTracking = true };
+        var t = db.Trash.Find(SelectedTrash.Id);
+        if (t != null) { db.Trash.Remove(t); db.SaveChanges(); }
+        LoadTrash();
+    }
+
+    private void EmptyTrash()
+    {
+        if (MessageBox.Show("Permanently delete everything in the trash?", "Empty trash",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        using var db = new AppDbContext { SuppressTracking = true };
+        db.Trash.RemoveRange(db.Trash.ToList());
+        db.SaveChanges();
+        LoadTrash();
     }
 }

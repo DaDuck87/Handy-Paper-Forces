@@ -19,7 +19,7 @@
             <ComboBox x:Name="DependsOnBox" DisplayMemberPath="Name"/>
             <Label Content="Start date" x:Name="StartDateLabel"/>
             <DatePicker x:Name="StartDateBox"/>
-            <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="#666" TextWrapping="Wrap"
+            <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
                        Text="Start date is computed automatically from the task it depends on, once saved."/>
         </StackPanel>
         </ScrollViewer>

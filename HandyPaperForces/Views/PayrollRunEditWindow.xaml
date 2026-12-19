@@ -48,7 +48,7 @@
 
             <DataGrid Grid.Row="1" ItemsSource="{Binding Items}"
                       AutoGenerateColumns="False" CanUserAddRows="False"
-                      Background="White" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+                      Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Employee" Binding="{Binding EmployeeName}" Width="1.4*" IsReadOnly="True"/>
                     <DataGridTextColumn Header="Hourly rate" Binding="{Binding HourlyRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" Width="0.9*"/>

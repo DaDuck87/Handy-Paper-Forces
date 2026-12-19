@@ -30,6 +30,20 @@ public class TimeEstimateEditViewModel : ViewModelBase
         set { if (Set(ref _laborRatePerHour, value)) RecalcTotals(); }
     }
 
+    private decimal _additionalLaborRatePerHour;
+    public decimal AdditionalLaborRatePerHour
+    {
+        get => _additionalLaborRatePerHour;
+        set { if (Set(ref _additionalLaborRatePerHour, value)) RecalcTotals(); }
+    }
+
+    private int _crewSize = 1;
+    public int CrewSize
+    {
+        get => _crewSize;
+        set { if (Set(ref _crewSize, Math.Max(1, value))) RecalcTotals(); }
+    }
+
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
@@ -54,7 +68,7 @@ public class TimeEstimateEditViewModel : ViewModelBase
     private decimal _totalMinutes;
     public decimal TotalMinutes { get => _totalMinutes; set => Set(ref _totalMinutes, value); }
     public decimal TotalHours => TotalMinutes / 60m;
-    public decimal TotalCost => TotalHours * LaborRatePerHour;
+    public decimal TotalCost => TotalHours * (LaborRatePerHour + Math.Max(0, CrewSize - 1) * AdditionalLaborRatePerHour);
 
     public RelayCommand AddItemCommand { get; }
     public RelayCommand RemoveItemCommand { get; }
@@ -75,6 +89,8 @@ public class TimeEstimateEditViewModel : ViewModelBase
             Name = e.Name;
             Date = e.Date;
             LaborRatePerHour = e.LaborRatePerHour;
+            AdditionalLaborRatePerHour = e.AdditionalLaborRatePerHour;
+            CrewSize = Math.Max(1, e.CrewSize);
             Notes = e.Notes;
             if (e.ClientId is int cid) _selectedClient = Clients.FirstOrDefault(c => c.Id == cid);
 
@@ -93,6 +109,13 @@ public class TimeEstimateEditViewModel : ViewModelBase
         }
         else
         {
+            // New estimate: start from the company's job labor rates (Settings > General).
+            var co = db.Companies.FirstOrDefault();
+            if (co != null)
+            {
+                LaborRatePerHour = co.LaborRate1;
+                AdditionalLaborRatePerHour = co.LaborRate2;
+            }
             Name = $"Estimate {DateTime.Today:yyyy-MM-dd}";
         }
 
@@ -160,6 +183,8 @@ public class TimeEstimateEditViewModel : ViewModelBase
         entity.Date = Date;
         entity.ClientId = SelectedClient?.Id;
         entity.LaborRatePerHour = LaborRatePerHour;
+        entity.AdditionalLaborRatePerHour = AdditionalLaborRatePerHour;
+        entity.CrewSize = CrewSize;
         entity.Notes = Notes.Trim();
 
         entity.Items.Clear();

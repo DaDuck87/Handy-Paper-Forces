@@ -41,10 +41,10 @@
             <Label Content="Notes"/>
             <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
 
-            <Border BorderBrush="#DDD" BorderThickness="0,1,0,0" Margin="0,16,0,12"/>
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,16,0,12"/>
 
             <TextBlock Text="Receipt photo" FontWeight="Bold" Margin="0,0,0,6"/>
-            <TextBlock Text="Save this expense once before attaching a receipt." FontStyle="Italic" Foreground="#888"
+            <TextBlock Text="Save this expense once before attaching a receipt." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
                        Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"/>
             <StackPanel Orientation="Horizontal">
                 <Button Content="Attach receipt" Command="{Binding AttachReceiptCommand}" Style="{StaticResource AccentButton}"/>
