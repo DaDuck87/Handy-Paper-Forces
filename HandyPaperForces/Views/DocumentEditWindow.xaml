@@ -53,7 +53,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <TextBlock Text="Line items" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
                         <Button Content="+ Add item" Command="{Binding AddItemCommand}"/>
-                        <Button Content="Remove item" Command="{Binding RemoveItemCommand}" Background="#B4232D"/>
+                        <Button Content="Remove item" Command="{Binding RemoveItemCommand}" Background="#B4232D" Foreground="White"/>
                         <Button Content="Add unbilled expenses..." Command="{Binding AddUnbilledExpensesCommand}" Background="{StaticResource DarkBrush}"
                                 Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}"/>
                     </StackPanel>
@@ -100,7 +100,7 @@
                     <StackPanel Margin="4,8,4,4">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <Button Content="+ Add payment" Command="{Binding AddPaymentCommand}"/>
-                            <Button Content="Remove payment" Command="{Binding RemovePaymentCommand}" Background="#B4232D"/>
+                            <Button Content="Remove payment" Command="{Binding RemovePaymentCommand}" Background="#B4232D" Foreground="White"/>
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding Payments}" SelectedItem="{Binding SelectedPayment}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" Background="White"
@@ -135,7 +135,7 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <Button Content="+ Add file (PDF / DWG)" Command="{Binding AddAttachmentCommand}"/>
                             <Button Content="Open" Command="{Binding OpenAttachmentCommand}"/>
-                            <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D"/>
+                            <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D" Foreground="White"/>
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding Attachments}" SelectedItem="{Binding SelectedAttachment}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White"
@@ -160,7 +160,7 @@
                                    Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibility}}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                             <Button Content="Capture signature" Command="{Binding CaptureSignatureCommand}"/>
-                            <Button Content="Clear signature" Command="{Binding ClearSignatureCommand}" Background="#999"/>
+                            <Button Content="Clear signature" Command="{Binding ClearSignatureCommand}" Background="#999" Foreground="White"/>
                         </StackPanel>
                     </StackPanel>
                 </Expander>
@@ -178,8 +178,8 @@
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Print / PDF" Command="{Binding PrintCommand}" Background="{StaticResource DarkBrush}"/>
-            <Button Content="Close" Background="#999" Click="Close_Click"/>
-            <Button Content="Save" Click="Save_Click"/>
+            <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
+            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>
 </Window>

@@ -48,7 +48,7 @@
                         <TextBlock Text="Qty:" VerticalAlignment="Center" Margin="12,0,6,0"/>
                         <TextBox Width="60" Text="{Binding PickedQuantity, UpdateSourceTrigger=PropertyChanged}"/>
                         <Button Content="+ Add" Command="{Binding AddItemCommand}" Margin="12,0,0,0"/>
-                        <Button Content="Remove selected" Command="{Binding RemoveItemCommand}" Background="#B4232D"/>
+                        <Button Content="Remove selected" Command="{Binding RemoveItemCommand}" Background="#B4232D" Foreground="White"/>
                     </StackPanel>
 
                     <DataGrid x:Name="ItemsGrid" Grid.Row="1"
@@ -101,8 +101,8 @@
         </TabControl>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Close" Background="#999" Click="Close_Click"/>
-            <Button Content="Save" Click="Save_Click"/>
+            <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
+            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>
 </Window>

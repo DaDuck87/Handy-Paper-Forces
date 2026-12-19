@@ -1,4 +1,6 @@
+using System.Linq;
 using System.Windows;
+using HandyPaperForces.Data;
 using HandyPaperForces.Models;
 using HandyPaperForces.Services;
 using HandyPaperForces.Views;
@@ -19,6 +21,11 @@ public class MainViewModel : ViewModelBase
 
     public bool IsAdmin => CurrentSession.IsAdmin;
     public string LoggedInAs => CurrentSession.CurrentUser == null ? "" : $"Logged in as {CurrentSession.CurrentUser.Username}";
+
+    private string _companyName = "Handy Force LLC";
+    public string CompanyName { get => _companyName; set => Set(ref _companyName, value); }
+
+    public RelayCommand SignOutCommand { get; }
 
     public RelayCommand ShowDashboardCommand { get; }
     public RelayCommand ShowClientsCommand { get; }
@@ -49,6 +56,15 @@ public class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
+        try
+        {
+            using var db = new AppDbContext();
+            var co = db.Companies.FirstOrDefault();
+            if (co != null && !string.IsNullOrWhiteSpace(co.Name)) CompanyName = co.Name;
+        }
+        catch { /* best-effort; keep the default name */ }
+
+        SignOutCommand = new RelayCommand(SignOut);
         ShowClientsCommand = new RelayCommand(ShowClients);
         ShowInvoicesCommand = new RelayCommand(ShowInvoices);
         ShowEstimatesCommand = new RelayCommand(ShowEstimates);
@@ -241,5 +257,26 @@ public class MainViewModel : ViewModelBase
     {
         ActiveNav = "payrollruns";
         CurrentView = new PayrollRunsView();
+    }
+
+    private void SignOut()
+    {
+        var current = Application.Current.MainWindow;
+
+        CurrentSession.CurrentUser = null;
+
+        var login = new LoginWindow();
+        if (login.ShowDialog() != true || login.LoggedInUser == null)
+        {
+            Application.Current.Shutdown();
+            return;
+        }
+
+        CurrentSession.CurrentUser = login.LoggedInUser;
+
+        var next = new MainWindow();
+        Application.Current.MainWindow = next;
+        next.Show();
+        current?.Close();
     }
 }

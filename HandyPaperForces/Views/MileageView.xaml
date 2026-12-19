@@ -14,7 +14,7 @@
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
-            <Button Content="Delete" Background="#B4232D" Command="{Binding DeleteCommand}"/>
+            <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
         </StackPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}"

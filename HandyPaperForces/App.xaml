@@ -3,38 +3,134 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="clr-namespace:HandyPaperForces.Converters">
     <Application.Resources>
+        <!-- Palette matched to the original Electron/React app: navy ink/brand, orange accent,
+             light paper background, white surfaces, soft borders. -->
         <SolidColorBrush x:Key="AccentBrush" Color="#FF5910"/>
-        <SolidColorBrush x:Key="DarkBrush" Color="#1B2A4A"/>
-        <SolidColorBrush x:Key="BgBrush" Color="#F5F6F8"/>
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#E04E0E"/>
+        <SolidColorBrush x:Key="DarkBrush" Color="#0F2A5E"/>
+        <SolidColorBrush x:Key="BrandBrush" Color="#0038A8"/>
+        <SolidColorBrush x:Key="BgBrush" Color="#F1F4F6"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="LineBrush" Color="#DFE7EC"/>
+        <SolidColorBrush x:Key="Line2Brush" Color="#CBD7DE"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#5F7485"/>
+        <SolidColorBrush x:Key="ChipBrush" Color="#EDF3F6"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#B4232D"/>
 
         <conv:NullToVisibilityConverter x:Key="NullToVisibility"/>
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
         <conv:DocTypeEqualsVisibilityConverter x:Key="DocTypeEqualsVisibility"/>
+        <conv:ActiveNavBackgroundConverter x:Key="ActiveNavBackground"/>
+        <conv:ActiveNavStripeConverter x:Key="ActiveNavStripe"/>
+        <conv:ActiveNavForegroundConverter x:Key="ActiveNavForeground"/>
 
+        <!-- Shared rounded-rectangle chrome for every Button (TemplateBinding so per-button
+             Background/Foreground/BorderBrush overrides, like Delete/Cancel, still work). -->
+        <ControlTemplate x:Key="FlatButtonTemplate" TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="6" SnapsToDevicePixels="True">
+                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="Bd" Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- Default button: neutral/secondary, matching the old app's everyday button
+             (white surface, soft border, dark text); orange is reserved for primary actions. -->
         <Style TargetType="Button">
-            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource DarkBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2Brush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template" Value="{StaticResource FlatButtonTemplate}"/>
+        </Style>
+
+        <!-- Primary action button (Save, + New ..., Generate/Finalize): matches the old
+             app's ".orange" call-to-action style. -->
+        <Style x:Key="AccentButton" TargetType="Button">
+            <Setter Property="Padding" Value="12,8"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
             <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template" Value="{StaticResource FlatButtonTemplate}"/>
         </Style>
+
+        <!-- A quiet, borderless nav-rail button (left sidebar, section links). -->
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="Padding" Value="13,10,16,10"/>
+            <Setter Property="Margin" Value="8,1"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource DarkBrush}"/>
+            <Setter Property="BorderThickness" Value="3,0,0,0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template" Value="{StaticResource FlatButtonTemplate}"/>
+        </Style>
+
         <Style TargetType="TextBox">
-            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="Padding" Value="8,6"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2Brush}"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
         </Style>
         <Style TargetType="ComboBox">
-            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="Padding" Value="8,6"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2Brush}"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
         </Style>
         <Style TargetType="DatePicker">
-            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="Padding" Value="8,6"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line2Brush}"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
         </Style>
         <Style TargetType="Label">
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{StaticResource DarkBrush}"/>
+        </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="RowBackground" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="AlternatingRowBackground" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="VerticalGridLinesBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="RowHeight" Value="34"/>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="9,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
         </Style>
     </Application.Resources>
 </Application>

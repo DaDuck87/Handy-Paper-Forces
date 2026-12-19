@@ -51,7 +51,7 @@
                         <TextBlock Text="Schedule" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
                         <Button Content="+ Add task" Command="{Binding AddTaskCommand}"/>
                         <Button Content="Edit task" Command="{Binding EditTaskCommand}"/>
-                        <Button Content="Remove task" Command="{Binding RemoveTaskCommand}" Background="#B4232D"/>
+                        <Button Content="Remove task" Command="{Binding RemoveTaskCommand}" Background="#B4232D" Foreground="White"/>
                     </StackPanel>
 
                     <DataGrid ItemsSource="{Binding Tasks}" SelectedItem="{Binding SelectedTask}"
@@ -80,7 +80,7 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <Button Content="+ Add file" Command="{Binding AddAttachmentCommand}"/>
                             <Button Content="Open" Command="{Binding OpenAttachmentCommand}"/>
-                            <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D"/>
+                            <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D" Foreground="White"/>
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding Attachments}" SelectedItem="{Binding SelectedAttachment}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White"
@@ -108,8 +108,8 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Close" Background="#999" Click="Close_Click"/>
-            <Button Content="Save" Click="Save_Click"/>
+            <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
+            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>
 </Window>

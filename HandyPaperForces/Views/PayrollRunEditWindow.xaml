@@ -64,9 +64,9 @@
                    HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,0"/>
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Finalize" Command="{Binding FinalizeCommand}" Background="#B4232D"/>
-            <Button Content="Close" Background="#999" Click="Close_Click"/>
-            <Button Content="Save" Click="Save_Click"/>
+            <Button Content="Finalize" Command="{Binding FinalizeCommand}" Background="#B4232D" Foreground="White"/>
+            <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
+            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>
 </Window>

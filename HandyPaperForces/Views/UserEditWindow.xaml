@@ -27,8 +27,8 @@
         </StackPanel>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Cancel" Background="#999" Click="Cancel_Click"/>
-            <Button Content="Save" Click="Save_Click"/>
+            <Button Content="Cancel" Background="#999" Foreground="White" Click="Cancel_Click"/>
+            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>
 </Window>

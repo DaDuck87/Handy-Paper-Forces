@@ -18,13 +18,13 @@
             <TextBlock Text="{Binding SelectedEmployeeStatus}" VerticalAlignment="Center" Margin="16,0,16,0" FontWeight="Bold"
                        Foreground="{StaticResource AccentBrush}"/>
             <Button Content="Clock In" Command="{Binding ClockInCommand}" Background="{StaticResource DarkBrush}"/>
-            <Button Content="Clock Out" Command="{Binding ClockOutCommand}" Background="#B4232D"/>
+            <Button Content="Clock Out" Command="{Binding ClockOutCommand}" Background="#B4232D" Foreground="White"/>
         </StackPanel>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,8">
             <TextBlock Text="Time clock log" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
-            <Button Content="Delete" Command="{Binding DeleteCommand}" Background="#B4232D"/>
+            <Button Content="Delete" Command="{Binding DeleteCommand}" Background="#B4232D" Foreground="White"/>
         </StackPanel>
 
         <DataGrid Grid.Row="3" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}"
