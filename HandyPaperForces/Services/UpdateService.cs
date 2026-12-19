@@ -46,7 +46,12 @@ public static class UpdateService
         http.DefaultRequestHeaders.UserAgent.ParseAdd("HandyPaperForces-Updater");
         http.Timeout = TimeSpan.FromSeconds(15);
 
-        var json = await http.GetStringAsync(LatestReleaseApiUrl);
+        using var resp = await http.GetAsync(LatestReleaseApiUrl);
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
+            throw new InvalidOperationException("No published update was found on GitHub yet.");
+        if (!resp.IsSuccessStatusCode)
+            throw new InvalidOperationException($"GitHub didn't answer normally ({(int)resp.StatusCode}). Check your internet connection and try again.");
+        var json = await resp.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
 
@@ -103,6 +108,14 @@ public static class UpdateService
 
         ZipFile.ExtractToDirectory(zipPath, extractDir);
 
+        // If the zip holds everything inside one top-level folder (e.g. "publish-win\"),
+        // copy from inside that folder so the files land directly over the app.
+        var sourceDir = extractDir;
+        while (!Directory.GetFiles(sourceDir).Any() && Directory.GetDirectories(sourceDir).Length == 1)
+            sourceDir = Directory.GetDirectories(sourceDir)[0];
+        if (!File.Exists(Path.Combine(sourceDir, exeName)))
+            throw new InvalidOperationException("The downloaded update doesn't contain " + exeName + ".");
+
         var batPath = Path.Combine(stagingDir, "apply_update.bat");
         var script = $@"@echo off
 :wait
@@ -111,7 +124,7 @@ if not errorlevel 1 (
     timeout /t 1 /nobreak > nul
     goto wait
 )
-xcopy ""{extractDir}\*"" ""{installDir}\"" /E /Y /I > nul
+xcopy ""{sourceDir}\*"" ""{installDir}\"" /E /Y /I > nul
 start """" ""{exePath}""
 ";
         File.WriteAllText(batPath, script);
