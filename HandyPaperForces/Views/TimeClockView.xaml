@@ -17,8 +17,8 @@
             <ComboBox Width="220" ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}" DisplayMemberPath="Name"/>
             <TextBlock Text="{Binding SelectedEmployeeStatus}" VerticalAlignment="Center" Margin="16,0,16,0" FontWeight="Bold"
                        Foreground="{StaticResource AccentBrush}"/>
-            <Button Content="Clock In" Command="{Binding ClockInCommand}" Background="{StaticResource DarkBrush}"/>
-            <Button Content="Clock Out" Command="{Binding ClockOutCommand}" Background="#B4232D" Foreground="White"/>
+            <Button Content="Clock In" Command="{Binding ClockInCommand}" Style="{StaticResource AccentButton}"/>
+            <Button Content="Clock Out" Command="{Binding ClockOutCommand}" Background="#B4232D" Foreground="White" Style="{StaticResource AccentButton}"/>
         </StackPanel>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,8">

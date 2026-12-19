@@ -47,7 +47,7 @@
             <TextBlock Text="Save this expense once before attaching a receipt." FontStyle="Italic" Foreground="#888"
                        Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"/>
             <StackPanel Orientation="Horizontal">
-                <Button Content="Attach receipt" Command="{Binding AttachReceiptCommand}"/>
+                <Button Content="Attach receipt" Command="{Binding AttachReceiptCommand}" Style="{StaticResource AccentButton}"/>
                 <Button Content="View receipt" Command="{Binding ViewReceiptCommand}"/>
                 <Button Content="Remove receipt" Command="{Binding ClearReceiptCommand}" Background="#B4232D" Foreground="White"/>
             </StackPanel>

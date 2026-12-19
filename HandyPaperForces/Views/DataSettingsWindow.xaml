@@ -13,7 +13,7 @@
             <TextBlock Text="Data storage" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,8"/>
             <Label Content="Current data folder"/>
             <TextBox Text="{Binding CurrentFolder}" IsReadOnly="True" Background="#EEE"/>
-            <Button Content="Change data folder..." Command="{Binding ChangeFolderCommand}" HorizontalAlignment="Left" Margin="0,4,0,16"/>
+            <Button Content="Change data folder..." Command="{Binding ChangeFolderCommand}" HorizontalAlignment="Left" Margin="0,4,0,16" Style="{StaticResource AccentButton}"/>
 
             <Border BorderBrush="#DDD" BorderThickness="0,1,0,0" Margin="0,0,0,16"/>
 
@@ -30,7 +30,7 @@
             <TextBlock Text="A backup is made automatically once a day. Backups older than 30 days are removed automatically." TextWrapping="Wrap" Margin="0,0,0,8" FontSize="12" Foreground="#666"/>
             <TextBlock Text="{Binding LastBackupText}" FontWeight="Bold" Margin="0,0,0,8"/>
             <StackPanel Orientation="Horizontal">
-                <Button Content="Backup now" Command="{Binding BackupNowCommand}"/>
+                <Button Content="Backup now" Command="{Binding BackupNowCommand}" Style="{StaticResource AccentButton}"/>
                 <Button Content="Open backups folder" Command="{Binding OpenBackupsFolderCommand}" Background="#999" Foreground="White"/>
             </StackPanel>
         </StackPanel>

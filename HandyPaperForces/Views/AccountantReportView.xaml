@@ -18,7 +18,7 @@
             <TextBlock Text="To:" VerticalAlignment="Center" Margin="12,0,6,0"/>
             <DatePicker SelectedDate="{Binding DateTo}" Width="130"/>
             <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="16,0,0,0"/>
-            <Button Content="Export to PDF" Command="{Binding ExportPdfCommand}" Background="{StaticResource DarkBrush}"/>
+            <Button Content="Export to PDF" Command="{Binding ExportPdfCommand}" Style="{StaticResource AccentButton}"/>
         </StackPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding ExpensesByCategory}"

@@ -15,7 +15,7 @@
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
-            <Button Content="Create POs from reorder shortages" Command="{Binding CreateFromShortagesCommand}" Background="{StaticResource DarkBrush}"/>
+            <Button Content="Create POs from reorder shortages" Command="{Binding CreateFromShortagesCommand}" Style="{StaticResource AccentButton}"/>
         </StackPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding PurchaseOrders}" SelectedItem="{Binding Selected}"

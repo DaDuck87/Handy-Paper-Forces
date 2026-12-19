@@ -41,7 +41,7 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,8,0,8">
-                <Button Content="Generate from Time Clock &amp; Mileage" Command="{Binding GenerateCommand}" Background="{StaticResource DarkBrush}"/>
+                <Button Content="Generate from Time Clock &amp; Mileage" Command="{Binding GenerateCommand}" Style="{StaticResource AccentButton}"/>
                 <TextBlock Text="Status:" VerticalAlignment="Center" Margin="16,0,6,0"/>
                 <TextBlock Text="{Binding Status}" VerticalAlignment="Center" FontWeight="Bold"/>
             </StackPanel>
@@ -64,7 +64,7 @@
                    HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,0"/>
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Finalize" Command="{Binding FinalizeCommand}" Background="#B4232D" Foreground="White"/>
+            <Button Content="Finalize" Command="{Binding FinalizeCommand}" Style="{StaticResource AccentButton}"/>
             <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>

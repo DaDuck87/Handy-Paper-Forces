@@ -54,7 +54,7 @@
                         <TextBlock Text="Line items" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
                         <Button Content="+ Add item" Command="{Binding AddItemCommand}"/>
                         <Button Content="Remove item" Command="{Binding RemoveItemCommand}" Background="#B4232D" Foreground="White"/>
-                        <Button Content="Add unbilled expenses..." Command="{Binding AddUnbilledExpensesCommand}" Background="{StaticResource DarkBrush}"
+                        <Button Content="Add unbilled expenses..." Command="{Binding AddUnbilledExpensesCommand}"
                                 Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}"/>
                     </StackPanel>
                     <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
@@ -177,7 +177,7 @@
                    HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,0"/>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Print / PDF" Command="{Binding PrintCommand}" Background="{StaticResource DarkBrush}"/>
+            <Button Content="Print / PDF" Command="{Binding PrintCommand}" Style="{StaticResource AccentButton}"/>
             <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>

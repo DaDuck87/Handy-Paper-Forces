@@ -28,7 +28,7 @@
         <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock Text="Overdue / open invoices" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
             <Button Content="Refresh" Command="{Binding RefreshCommand}"/>
-            <Button Content="Draft reminder email..." Command="{Binding DraftReminderCommand}" Background="{StaticResource DarkBrush}"/>
+            <Button Content="Draft reminder email..." Command="{Binding DraftReminderCommand}"/>
         </StackPanel>
 
         <DataGrid Grid.Row="4" ItemsSource="{Binding Invoices}" SelectedItem="{Binding Selected}"
