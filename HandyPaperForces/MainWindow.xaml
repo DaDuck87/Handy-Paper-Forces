@@ -11,10 +11,11 @@
         </Grid.ColumnDefinitions>
 
         <Border Grid.Column="0" Background="{StaticResource DarkBrush}">
-            <StackPanel Margin="0,20,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,20,0,20">
                 <TextBlock Text="Handy Paper Forces" Foreground="White" FontSize="16" FontWeight="Bold"
                            TextWrapping="Wrap" Margin="16,0,16,24"/>
-                <TextBlock Text="v0.3.0 (C# core)" Foreground="#9FB0CC" FontSize="11" Margin="16,-20,16,20"/>
+                <TextBlock Text="v0.4.0 (C# core)" Foreground="#9FB0CC" FontSize="11" Margin="16,-20,16,20"/>
 
                 <Button Content="Clients" Command="{Binding ShowClientsCommand}"
                         HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
@@ -34,6 +35,22 @@
 
                 <Border BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0" Margin="16,16,16,16"/>
 
+                <TextBlock Text="INVENTORY &amp; ENGINEERING" Foreground="#7F9FC9" FontSize="10" FontWeight="Bold" Margin="16,0,16,6"/>
+                <Button Content="Vendors" Command="{Binding ShowVendorsCommand}"
+                        HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
+                        BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
+                <Button Content="Parts" Command="{Binding ShowPartsCommand}"
+                        HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
+                        BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
+                <Button Content="House Parts" Command="{Binding ShowHousePartsCommand}"
+                        HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
+                        BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
+                <Button Content="Purchase Orders" Command="{Binding ShowPurchaseOrdersCommand}"
+                        HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
+                        BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
+
+                <Border BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0" Margin="16,16,16,16"/>
+
                 <Button Content="Generate due recurring" Command="{Binding RunRecurringCommand}"
                         HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
                         BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="13" Cursor="Hand"/>
@@ -41,6 +58,7 @@
                         HorizontalContentAlignment="Left" Background="Transparent" Margin="0" Padding="16,12"
                         BorderThickness="0" Foreground="White" FontWeight="Normal" FontSize="14" Cursor="Hand"/>
             </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <ContentControl Grid.Column="1" Content="{Binding CurrentView}"/>

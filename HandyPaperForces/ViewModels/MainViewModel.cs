@@ -22,6 +22,10 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowEstimatesCommand { get; }
     public RelayCommand ShowWorkOrdersCommand { get; }
     public RelayCommand ShowProjectsCommand { get; }
+    public RelayCommand ShowVendorsCommand { get; }
+    public RelayCommand ShowPartsCommand { get; }
+    public RelayCommand ShowHousePartsCommand { get; }
+    public RelayCommand ShowPurchaseOrdersCommand { get; }
     public RelayCommand ShowSettingsCommand { get; }
     public RelayCommand RunRecurringCommand { get; }
 
@@ -32,6 +36,10 @@ public class MainViewModel : ViewModelBase
         ShowEstimatesCommand = new RelayCommand(ShowEstimates);
         ShowWorkOrdersCommand = new RelayCommand(ShowWorkOrders);
         ShowProjectsCommand = new RelayCommand(ShowProjects);
+        ShowVendorsCommand = new RelayCommand(ShowVendors);
+        ShowPartsCommand = new RelayCommand(ShowParts);
+        ShowHousePartsCommand = new RelayCommand(ShowHouseParts);
+        ShowPurchaseOrdersCommand = new RelayCommand(ShowPurchaseOrders);
         ShowSettingsCommand = new RelayCommand(ShowSettings);
         RunRecurringCommand = new RelayCommand(RunRecurring);
         ShowClients();
@@ -86,5 +94,29 @@ public class MainViewModel : ViewModelBase
     {
         ActiveNav = "projects";
         CurrentView = new ProjectsView();
+    }
+
+    private void ShowVendors()
+    {
+        ActiveNav = "vendors";
+        CurrentView = new VendorsView();
+    }
+
+    private void ShowParts()
+    {
+        ActiveNav = "parts";
+        CurrentView = new PartsView();
+    }
+
+    private void ShowHouseParts()
+    {
+        ActiveNav = "houseparts";
+        CurrentView = new HousePartsView();
+    }
+
+    private void ShowPurchaseOrders()
+    {
+        ActiveNav = "purchaseorders";
+        CurrentView = new PurchaseOrdersView();
     }
 }

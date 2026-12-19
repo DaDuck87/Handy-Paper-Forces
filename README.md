@@ -13,8 +13,11 @@ This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 - Work Orders — list, create, edit, delete, optionally linked to a Client and/or Project
 - Projects — list, create, edit, delete, with file attachments, a task schedule, and the Work Orders tied to that project shown right in the project editor
 - Project scheduling — tasks with day-based duration and an optional "depends on" predecessor; dependent tasks automatically reschedule to start the day after their predecessor finishes, visualized as a Gantt-style bar chart
+- Vendors — list, create, edit, delete
+- Parts (purchased/raw stock) and House Parts (built in-house) — each with a reorder point/quantity, a bill of materials for House Parts (made of Parts and/or other House Parts), and a stock transaction log
+- Purchase Orders — create/edit, with a "Create POs from reorder shortages" action that auto-drafts one PO per vendor for every part below its reorder point, and a "Mark received" action that posts the stock back in automatically
 
-Everything else from the Electron version (inventory, payroll, the Manufacturing Time Estimator, financial tracking, etc.) will be added in the same round-by-round way as before.
+Everything else from the Electron version (the Manufacturing Time Estimator, payroll, financial tracking, etc.) will be added in the same round-by-round way as before.
 
 The project is split into two parts on purpose:
 - **`HandyPaperForces.Data`** — a plain .NET 8 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF-specific code lives here.
@@ -50,8 +53,8 @@ dotnet ef migrations add <Name> -o Data/Migrations
 (`dotnet-ef` is installed as a local tool there — see `.config/dotnet-tools.json`.) The WPF app applies pending migrations automatically on startup.
 
 ## Project layout
-- `HandyPaperForces.Data/Models/` — plain data classes (Client, Document, DocItem, Payment, Attachment, Company, WorkOrder, Project, ProjectTask, ProjectAttachment)
+- `HandyPaperForces.Data/Models/` — plain data classes (Client, Document, DocItem, Payment, Attachment, Company, WorkOrder, Project, ProjectTask, ProjectAttachment, Vendor, Part, HousePart, BomItem, InventoryTransaction, PurchaseOrder, PurchaseOrderItem)
 - `HandyPaperForces.Data/Data/` — the EF Core `AppDbContext` (SQLite) and migrations
-- `HandyPaperForces/Services/` — PDF generation (QuestPDF), file-attachment storage, recurring-invoice generation, project schedule cascading
+- `HandyPaperForces/Services/` — PDF generation (QuestPDF), file-attachment storage, recurring-invoice generation, project schedule cascading, inventory transactions, purchase-order drafting
 - `HandyPaperForces/ViewModels/` — MVVM view-models (hand-rolled, no external MVVM framework)
 - `HandyPaperForces/Views/` — XAML windows and user controls

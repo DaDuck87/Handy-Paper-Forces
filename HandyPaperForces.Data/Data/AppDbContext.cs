@@ -17,6 +17,13 @@ public class AppDbContext : DbContext
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
     public DbSet<ProjectAttachment> ProjectAttachments => Set<ProjectAttachment>();
+    public DbSet<Vendor> Vendors => Set<Vendor>();
+    public DbSet<Part> Parts => Set<Part>();
+    public DbSet<HousePart> HouseParts => Set<HousePart>();
+    public DbSet<BomItem> BomItems => Set<BomItem>();
+    public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
 
     public static string DataFolder
     {
@@ -125,6 +132,61 @@ public class AppDbContext : DbContext
             .HasOne(w => w.Project)
             .WithMany()
             .HasForeignKey(w => w.ProjectId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // ---- Inventory & Engineering ----
+        modelBuilder.Entity<Part>()
+            .HasOne(p => p.Vendor)
+            .WithMany()
+            .HasForeignKey(p => p.VendorId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<HousePart>()
+            .HasMany(h => h.BomItems)
+            .WithOne(b => b.HousePart!)
+            .HasForeignKey(b => b.HousePartId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<BomItem>()
+            .HasOne(b => b.ComponentPart)
+            .WithMany()
+            .HasForeignKey(b => b.ComponentPartId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<BomItem>()
+            .HasOne(b => b.ComponentHousePart)
+            .WithMany()
+            .HasForeignKey(b => b.ComponentHousePartId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<InventoryTransaction>()
+            .HasOne(t => t.Part)
+            .WithMany()
+            .HasForeignKey(t => t.PartId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<InventoryTransaction>()
+            .HasOne(t => t.HousePart)
+            .WithMany()
+            .HasForeignKey(t => t.HousePartId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<PurchaseOrder>()
+            .HasMany(po => po.Items)
+            .WithOne(i => i.PurchaseOrder!)
+            .HasForeignKey(i => i.PurchaseOrderId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<PurchaseOrder>()
+            .HasOne(po => po.Vendor)
+            .WithMany()
+            .HasForeignKey(po => po.VendorId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<PurchaseOrderItem>()
+            .HasOne(i => i.Part)
+            .WithMany()
+            .HasForeignKey(i => i.PartId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

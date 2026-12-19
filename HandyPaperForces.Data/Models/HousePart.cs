@@ -1,0 +1,24 @@
+using System.Collections.Generic;
+
+namespace HandyPaperForces.Models;
+
+// Something built in-house from a bill of materials (other Parts and/or other HouseParts),
+// as opposed to a Part, which is bought as-is from a vendor.
+public class HousePart
+{
+    public int Id { get; set; }
+    public string PartNumber { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Unit { get; set; } = "ea";
+
+    public decimal QuantityOnHand { get; set; }
+    public decimal ReorderPoint { get; set; }
+    public decimal ReorderQuantity { get; set; }
+
+    public string Notes { get; set; } = "";
+
+    public List<BomItem> BomItems { get; set; } = new();
+
+    public override string ToString() => string.IsNullOrWhiteSpace(PartNumber) ? Name : $"{PartNumber} - {Name}";
+}
