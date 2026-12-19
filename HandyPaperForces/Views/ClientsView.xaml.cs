@@ -10,4 +10,7 @@ public partial class ClientsView : UserControl
         InitializeComponent();
         DataContext = new ClientsViewModel();
     }
+
+    private void Grid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        => (DataContext as ClientsViewModel)?.View();
 }

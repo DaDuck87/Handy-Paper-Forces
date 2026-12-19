@@ -16,6 +16,8 @@
             <Button Content="View" Command="{Binding ViewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
+            <Button Content="Import CSV" Command="{Binding ImportCommand}" Margin="12,0,8,0"/>
+            <Button Content="CSV template" Command="{Binding TemplateCommand}"/>
         </StackPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Employees}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"

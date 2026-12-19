@@ -236,7 +236,7 @@ public class DocumentEditViewModel : ViewModelBase
     // ---- Print / PDF export ----
     public RelayCommand PrintCommand { get; }
 
-    public DocumentEditViewModel(DocType type, int? id)
+    public DocumentEditViewModel(DocType type, int? id, int? presetClientId = null)
     {
         Type = type;
         _id = id;
@@ -323,6 +323,7 @@ public class DocumentEditViewModel : ViewModelBase
         {
             var max = db.Documents.Where(d => d.Type == type).Select(d => (int?)d.Number).Max() ?? (type == DocType.Invoice ? 1000 : 2000);
             Number = max + 1;
+            if (presetClientId is int pc) SelectedClient = Clients.FirstOrDefault(c => c.Id == pc);
             var co = db.Companies.Find(1);
             Notes = $"Thank you for choosing {(string.IsNullOrWhiteSpace(co?.Name) ? "Handy Force LLC" : co!.Name)}.";
         }
@@ -504,6 +505,27 @@ public class DocumentEditViewModel : ViewModelBase
 
         entity.Date = Date;
         entity.Due = Due;
+
+        // Like the old app: saving a document for a new customer adds them to Clients.
+        if (SelectedClient == null && !string.IsNullOrWhiteSpace(CustomerName))
+        {
+            var nm = CustomerName.Trim().ToLowerInvariant();
+            var existing = db.Clients.ToList().FirstOrDefault(c => c.Name.Trim().ToLowerInvariant() == nm || c.Company.Trim().ToLowerInvariant() == nm);
+            if (existing == null)
+            {
+                existing = new Client
+                {
+                    Company = string.IsNullOrWhiteSpace(CustomerCompany) ? CustomerName.Trim() : CustomerCompany.Trim(),
+                    DisplayName = string.IsNullOrWhiteSpace(CustomerCompany) || CustomerCompany.Trim() == CustomerName.Trim() ? "" : CustomerName.Trim(),
+                    Contact = CustomerContact.Trim(), Address = CustomerAddress.Trim(), Phone = CustomerPhone.Trim(), Email = CustomerEmail.Trim(),
+                };
+                db.Clients.Add(existing);
+                db.SaveChanges();
+            }
+            _selectedClient = existing;
+            if (!Clients.Any(c => c.Id == existing.Id)) Clients.Add(existing);
+            OnPropertyChanged(nameof(SelectedClient));
+        }
         entity.ClientId = SelectedClient?.Id;
         entity.CustomerName = CustomerName.Trim();
         entity.CustomerAddress = CustomerAddress.Trim();

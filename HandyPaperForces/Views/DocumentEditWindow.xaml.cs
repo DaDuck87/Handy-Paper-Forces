@@ -8,10 +8,10 @@ public partial class DocumentEditWindow : Window
 {
     private readonly DocumentEditViewModel _vm;
 
-    public DocumentEditWindow(DocType type, int? id)
+    public DocumentEditWindow(DocType type, int? id, int? presetClientId = null)
     {
         InitializeComponent();
-        _vm = new DocumentEditViewModel(type, id);
+        _vm = new DocumentEditViewModel(type, id, presetClientId);
         DataContext = _vm;
         Title = $"{type} #{_vm.Number}";
         HeaderText.Text = $"{type} #{_vm.Number}";

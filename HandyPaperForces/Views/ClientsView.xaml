@@ -4,27 +4,53 @@
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-
-        <TextBlock Grid.Row="0" Text="Clients" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
-
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
-            <Button Content="+ New client" Command="{Binding NewCommand}"/>
-            <Button Content="Edit" Command="{Binding EditCommand}"/>
-            <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
-        </StackPanel>
-
-        <DataGrid Grid.Row="2" ItemsSource="{Binding Clients}" SelectedItem="{Binding Selected}"
-                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                  Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Company" Binding="{Binding Company}" Width="2*"/>
-                <DataGridTextColumn Header="Contact" Binding="{Binding Contact}" Width="1.5*"/>
-                <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="2*"/>
-                <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="1.2*"/>
-            </DataGrid.Columns>
-        </DataGrid>
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" ToolTip="Search name, phone, email, address"/>
+                <Button Content="Import CSV" Command="{Binding ImportCommand}" Margin="8,0,8,8"/>
+                <Button Content="CSV template" Command="{Binding TemplateCommand}" Margin="0,0,0,8"/>
+            </StackPanel>
+            <TextBlock Text="Clients" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+        </DockPanel>
+        <TabControl Grid.Row="1">
+            <TabItem Header="Clients">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="+ Client" Style="{StaticResource AccentButton}" Command="{Binding NewCommand}"/>
+                        <Button Content="View" Command="{Binding ViewCommand}"/>
+                        <Button Content="Edit" Command="{Binding EditCommand}"/>
+                        <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
+                    </StackPanel>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Clients}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="CLIENT / COMPANY" Binding="{Binding Name}" Width="1.6*"/>
+                            <DataGridTextColumn Header="CONTACT · PHONE · EMAIL" Binding="{Binding ContactLine}" Width="2.2*"/>
+                            <DataGridTextColumn Header="ADDRESS" Binding="{Binding Address}" Width="1.6*"/>
+                            <DataGridTextColumn Header="DOCUMENTS" Binding="{Binding Documents}" Width="0.7*"/>
+                            <DataGridTextColumn Header="BALANCE DUE" Binding="{Binding BalanceText}" Width="0.8*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Receivables">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <TextBlock Text="Receivables by client" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Receivables}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="CLIENT" Binding="{Binding Client}" Width="2*"/>
+                            <DataGridTextColumn Header="OPEN INVOICES" Binding="{Binding OpenInvoices}" Width="0.8*"/>
+                            <DataGridTextColumn Header="BALANCE DUE" Binding="{Binding Balance, StringFormat=C}" Width="1*"/>
+                            <DataGridTextColumn Header="OLDEST OVERDUE" Binding="{Binding Oldest}" Width="1*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Grid.Row="2" Text="{Binding ReceivablesTotal}" FontWeight="Bold" Margin="0,8,0,0"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

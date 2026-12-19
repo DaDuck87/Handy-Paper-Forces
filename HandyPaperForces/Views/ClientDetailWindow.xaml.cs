@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using HandyPaperForces.Data;
+using HandyPaperForces.Models;
+using HandyPaperForces.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace HandyPaperForces.Views;
+
+/// <summary>The old app's client page: totals, contact info, documents, work orders, projects, statements.</summary>
+public partial class ClientDetailWindow : Window
+{
+    private readonly int _id;
+    private Client _client = new();
+    private List<Document> _docs = new();
+    public bool Changed { get; private set; }
+
+    public ClientDetailWindow(int clientId)
+    {
+        InitializeComponent();
+        _id = clientId;
+        Load();
+    }
+
+    public static List<Document> DocumentsFor(AppDbContext db, Client c)
+    {
+        var name = c.Name.Trim().ToLowerInvariant();
+        return db.Documents.Include(d => d.Items).Include(d => d.Payments).ToList()
+            .Where(d => d.ClientId == c.Id || (d.ClientId == null && d.CustomerName.Trim().ToLowerInvariant() == name))
+            .OrderByDescending(d => d.Date).ToList();
+    }
+
+    private void Load()
+    {
+        using var db = new AppDbContext();
+        var c = db.Clients.Find(_id);
+        if (c == null) { Close(); return; }
+        _client = c;
+        Title = c.Name;
+        NameText.Text = string.IsNullOrWhiteSpace(c.Company) ? c.Name : c.Company;
+        _docs = DocumentsFor(db, c);
+        var inv = _docs.Where(d => d.Type == DocType.Invoice).ToList();
+
+        Metrics.Children.Clear();
+        Metric(inv.Sum(d => d.Total).ToString("C"), "Total invoiced");
+        Metric(inv.Sum(d => d.AmountPaid).ToString("C"), "Total paid");
+        Metric(inv.Sum(d => Math.Max(0, d.Balance)).ToString("C"), "Balance due");
+
+        while (ContactPanel.Children.Count > 1) ContactPanel.Children.RemoveAt(1);
+        Kv("Company", c.Company);
+        Kv("Billed as", !string.IsNullOrWhiteSpace(c.DisplayName) && c.DisplayName != c.Company ? c.DisplayName : "");
+        Kv("Contact name", c.Contact);
+        Kv("Contact phone", c.Phone);
+        Kv("Contact email", c.Email);
+        Kv("Billing / mailing address", c.Address);
+        Kv("Notes", c.Notes);
+
+        DocsGrid.ItemsSource = _docs.Select(d => new
+        {
+            d.Id, d.Type, d.Number, d.Date, d.Status, d.Total,
+            BalanceText = d.Type == DocType.Invoice && d.Balance > 0 ? d.Balance.ToString("C") : "—",
+        }).ToList();
+        NoDocs.Visibility = _docs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        WoGrid.ItemsSource = db.WorkOrders.Where(w => w.ClientId == _id).OrderByDescending(w => w.Number).ToList();
+        ProjGrid.ItemsSource = db.Projects.Where(p => p.ClientId == _id).OrderBy(p => p.Name).ToList();
+    }
+
+    private void Metric(string value, string label)
+    {
+        var b = new Border { Style = (Style)FindResource("Card"), Width = 230 };
+        var sp = new StackPanel();
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 20, FontWeight = FontWeights.Bold });
+        sp.Children.Add(new TextBlock { Text = label, Foreground = (System.Windows.Media.Brush)FindResource("MutedBrush") });
+        b.Child = sp;
+        Metrics.Children.Add(b);
+    }
+
+    private void Kv(string k, string v)
+    {
+        if (string.IsNullOrWhiteSpace(v)) return;
+        ContactPanel.Children.Add(new TextBlock { Text = k, Foreground = (System.Windows.Media.Brush)FindResource("MutedBrush"), FontSize = 11, Margin = new Thickness(0, 4, 0, 0) });
+        ContactPanel.Children.Add(new TextBlock { Text = v, TextWrapping = TextWrapping.Wrap });
+    }
+
+    private List<Document> OpenInvoices() => _docs.Where(d => d.Type == DocType.Invoice && d.Balance > 0).OrderBy(d => d.Date).ToList();
+
+    private void PrintStatement_Click(object sender, RoutedEventArgs e)
+    {
+        using var db = new AppDbContext();
+        try
+        {
+            var path = StatementPdfBuilder.Generate(_client, OpenInvoices(), db.Companies.Find(1) ?? new Company());
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex) { MessageBox.Show($"Could not create the statement: {ex.Message}", "Statement"); }
+    }
+
+    private void EmailStatement_Click(object sender, RoutedEventArgs e)
+    {
+        using var db = new AppDbContext();
+        var co = db.Companies.Find(1) ?? new Company();
+        var body = StatementPdfBuilder.Text(_client, OpenInvoices(), co);
+        var url = $"mailto:{Uri.EscapeDataString(_client.Email)}?subject={Uri.EscapeDataString($"Statement from {co.Name}")}&body={Uri.EscapeDataString(body)}";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { MessageBox.Show($"Could not open your email program: {ex.Message}", "Email statement"); }
+    }
+
+    private void Edit_Click(object sender, RoutedEventArgs e)
+    {
+        if (new ClientEditWindow(_client) { Owner = this }.ShowDialog() == true) { Changed = true; Load(); }
+    }
+
+    private void NewEstimate_Click(object sender, RoutedEventArgs e) { new DocumentEditWindow(DocType.Estimate, null, _id) { Owner = this }.ShowDialog(); Load(); }
+    private void NewInvoice_Click(object sender, RoutedEventArgs e) { new DocumentEditWindow(DocType.Invoice, null, _id) { Owner = this }.ShowDialog(); Load(); }
+
+    private void DocsGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DocsGrid.SelectedItem == null) return;
+        dynamic row = DocsGrid.SelectedItem;
+        int id = row.Id; DocType type = row.Type;
+        new DocumentEditWindow(type, id) { Owner = this }.ShowDialog();
+        Load();
+    }
+
+    private void WoGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (WoGrid.SelectedItem is WorkOrder w) { new WorkOrderEditWindow(w.Id, null) { Owner = this }.ShowDialog(); Load(); }
+    }
+
+    private void ProjGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ProjGrid.SelectedItem is Project p) { new ProjectEditWindow(p.Id) { Owner = this }.ShowDialog(); Load(); }
+    }
+}
