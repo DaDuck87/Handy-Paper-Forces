@@ -70,8 +70,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "REPLACE-WITH-YOUR-GITHUB-USERNAME",
-      "repo": "REPLACE-WITH-YOUR-REPO-NAME"
+      "owner": "DaDuck87",
+      "repo": "Handy-Paper-Forces"
     }
   }
 }
