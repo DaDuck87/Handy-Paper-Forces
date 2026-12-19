@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows.Media.Imaging;
 using HandyPaperForces.Data;
 using HandyPaperForces.Models;
+using HandyPaperForces.Services;
 using Microsoft.Win32;
 
 namespace HandyPaperForces.ViewModels;
@@ -64,6 +65,30 @@ public class SettingsViewModel : ViewModelBase
     public RelayCommand PickLogoCommand { get; }
     public RelayCommand ClearLogoCommand { get; }
 
+    public string AppVersion => $"v{UpdateService.CurrentVersion}";
+
+    private string _updateStatusText = "";
+    public string UpdateStatusText { get => _updateStatusText; set => Set(ref _updateStatusText, value); }
+
+    private bool _isCheckingForUpdate;
+    public bool IsCheckingForUpdate
+    {
+        get => _isCheckingForUpdate;
+        set { Set(ref _isCheckingForUpdate, value); CheckForUpdateCommand.RaiseCanExecuteChanged(); InstallUpdateCommand.RaiseCanExecuteChanged(); }
+    }
+
+    private bool _isUpdateAvailable;
+    public bool IsUpdateAvailable
+    {
+        get => _isUpdateAvailable;
+        set { Set(ref _isUpdateAvailable, value); InstallUpdateCommand.RaiseCanExecuteChanged(); }
+    }
+
+    private UpdateService.UpdateInfo? _pendingUpdate;
+
+    public RelayCommand CheckForUpdateCommand { get; }
+    public RelayCommand InstallUpdateCommand { get; }
+
     public SettingsViewModel()
     {
         using var db = new AppDbContext();
@@ -100,6 +125,59 @@ public class SettingsViewModel : ViewModelBase
         });
 
         ClearLogoCommand = new RelayCommand(_ => Logo = null);
+
+        CheckForUpdateCommand = new RelayCommand(async _ => await CheckForUpdateAsync(), _ => !IsCheckingForUpdate);
+        InstallUpdateCommand = new RelayCommand(async _ => await InstallUpdateAsync(), _ => IsUpdateAvailable && !IsCheckingForUpdate);
+    }
+
+    private async System.Threading.Tasks.Task CheckForUpdateAsync()
+    {
+        IsCheckingForUpdate = true;
+        UpdateStatusText = "Checking for updates...";
+        IsUpdateAvailable = false;
+        _pendingUpdate = null;
+
+        try
+        {
+            var info = await UpdateService.CheckForUpdateAsync();
+            if (info == null)
+            {
+                UpdateStatusText = $"You're up to date (v{UpdateService.CurrentVersion}).";
+            }
+            else
+            {
+                _pendingUpdate = info;
+                IsUpdateAvailable = true;
+                UpdateStatusText = $"Version {info.Version} is available.";
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Could not check for updates: {ex.Message}";
+        }
+        finally
+        {
+            IsCheckingForUpdate = false;
+        }
+    }
+
+    private async System.Threading.Tasks.Task InstallUpdateAsync()
+    {
+        if (_pendingUpdate == null) return;
+
+        IsCheckingForUpdate = true;
+        UpdateStatusText = $"Downloading version {_pendingUpdate.Version}...";
+
+        try
+        {
+            await UpdateService.DownloadAndInstallAsync(_pendingUpdate);
+            // App will shut down and relaunch itself once the download completes.
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Update failed: {ex.Message}";
+            IsCheckingForUpdate = false;
+        }
     }
 
     public void Save()
