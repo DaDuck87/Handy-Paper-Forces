@@ -21,8 +21,16 @@ This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 - AR Aging — open invoices bucketed by days overdue, with a "Draft reminder email" action per invoice
 - 1099 subcontractor reporting — flag a Vendor as a 1099 subcontractor and see a by-year report of anyone paid $600+
 - Employees, Time Clock (clock in/out with a correction log), Mileage tracking, and Payroll Runs (generate hours + mileage reimbursement from the Time Clock and Mileage logs, with a Finalize step)
+- Shop hours (shown on invoices/estimates alongside the other company info)
+- Login / multi-user accounts — Admin and Standard roles, with a first-run screen to create the initial Admin account; Admin-only areas (Users, Data & Backup) are hidden from Standard users
+- Data storage settings — relocate the data folder (copies existing data over automatically) and manual Export/Import of the whole data folder as a zip
+- Automatic daily backups (database + files, pruned after 30 days) plus a manual "Backup now" button
+- Dashboard — now the default screen on login: outstanding receivables, overdue invoice count, parts at/below reorder point, open work orders, open purchase orders, and tasks starting in the next 7 days
+- Job Profit report — invoiced total vs. expenses by client, with profit and margin %
+- Accountant Report — a date-range cash-basis P&L (payments received minus expenses by category, including payroll), exportable to PDF
+- Global Search — searches Clients, Vendors, Invoices/Estimates, Work Orders, Projects, Parts, House Parts, Employees, and Expenses at once, with a one-click "Open" into the matching record's editor
 
-Everything else from the Electron version (full employee/user login, data backups, etc.) will be added in the same round-by-round way as before.
+Automatic app updates are intentionally not built (parked for now). Everything else from the original checklist is now covered.
 
 The project is split into two parts on purpose:
 - **`HandyPaperForces.Data`** — a plain .NET 8 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF-specific code lives here.
