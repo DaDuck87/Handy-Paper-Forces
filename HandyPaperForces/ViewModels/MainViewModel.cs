@@ -1,4 +1,6 @@
+using System.Windows;
 using HandyPaperForces.Models;
+using HandyPaperForces.Services;
 using HandyPaperForces.Views;
 
 namespace HandyPaperForces.ViewModels;
@@ -18,13 +20,38 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowClientsCommand { get; }
     public RelayCommand ShowInvoicesCommand { get; }
     public RelayCommand ShowEstimatesCommand { get; }
+    public RelayCommand ShowSettingsCommand { get; }
+    public RelayCommand RunRecurringCommand { get; }
 
     public MainViewModel()
     {
         ShowClientsCommand = new RelayCommand(ShowClients);
         ShowInvoicesCommand = new RelayCommand(ShowInvoices);
         ShowEstimatesCommand = new RelayCommand(ShowEstimates);
+        ShowSettingsCommand = new RelayCommand(ShowSettings);
+        RunRecurringCommand = new RelayCommand(RunRecurring);
         ShowClients();
+    }
+
+    private void ShowSettings()
+    {
+        var win = new SettingsWindow { Owner = Application.Current.MainWindow };
+        win.ShowDialog();
+    }
+
+    private void RunRecurring()
+    {
+        var created = RecurringInvoiceService.GenerateDueInvoices();
+        MessageBox.Show(
+            created == 0
+                ? "No recurring invoices are due right now."
+                : $"Generated {created} new invoice(s) from recurring templates.",
+            "Recurring invoices",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+
+        // Refresh the current list if it happens to be the invoices list.
+        if (ActiveNav == "invoices") ShowInvoices();
     }
 
     private void ShowClients()

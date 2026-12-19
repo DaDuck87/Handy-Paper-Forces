@@ -27,6 +27,7 @@
                 <DataGridTextColumn Header="Job" Binding="{Binding Job}" Width="1.6*"/>
                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.8*"/>
                 <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat={}{0:C}}" Width="0.8*"/>
+                <DataGridTextColumn Header="Balance due" Binding="{Binding Balance, StringFormat={}{0:C}}" Width="0.8*"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

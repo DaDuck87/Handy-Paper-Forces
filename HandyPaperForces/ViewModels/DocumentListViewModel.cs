@@ -39,7 +39,7 @@ public class DocumentListViewModel : ViewModelBase
     {
         Documents.Clear();
         using var db = new AppDbContext();
-        foreach (var d in db.Documents.Include(d => d.Items).Where(d => d.Type == Type).OrderByDescending(d => d.Number))
+        foreach (var d in db.Documents.Include(d => d.Items).Include(d => d.Payments).Where(d => d.Type == Type).OrderByDescending(d => d.Number))
             Documents.Add(d);
     }
 

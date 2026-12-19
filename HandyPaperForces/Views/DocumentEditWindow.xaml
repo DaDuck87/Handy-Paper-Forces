@@ -1,0 +1,183 @@
+<Window x:Class="HandyPaperForces.Views.DocumentEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:HandyPaperForces.ViewModels"
+        Title="Document" Height="820" Width="820" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" x:Name="HeaderText" FontSize="20" FontWeight="Bold"
+                   Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <Label Content="Client"/>
+                        <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}"
+                                  DisplayMemberPath="Company"/>
+                        <Label Content="Customer name"/>
+                        <TextBox Text="{Binding CustomerName, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Label Content="Customer address"/>
+                        <TextBox Text="{Binding CustomerAddress, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Label Content="Customer phone / email"/>
+                        <TextBox Text="{Binding CustomerPhone, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Text="{Binding CustomerEmail, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                        <Label Content="Date"/>
+                        <DatePicker SelectedDate="{Binding Date}"/>
+                        <Label Content="Due / valid until"/>
+                        <DatePicker SelectedDate="{Binding Due}"/>
+                        <Label Content="Job location"/>
+                        <TextBox Text="{Binding Job, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Label Content="Status"/>
+                        <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding Status}"/>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Margin="0,16,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Line items" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                        <Button Content="+ Add item" Command="{Binding AddItemCommand}"/>
+                        <Button Content="Remove item" Command="{Binding RemoveItemCommand}" Background="#B4232D"/>
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                              AutoGenerateColumns="False" CanUserAddRows="False" Background="White"
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="220">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Category, UpdateSourceTrigger=PropertyChanged}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Description" Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="2.5*"/>
+                            <DataGridTextColumn Header="Qty" Binding="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" Width="0.6*"/>
+                            <DataGridTextColumn Header="Rate" Binding="{Binding Rate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:C}}" Width="0.8*"/>
+                            <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat={}{0:C}}" Width="0.8*" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+
+                <!-- Recurring invoice settings (Invoices only) -->
+                <Expander Header="Recurring invoice" Margin="0,16,0,0" IsExpanded="False"
+                          Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}">
+                    <StackPanel Margin="4,8,4,4">
+                        <CheckBox Content="This is a recurring invoice" IsChecked="{Binding IsRecurring}"/>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,10,0" IsEnabled="{Binding IsRecurring}">
+                                <Label Content="Frequency"/>
+                                <ComboBox ItemsSource="{Binding RecurrenceFrequencyOptions}" SelectedItem="{Binding RecurrenceFrequency}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0" IsEnabled="{Binding IsRecurring}">
+                                <Label Content="Next invoice date"/>
+                                <DatePicker SelectedDate="{Binding NextRunDate}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Use &quot;Generate due recurring invoices&quot; on the Invoices screen to create the next copy once it's due."
+                                   TextWrapping="Wrap" FontStyle="Italic" Foreground="#666" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Payments received (Invoices only) -->
+                <Expander Header="Payments received" Margin="0,12,0,0" IsExpanded="True"
+                          Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}">
+                    <StackPanel Margin="4,8,4,4">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="+ Add payment" Command="{Binding AddPaymentCommand}"/>
+                            <Button Content="Remove payment" Command="{Binding RemovePaymentCommand}" Background="#B4232D"/>
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding Payments}" SelectedItem="{Binding SelectedPayment}"
+                                  AutoGenerateColumns="False" CanUserAddRows="False" Background="White"
+                                  GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat={}{0:MM/dd/yyyy}}" Width="1*"/>
+                                <DataGridComboBoxColumn Header="Method" SelectedItemBinding="{Binding Method}"
+                                                        ItemsSource="{x:Static vm:PaymentEditViewModel.MethodOptions}" Width="1*"/>
+                                <DataGridTextColumn Header="Reference" Binding="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" Width="1.5*"/>
+                                <DataGridTextColumn Header="Amount" Binding="{Binding Amount, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:C}}" Width="1*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding AmountPaid, StringFormat=Paid: {0:C}}" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Balance, StringFormat=Balance due: {0:C}}" FontWeight="Bold"
+                                       HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}"/>
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- File attachments (Estimates only) -->
+                <Expander Header="Attachments" Margin="0,12,0,0" IsExpanded="True"
+                          Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Estimate}">
+                    <StackPanel Margin="4,8,4,4">
+                        <TextBlock Text="Save this estimate once before adding attachments." FontStyle="Italic" Foreground="#666"
+                                   Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
+                                   Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="+ Add file (PDF / DWG)" Command="{Binding AddAttachmentCommand}"/>
+                            <Button Content="Open" Command="{Binding OpenAttachmentCommand}"/>
+                            <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D"/>
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding Attachments}" SelectedItem="{Binding SelectedAttachment}"
+                                  AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="White"
+                                  GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="2*"/>
+                                <DataGridTextColumn Header="Added" Binding="{Binding AddedAt, StringFormat={}{0:MM/dd/yyyy h:mm tt}}" Width="1.3*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Signature capture -->
+                <Expander Header="Signature" Margin="0,12,0,0" IsExpanded="False">
+                    <StackPanel Margin="4,8,4,4">
+                        <TextBlock Text="Save this document once before capturing a signature." FontStyle="Italic" Foreground="#666"
+                                   Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
+                                   Margin="0,0,0,8"/>
+                        <Image Source="{Binding SignaturePreview}" Height="70" HorizontalAlignment="Left"
+                               Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding SignedByName, StringFormat=Signed by: {0}}" FontWeight="SemiBold"
+                                   Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibility}}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Capture signature" Command="{Binding CaptureSignatureCommand}"/>
+                            <Button Content="Clear signature" Command="{Binding ClearSignatureCommand}" Background="#999"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+
+                <StackPanel Margin="0,16,0,0">
+                    <Label Content="Notes"/>
+                    <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="2" Text="{Binding Total, StringFormat=Total: {0:C}}" FontSize="18" FontWeight="Bold"
+                   HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,0"/>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Print / PDF" Command="{Binding PrintCommand}" Background="{StaticResource DarkBrush}"/>
+            <Button Content="Close" Background="#999" Click="Close_Click"/>
+            <Button Content="Save" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -25,11 +25,12 @@ public partial class DocumentEditWindow : Window
             return;
         }
         _vm.Save();
-        DialogResult = true;
+        // Intentionally does not close the window: saving first is what unlocks
+        // payments, attachments, signature capture and printing on a brand-new document.
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e)
+    private void Close_Click(object sender, RoutedEventArgs e)
     {
-        DialogResult = false;
+        DialogResult = true;
     }
 }
