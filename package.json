@@ -1,0 +1,77 @@
+{
+  "name": "handy-paper-forces",
+  "private": true,
+  "version": "10.52.11",
+  "description": "Invoices, estimates and financial tracking for Handy Force LLC.",
+  "author": {
+    "name": "Handy Force LLC.",
+    "email": "handyforceli@gmail.com"
+  },
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "package:win": "npm run build && electron-builder --win nsis portable",
+    "test": "node --test",
+    "package:mac": "npm run build && electron-builder --mac dmg",
+    "package:linux": "npm run build && electron-builder --linux AppImage deb"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "vite": "5.4.11"
+  },
+  "build": {
+    "appId": "com.handyforce.paperforces",
+    "productName": "Handy Paper Forces",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Handy-Paper-Forces-BETA-${version}-Setup.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.business"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "maintainer": "Handy Force LLC. <handyforceli@gmail.com>"
+    },
+    "portable": {
+      "artifactName": "Handy-Paper-Forces-BETA-${version}-Portable.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "REPLACE-WITH-YOUR-GITHUB-USERNAME",
+      "repo": "REPLACE-WITH-YOUR-REPO-NAME"
+    }
+  }
+}
