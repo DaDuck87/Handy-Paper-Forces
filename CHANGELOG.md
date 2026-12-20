@@ -1,0 +1,202 @@
+# Changelog
+
+All notable changes to Handy Paper Forces. Newest first. This program is still in **beta**.
+
+---
+
+## v0.17.2-beta — 2026-12-20
+A debugging pass over the whole program fixed about 35 bugs.
+
+**Data safety**
+- Backups made while the program is open now include your latest changes, and no longer fail on Windows with "file in use". They use SQLite's online backup.
+- Two backups made in the same second no longer collide.
+- A restore that fails partway puts your current database and attached files back the way they were.
+- Export uses the same safe copy as backups.
+- Changing the data folder to one that already has data now asks whether to use it, replace it or cancel. Choosing a folder inside the current one is blocked.
+- An old-format database is renamed at startup instead of being deleted.
+- Unexpected errors are shown and written to `error-log.txt` in the data folder. The program stays open, so you don't lose work.
+- Auto-lock keeps open edit windows and restores them when you sign back in.
+- Esc while editing a table cell cancels only that cell instead of closing the window.
+- You can't remove, demote or deactivate the last Admin, or deactivate your own account.
+- Preloaded system types are added back after "Delete database" or an old-version .json restore.
+- Usernames are no longer case-sensitive.
+
+**Crashes fixed**
+- Projects whose tasks depend on each other in a loop can now be saved, deleted and restored from trash. New loops can't be created.
+- Bar charts no longer break on a negative value.
+- Printing a PDF or importing a CSV that's still open in another program no longer fails.
+- The update helper is more reliable. It waits for this exact copy of the program to close and handles folder names with accents.
+
+**Math and editing**
+- You can type a decimal point in quantity, markup %, mileage and payroll boxes.
+- Dollar fields in the invoice, PO, expense, mileage, part, payroll and time windows accept edits properly.
+- Editing a payment updates Paid and Balance. Payments are updated in place instead of being deleted and re-added on every save.
+- A newly repeating invoice gets the correct next date, so it's no longer duplicated at the next start. Balances never go below zero.
+- Task dates on the project screen refresh after saving.
+- Project "Billed" and "Still owed" now include sales tax.
+- Hand-entered time-clock hours are counted in payroll.
+- Completing a make-parts work order:
+  - issues components with their scrap allowance
+  - takes components from whichever locations hold them
+  - adds the finished parts to stock at their bill-of-materials cost
+- Deleting an invoice frees its expenses to be billed again.
+- The 1099 report uses $2,000 for 2026 and later ($600 before), matching the Reports page.
+- Smaller fixes:
+  - The invoice list refreshes after generating recurring invoices.
+  - Signing out hides the previous user's screen.
+  - Cancelled and closed POs aren't counted as open.
+  - Converting an RFQ to a PO keeps the project link.
+  - A task can't depend on a phase.
+  - The signature pad saves correctly and is readable in dark mode.
+
+**Known issues**
+- Two new-invoice (or PO / work order) windows open at once can both take the same number.
+- Back returns to a page as it was; refresh it to see changes.
+- The updater can't install into Program Files. Keep the program in your own folder.
+
+## v0.17.1-beta — 2026-12-20
+- Fixed "file is being used by another process" when restoring a backup. A `.zip` or `.db` restore is now set aside and finished at the next start, before the database opens.
+- The updater reads the version from the zip's file name if a release tag is mistyped.
+
+## v0.17.0-beta — 2026-12-20
+- **Restore old backups:** Restore backup file now accepts this version's `.zip`, a bare database file (`.db`/`.sqlite`), and `.json` backups from the earlier version.
+  - Clients, invoices, estimates, expenses, employees, payroll, time clock, mileage, work orders (with photos and signatures), projects, tasks, vendors, parts, BOMs, stock, POs, RFQs, RFIs, price list, repeating invoices and company info all come across.
+  - User accounts are kept, and your current data is backed up first.
+- The file picker opens in the old version's backups folder when it's found.
+- The header shows only the version number (`v0.17.0-beta`). "C# core" was removed.
+
+## v0.16.0 — 2026-12-20
+- **New sidebar:** it shows only the main sections: Dashboard, Sales & Clients, Projects & Work, Purchasing & Inventory, Manufacturing, Financial, Team and Settings.
+- Clicking a section opens a page of tiles for everything inside it. For example, Payroll Runs is only reached through Financial.
+- The section stays highlighted while you're on one of its pages. Back returns to the section page.
+
+## v0.15.0 — 2026-12-19
+**Purchasing**
+- **POs:**
+  - New fields: project link, delivery-needed-by date, 7 statuses, shipping and other charges, item categories.
+  - Partial receiving into stock.
+  - Vendor payments, recorded as expenses.
+  - PDF with signature lines, and email to vendor.
+- **PO list:** project, late flag, paid, balance, search and status filter.
+- **Vendors:** code, terms, lead days, approved and quality rating. The list shows ordered, owed and on-time %. Each vendor has its own page.
+
+**Inventory**
+- **Parts:** new fields:
+  - revision
+  - Buy or Outsource
+  - standard cost
+  - safety stock
+  - lead days
+  - active
+  - lot tracked
+
+  Plus CSV import, export and template, and Where used.
+- **Documents:** files with a type and revision on parts and house parts.
+- **House parts:** work instructions, BOM scrap %, reference and note, and roll-up cost.
+- **BOM explosion:** multi-level, with needs vs. available and ordering for shortages. Make more creates a work order.
+- **Transactions:** Receipt, Issue, Return, Adjustment and Transfer, with locations.
+- **New Inventory page:**
+  - Stock by location: allocated, available and on order.
+  - Average cost and value.
+  - Reorder suggestions that become POs or WOs.
+  - Transaction history with CSV export.
+
+**General**
+- Back button (Alt+Left). Ctrl+F opens search. In edit windows, Ctrl+S saves and Esc closes.
+- PDFs are filed in folders by client and project (by vendor for POs). Client and project windows have Documents folder buttons.
+
+## v0.14.0 — 2026-12-19
+- **Projects:**
+  - New fields: project number, job site address, target finish, contract value, client details, Bidding status.
+  - Search and status filter on the list.
+- **Estimate sheet:** category lines, contingency (5%) and markup (20%), totals, and Create customer estimate.
+- **Estimate vs. actual by category:** includes committed open-PO amounts, plus forecast final cost and profit.
+- **Project financials:**
+  - Money in and out, net cash and labor.
+  - Billed and owed, open commitments and sales tax.
+  - Cash-flow chart.
+  - Ledger grouped by month, with filters and CSV export.
+  - Expected cash and vendor payments.
+- Project → invoice. Crew time tab.
+- **Tasks:**
+  - Phases and milestones.
+  - % complete, status, owner, notes and estimated hours.
+  - Baseline and critical path.
+- **Gantt redrawn:**
+  - Phases, milestones and progress.
+  - Critical and late outlines.
+  - Today line, baseline and weekend shading.
+  - PDF and Print.
+- New Schedule (all projects) page.
+
+## v0.13.0 — 2026-12-19
+- **Client editor:** display name, contact, notes and duplicate warning.
+- **Client page:** totals, invoices and estimates, work orders, projects, print and email statement, + Estimate and + Invoice.
+- **Clients list:** search, balance due, and a Receivables-by-client tab.
+- CSV import and templates for clients and employees.
+- Saving a document for a new customer adds them to Clients.
+
+## v0.12.0 — 2026-12-19
+- **Work orders:**
+  - Editor rebuilt: customer and job, scheduling, checklist, crew time with labor cost, materials, photos, sign-off, PDF and Create invoice.
+  - List with search and status filter.
+- **Time Clock:** clock in against a work order or project, manual hours, hours by job, and an edit log.
+- **Employees:** position, hire date, hourly or salary, cost rate, address and emergency contact. Each employee has their own page.
+- **Payroll:** salaried staff, withholding and net pay.
+- **Mileage:** from and to, and monthly summary.
+- Job Profit rebuilt: by invoice, by project, and work orders not yet billed.
+
+## v0.11.0 — 2026-12-19
+- **Tax options** (NYS, Suffolk, NYS + Suffolk), with subtotal, tax and total on screen and in PDFs.
+- **Estimates:** deposit %, statuses, and Convert to Invoice, Work Order or Project.
+- **Documents:** company, contact, job and project links, line categories, Repeat monthly, Save PDF & email, and an OVERDUE flag.
+- **Expenses:** reference, project, and Assign to invoice with markup.
+- New Financial Overview and Reports (10 reports with CSV and PDF). Dashboard rebuilt.
+
+## v0.10.0 — 2026-12-19
+- **System Types** under Manufacturing: preloaded Signature, Perfect Fit, Free Standing, Transporter and panel systems, each with saved estimator inputs.
+- **System calculator** on time estimates, using the same formula as the old app, plus Add to project schedule.
+
+## v0.9.0 — 2026-12-19
+- **Assemblies** under Manufacturing: components plus tasks. Adding one to a project brings in its components and scheduled tasks.
+- Scheduling respects working days.
+
+## v0.8.1 — 2026-12-19
+- In-app updates work end to end. Release zips are flat (exe at the top level).
+
+## v0.8.0 — 2026-12-19
+- **Tabbed Settings:**
+  - General: theme, auto-lock, tax set-aside, mileage and labor rates, payment QR code, shop hours.
+  - Users.
+  - Data & backups.
+  - Price list.
+  - Activity log.
+- Owner recovery key and "Forgot password?".
+- 30-day trash with restore.
+- New RFQs, RFIs, Calendar and Material reservations pages.
+
+## v0.7.6 — 2026-12-19
+- In-app update via GitHub Releases (Settings → App updates).
+
+## v0.7.0 – v0.7.5 — 2026-12-19
+- Login with multiple users, roles and "Keep me logged in".
+- Data folder setting, daily automatic backups, and export and import.
+- Dashboard, Job Profit, Accountant Report and Global Search.
+- Restyled to match the original app's look.
+- Fixes:
+  - The app closing right after login.
+  - Clipped login and edit windows.
+  - Report totals crashing.
+
+## v0.6.0 — 2026-12-19
+- Expenses with receipts, billable expenses pulled into invoices, AR Aging with reminder emails, and the 1099 report.
+- Employees, Time Clock, Mileage and Payroll Runs.
+
+## v0.5.0 — 2026-12-19
+- Manufacturing Time Estimator: component library and estimate builder.
+
+## v0.4.0 and earlier — 2026-12-19
+- Rewrite as a native Windows (C# / WPF) program with a SQLite database, replacing the Electron version.
+- Clients, invoices, estimates, PDFs, payments, recurring invoices, signatures and attachments.
+- Work orders, projects with task scheduling and Gantt.
+- Vendors, parts, house parts with BOMs, stock transactions and purchase orders.
