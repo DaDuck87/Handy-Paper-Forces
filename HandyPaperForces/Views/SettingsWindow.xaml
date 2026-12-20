@@ -249,7 +249,7 @@
                         <Border Style="{StaticResource Card}" DataContext="{Binding Data}">
                             <StackPanel>
                                 <TextBlock Text="Data backup file" Style="{StaticResource H2}"/>
-                                <TextBlock Style="{StaticResource Caption}" Text="Export everything (database and attached files) to a single file you can keep elsewhere, or restore from one."/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Export everything (database and attached files) to a single file you can keep elsewhere, or restore from one. Restore accepts this version's .zip backups, a database file (.db), and .json backups from the earlier version of the program."/>
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="Back up data..." Command="{Binding ExportDataCommand}"/>
                                     <Button Content="Restore backup file..." Command="{Binding ImportDataCommand}"/>

@@ -57,7 +57,7 @@ public static class UpdateService
 
         var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
         var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
-        var cleanTag = tag.TrimStart('v', 'V');
+        var cleanTag = tag.TrimStart('v', 'V').Split('-', ' ')[0];
 
         string? assetUrl = null;
         if (root.TryGetProperty("assets", out var assets))

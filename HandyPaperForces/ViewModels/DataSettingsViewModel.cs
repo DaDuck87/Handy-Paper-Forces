@@ -118,32 +118,53 @@ public class DataSettingsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// Restores from a backup file of any kind this program understands:
+    /// this version's backup zip, a bare database file, or a .json backup from the earlier version.
+    /// </summary>
     private void ImportData()
     {
-        var confirm = MessageBox.Show(
-            "Importing will REPLACE your current data (invoices, clients, parts, everything) with the contents of the backup file. " +
-            "This cannot be undone. Continue?",
-            "Import data", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes) return;
-
-        var dlg = new OpenFileDialog { Title = "Import data", Filter = "Backup zip (*.zip)|*.zip" };
+        var dlg = new OpenFileDialog
+        {
+            Title = "Restore backup file",
+            Filter = "All backups (*.zip;*.json;*.db;*.sqlite)|*.zip;*.json;*.db;*.sqlite|This version's backup (*.zip)|*.zip|Earlier version's backup (*.json)|*.json|Database file (*.db;*.sqlite)|*.db;*.sqlite",
+        };
+        if (DataMaintenanceService.LegacyBackupsFolder() is string old) dlg.InitialDirectory = old;
         if (dlg.ShowDialog() != true) return;
+
+        var ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+        var confirm = MessageBox.Show(
+            $"Replace all current records (invoices, clients, projects, parts, everything) with \"{Path.GetFileName(dlg.FileName)}\"?\n\n" +
+            "A backup of your current data is saved first, and user accounts are kept. The program restarts afterwards.",
+            "Restore backup", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
 
         try
         {
-            // Clear the current data folder's contents (but not the folder itself), then extract.
-            foreach (var dir in Directory.GetDirectories(CurrentFolder)) Directory.Delete(dir, true);
-            foreach (var file in Directory.GetFiles(CurrentFolder)) File.Delete(file);
-
-            ZipFile.ExtractToDirectory(dlg.FileName, CurrentFolder, overwriteFiles: true);
-
-            MessageBox.Show(
-                "Import complete. Please restart Handy Paper Forces now.",
-                "Import data", MessageBoxButton.OK, MessageBoxImage.Information);
+            string done;
+            if (ext == ".json")
+            {
+                var imp = DataMaintenanceService.RestoreLegacyJson(dlg.FileName);
+                done = "Imported from the earlier version:\n" + string.Join("\n", imp.Counts.Select(c => $"  {c.Key}: {c.Value}")) +
+                       (imp.Notes.Count > 0 ? "\n\nNotes:\n" + string.Join("\n", imp.Notes.Distinct().Take(8).Select(n => "  " + n)) : "");
+            }
+            else if (ext == ".db" || ext == ".sqlite")
+            {
+                DataMaintenanceService.RestoreDatabaseFile(dlg.FileName);
+                done = "Database restored.";
+            }
+            else
+            {
+                DataMaintenanceService.RestoreBackup(dlg.FileName);
+                done = "Backup restored.";
+            }
+            MessageBox.Show(done + "\n\nHandy Paper Forces will now restart.", "Restore backup", MessageBoxButton.OK, MessageBoxImage.Information);
+            DataMaintenanceService.RestartApp();
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not import data: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Could not restore that file: {ex.Message}\n\nYour data was not changed, or a backup of it was saved first (Settings > Data & backups).",
+                "Restore backup", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

@@ -99,6 +99,52 @@ public static class DataMaintenanceService
         }
     }
 
+    /// <summary>Restores a bare database file (.db / .sqlite) by wrapping it like one of our backup zips.</summary>
+    public static void RestoreDatabaseFile(string dbPath)
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "hpf-dbwrap-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            var zip = Path.Combine(temp, "wrapped.zip");
+            using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+                z.CreateEntryFromFile(dbPath, "handypaperforces.db");
+            RestoreBackup(zip);
+        }
+        finally { try { Directory.Delete(temp, true); } catch { } }
+    }
+
+    /// <summary>
+    /// Replaces the current records with a backup from the earlier version of the program (.json).
+    /// A backup of the current data is taken first; user accounts are kept.
+    /// </summary>
+    public static LegacyJsonImporter RestoreLegacyJson(string jsonPath)
+    {
+        if (!LegacyJsonImporter.LooksLikeLegacy(jsonPath))
+            throw new InvalidOperationException("That file isn't a Handy Paper Forces backup from the earlier version.");
+        DeleteDatabase();   // takes a backup first, keeps users and company info
+        using (var db = new AppDbContext { SuppressTracking = true })
+        {
+            db.PriceListItems.RemoveRange(db.PriceListItems.ToList());
+            db.SaveChanges();
+        }
+        var imp = new LegacyJsonImporter();
+        imp.Import(jsonPath, AppDbContext.FilesFolder);
+        return imp;
+    }
+
+    /// <summary>Where the earlier version kept its automatic backups on this computer, if it's there.</summary>
+    public static string? LegacyBackupsFolder()
+    {
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        foreach (var name in new[] { "Handy Paper Forces", "handy-paper-forces", "Electron" })
+        {
+            var b = Path.Combine(appData, name, "backups");
+            if (Directory.Exists(b)) return b;
+        }
+        return null;
+    }
+
     /// <summary>Deletes every business record (invoices, clients, expenses, payroll, projects,
     /// inventory...) and attached files. User accounts, company information, the price list
     /// and the activity log are kept. A backup is taken first.</summary>
