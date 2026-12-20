@@ -164,7 +164,7 @@ public partial class DocumentsFolderView : UserControl
     {
         var full = AttachmentFileService.FullPath(rel);
         if (!File.Exists(full)) { MessageBox.Show("That file is no longer in the data folder.", "Open file"); return; }
-        try { Process.Start(new ProcessStartInfo(full) { UseShellExecute = true }); }
+        try { HandyPaperForces.Services.SafeOpen.Open(full); }
         catch (Exception ex) { MessageBox.Show("Could not open the file: " + ex.Message, "Open file"); }
     }
 

@@ -703,7 +703,7 @@ public class ProjectEditViewModel : ViewModelBase
             MessageBox.Show("That file could not be found on disk.", "Missing file", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        Process.Start(new ProcessStartInfo(full) { UseShellExecute = true });
+        HandyPaperForces.Services.SafeOpen.Open(full);
     }
 
     public int? SavedProjectId => _id;

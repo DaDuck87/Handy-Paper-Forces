@@ -4,6 +4,33 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.23.0-beta — 2026-12-20
+Safe updates (Phase 5 of the debug checklist).
+
+**Only genuine updates are installed**
+- The download is checked against the SHA-256 fingerprint and size that GitHub publishes for that exact release file. A damaged, cut-off or tampered download is refused, and nothing is installed.
+- The download address must be one of this program's own GitHub releases (https, github.com, DaDuck87/Handy-Paper-Forces). Anything else is refused.
+- The program inside the download must carry the same version number as the release.
+- Pre-releases and drafts are never offered, and a version that can't be read is never treated as newer.
+- If you click Yes on the launch update prompt and the install is refused, you're now told why (before, it was only written to the log).
+- Nothing changes when you publish: GitHub adds the fingerprint to every release file automatically.
+
+**A failed update is undone automatically**
+- Before installing, the current version is copied to %LOCALAPPDATA%\HandyPaperForces\updater\previous-version.
+- The new version has to report that it opened its database. If it closes without reporting, doesn't report within about 5 minutes, or the files can't be copied in, the previous version is put back and reopened, and you're told the update was undone.
+- If the failed version had already upgraded the database, the restored version offers the backup taken just before that upgrade.
+- If the safety copy can't be made, the update isn't installed at all and you're told why.
+- Downloaded update files left in the temp folder are cleaned up on the next launch.
+
+**Other safety fixes**
+- Opening an attachment that is a program or script (.exe, .bat, .ps1, .lnk and so on) asks first. With a shared data folder, someone else may have attached it.
+- The overdue-reminder email now encodes the "To" address properly.
+
+**Note**
+- The update from v0.22.2 to v0.23.0 still runs through v0.22.2's updater. The new checks protect every update after this one.
+
+---
+
 ## v0.22.2-beta — 2026-12-20
 Faster program launch, and a fix for sharing the data folder between PCs.
 

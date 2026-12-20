@@ -25,7 +25,7 @@ public partial class ReminderEmailWindow : Window
     {
         var subject = System.Uri.EscapeDataString(_vm.Subject);
         var body = System.Uri.EscapeDataString(_vm.Body);
-        var mailto = $"mailto:{_vm.ToAddress}?subject={subject}&body={body}";
+        var mailto = $"mailto:{System.Uri.EscapeDataString((_vm.ToAddress ?? "").Trim())}?subject={subject}&body={body}";
         try
         {
             Process.Start(new ProcessStartInfo(mailto) { UseShellExecute = true });

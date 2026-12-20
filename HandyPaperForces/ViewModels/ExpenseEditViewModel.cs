@@ -255,7 +255,7 @@ public class ExpenseEditViewModel : ViewModelBase
         if (!HasReceipt) return;
         var full = AttachmentFileService.FullPath(ReceiptFilePath);
         if (!File.Exists(full)) return;
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(full) { UseShellExecute = true });
+        HandyPaperForces.Services.SafeOpen.Open(full);
     }
 
     private void ClearReceipt()

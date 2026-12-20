@@ -91,6 +91,9 @@ public partial class App : Application
                 MessageBox.Show(restoreMsg, "Restore backup", MessageBoxButton.OK,
                     restoreMsg.StartsWith("Backup restored") ? MessageBoxImage.Information : MessageBoxImage.Warning);
 
+            // Was the last update undone by the update helper? (Read before anything else can fail.)
+            var failedUpdate = UpdateService.TakeFailedUpdateNote();
+
             // Rollback journal, not WAL: WAL can't be used safely on a network share. This has to
             // happen before anything opens the database (it can't switch while a connection is open).
             DatabaseHealth.UseRollbackJournal(AppDbContext.DbPath);
@@ -117,6 +120,8 @@ public partial class App : Application
             // Another PC sharing this data folder may already run a newer version that upgraded
             // the database. An older copy must not write to it.
             var unknown = DatabaseHealth.UnknownMigrations(db);
+            if (unknown.Count > 0 && failedUpdate is { NotInstalled: false } fu && OfferPreUpdateRestore(fu.Version))
+                return;
             if (unknown.Count > 0)
             {
                 MessageBox.Show(
@@ -160,6 +165,16 @@ public partial class App : Application
                 }
             }
             catch (Exception hex) { LogError("Database check failed: " + hex.Message); }
+            UpdateService.ConfirmStarted(); // tells a waiting update helper this version opened fine
+            UpdateService.CleanupOldDownloads();
+            if (failedUpdate is { } fail)
+            {
+                LogError($"Update to v{fail.Version} " + (fail.NotInstalled ? "not installed (safety copy failed)" : "undone (new version didn't confirm it opened)"));
+                _startupWarnings.Add(fail.NotInstalled
+                    ? $"The update to v{fail.Version} wasn't installed: a safety copy of the current version couldn't be made first (disk full, or the folder is locked?). You're still on v{UpdateService.CurrentVersion}."
+                    : $"The update to v{fail.Version} didn't open properly, so it was undone automatically. You're on v{UpdateService.CurrentVersion}, with your data as it was." +
+                      "\n\nIf it happens again, save a diagnostics file (Help > Export diagnostics) and send it along.");
+            }
             Mark("database check");
 
             // Working-day calendar for project scheduling (Settings > General > Shop hours).
@@ -273,6 +288,34 @@ public partial class App : Application
 
     private readonly System.Collections.Generic.List<string> _startupWarnings = new();
 
+    /// <summary>After an undone update whose new version had already upgraded the database: offer the
+    /// backup taken just before that upgrade. True when a restore was started (the app restarts).</summary>
+    private bool OfferPreUpdateRestore(string failedVersion)
+    {
+        try
+        {
+            var backup = DataMaintenanceService.ListBackups()
+                .Where(b => b.Path.Contains($"-before-v{failedVersion}", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(b => b.Saved).FirstOrDefault();
+            if (backup == null) return false;
+            var r = MessageBox.Show(
+                $"The update to v{failedVersion} didn't open properly and was undone, but it had already updated your database.\n\n" +
+                $"Restore the backup taken just before that update ({backup.Saved:g})? Changes made since then would be lost " +
+                "(there shouldn't be any, since the new version never opened).\n\nYes is recommended. No closes the program.",
+                "Update undone", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (r != MessageBoxResult.Yes) { Shutdown(); return true; }
+            SqliteConnection.ClearAllPools();
+            File.Copy(backup.Path, DataMaintenanceService.PendingRestorePath, overwrite: true);
+            DataMaintenanceService.RestartApp();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            LogError("Pre-update restore: " + ex);
+            return false;
+        }
+    }
+
     // ---- Start-up timing (written to startup-times.txt in the data folder, last start only) ----
     private static readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private static readonly System.Collections.Generic.List<(string Step, long Ms)> _marks = new();
@@ -317,8 +360,14 @@ public partial class App : Application
                 $"Handy Paper Forces v{info.Version} is available (you have v{UpdateService.CurrentVersion}).\n\n" +
                 "Install it now? The program closes, updates and reopens by itself. Save anything you have open first.",
                 "Update available", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (answer == MessageBoxResult.Yes)
-                await UpdateService.DownloadAndInstallAsync(info);
+            if (answer != MessageBoxResult.Yes) return;
+            try { await UpdateService.DownloadAndInstallAsync(info); }
+            catch (Exception iex)
+            {
+                // The user asked for this one, so a failure (e.g. a download that isn't genuine) is shown, not just logged.
+                LogError("Update install: " + iex);
+                MessageBox.Show(MainWindow, "The update wasn't installed:\n\n" + iex.Message, "Update", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
         catch (Exception ex)
         {

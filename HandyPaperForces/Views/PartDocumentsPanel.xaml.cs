@@ -69,7 +69,7 @@ public partial class PartDocumentsPanel : UserControl
         if (Grid.SelectedItem is not PartDocument d) return;
         var full = AttachmentFileService.FullPath(d.RelativePath);
         if (!File.Exists(full)) { MessageBox.Show("That file is no longer in the data folder.", "Missing file"); return; }
-        Process.Start(new ProcessStartInfo(full) { UseShellExecute = true });
+        HandyPaperForces.Services.SafeOpen.Open(full);
     }
 
     private void Remove_Click(object sender, RoutedEventArgs e)
