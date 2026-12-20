@@ -73,6 +73,12 @@ public static class UpdateService
             }
         }
 
+        // A mistyped tag (e.g. "v.017.0") shouldn't hide an update: fall back to the version in the zip's name.
+        if (!Version.TryParse(cleanTag, out _) && assetUrl != null)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(Uri.UnescapeDataString(assetUrl), @"v?(\d+\.\d+\.\d+)");
+            if (m.Success) cleanTag = m.Groups[1].Value;
+        }
         if (assetUrl == null || string.IsNullOrWhiteSpace(cleanTag)) return null;
         if (!IsNewer(cleanTag, CurrentVersion)) return null;
 
