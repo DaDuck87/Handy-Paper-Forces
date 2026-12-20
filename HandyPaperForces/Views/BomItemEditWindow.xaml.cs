@@ -39,6 +39,9 @@ public partial class BomItemEditWindow : Window
         }
 
         QuantityBox.Text = item.Quantity.ToString();
+        ScrapBox.Text = item.ScrapPct.ToString("0.##");
+        RefBox.Text = item.Reference;
+        NoteBox.Text = item.Note;
         UpdateVisibility();
     }
 
@@ -76,6 +79,9 @@ public partial class BomItemEditWindow : Window
         }
 
         Result.Quantity = qty;
+        Result.ScrapPct = decimal.TryParse(ScrapBox.Text, out var scrap) && scrap >= 0 ? scrap : 0;
+        Result.Reference = RefBox.Text.Trim();
+        Result.Note = NoteBox.Text.Trim();
         if (isPart)
         {
             Result.ComponentPart = PartBox.SelectedItem as Part;

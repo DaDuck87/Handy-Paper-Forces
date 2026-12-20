@@ -15,6 +15,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Services.KeyboardShortcuts.Register();
 
         // Make sure that *any* unhandled exception, anywhere in the app, shows a message
         // box instead of the app silently vanishing with no explanation.

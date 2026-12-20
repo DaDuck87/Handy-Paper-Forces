@@ -20,7 +20,8 @@ public static class WorkOrderPdfBuilder
             .First(w => w.Id == workOrderId);
         var co = db.Companies.Find(1) ?? new Company();
         QuestPDF.Settings.License = LicenseType.Community;
-        var path = Path.Combine(AppDbContext.PdfFolder, $"WorkOrder-{wo.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
+        var path = Path.Combine(wo.MakeHousePartId != null ? AppDbContext.JobFolder("Shop", "In-house production", "Manufacturing")
+            : AppDbContext.JobFolder(wo.Client?.Name ?? "(no client)", wo.Project?.Name), $"WorkOrder-{wo.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
 
         QuestPDF.Fluent.Document.Create(c => c.Page(page =>
         {

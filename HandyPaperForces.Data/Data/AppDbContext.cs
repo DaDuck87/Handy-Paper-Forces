@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
     public DbSet<ProjectSheetLine> ProjectSheetLines => Set<ProjectSheetLine>();
+    public DbSet<PartDocument> PartDocuments => Set<PartDocument>();
     public DbSet<ProjectAttachment> ProjectAttachments => Set<ProjectAttachment>();
     public DbSet<Vendor> Vendors => Set<Vendor>();
     public DbSet<Part> Parts => Set<Part>();
@@ -86,6 +87,21 @@ public class AppDbContext : DbContext
             Directory.CreateDirectory(folder);
             return folder;
         }
+    }
+
+    /// <summary>PDFs filed by client and project: pdf\Clients\&lt;client&gt;\&lt;project&gt; (or pdf\Vendors\&lt;vendor&gt;).</summary>
+    public static string JobFolder(string? client, string? project, string group = "Clients")
+    {
+        static string Clean(string s)
+        {
+            var bad = Path.GetInvalidFileNameChars();
+            var c = new string(s.Trim().Select(ch => bad.Contains(ch) ? '-' : ch).ToArray()).Trim(' ', '.');
+            return c.Length > 60 ? c[..60].Trim() : c;
+        }
+        var folder = Path.Combine(PdfFolder, group, string.IsNullOrWhiteSpace(client) ? "(no name)" : Clean(client));
+        if (!string.IsNullOrWhiteSpace(project)) folder = Path.Combine(folder, Clean(project));
+        Directory.CreateDirectory(folder);
+        return folder;
     }
 
     public static string PdfFolder
@@ -342,6 +358,9 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ProjectAssembly>().HasOne<Assembly>().WithMany().HasForeignKey(a => a.AssemblyId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectComponent>().HasOne(c => c.ProjectAssembly).WithMany().HasForeignKey(c => c.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectComponent>().HasOne<FabricationComponent>().WithMany().HasForeignKey(c => c.ComponentId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<PartDocument>().HasOne(d => d.Part).WithMany().HasForeignKey(d => d.PartId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<PartDocument>().HasOne(d => d.HousePart).WithMany().HasForeignKey(d => d.HousePartId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<InventoryTransaction>().HasOne<PurchaseOrder>().WithMany().HasForeignKey(t => t.PurchaseOrderId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<PurchaseOrder>().HasOne(o => o.Project).WithMany().HasForeignKey(o => o.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectAssembly).WithMany().HasForeignKey(t => t.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
     }

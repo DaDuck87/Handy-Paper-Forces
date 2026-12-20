@@ -21,7 +21,10 @@ public static class DocumentPdfBuilder
     {
         var typeLabel = doc.Type == DocType.Invoice ? "Invoice" : "Estimate";
         var fileName = $"{typeLabel}-{doc.Number}.pdf";
-        var path = Path.Combine(AppDbContext.PdfFolder, fileName);
+        string? projectName = null;
+        if (doc.ProjectId is int pid)
+            try { using var pdb = new AppDbContext(); projectName = pdb.Projects.Find(pid)?.Name; } catch { }
+        var path = Path.Combine(AppDbContext.JobFolder(doc.CustomerName, projectName), fileName);
 
         byte[]? qrBytes = null;
         if (doc.Type == DocType.Invoice && company.PayLinkEnabled && !string.IsNullOrWhiteSpace(company.PayLinkUrl) && doc.Balance > 0)

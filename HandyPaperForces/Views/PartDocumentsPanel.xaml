@@ -1,0 +1,27 @@
+<UserControl x:Class="HandyPaperForces.Views.PartDocumentsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock x:Name="SaveFirst" Text="Save the part once before adding documents." FontStyle="Italic" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"/>
+        <WrapPanel x:Name="Toolbar">
+            <ComboBox x:Name="KindBox" Width="170"/>
+            <TextBlock Text="Rev" VerticalAlignment="Center" Margin="8,0,4,8"/>
+            <TextBox x:Name="RevBox" Width="50"/>
+            <Button Content="Upload documents" Style="{StaticResource AccentButton}" Click="Add_Click" Margin="8,0,8,8"/>
+            <Button Content="Open" Click="Open_Click"/>
+            <Button Content="Remove" Background="#B4232D" Foreground="White" Click="Remove_Click"/>
+        </WrapPanel>
+        <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
+                   Text="Drawings (PDF, DWG, DXF), specs, work instructions, setup sheets, inspection reports, photos, Word, Excel and STEP files. Pick the document type and revision first, then upload."/>
+        <DataGrid x:Name="Grid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                  Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" MaxHeight="180" MouseDoubleClick="Open_Click">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="FILE" Binding="{Binding FileName}" Width="2*"/>
+                <DataGridTextColumn Header="TYPE" Binding="{Binding Kind}" Width="1.1*"/>
+                <DataGridTextColumn Header="REV" Binding="{Binding Revision}" Width="0.4*"/>
+                <DataGridTextColumn Header="ADDED" Binding="{Binding AddedAt, StringFormat={}{0:MM/dd/yyyy}}" Width="0.8*"/>
+                <DataGridTextColumn Header="BY" Binding="{Binding AddedBy}" Width="0.7*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </StackPanel>
+</UserControl>

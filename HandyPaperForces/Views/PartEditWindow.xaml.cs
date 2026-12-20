@@ -13,20 +13,23 @@ public partial class PartEditWindow : Window
         _vm = new PartEditViewModel(id);
         DataContext = _vm;
         Title = id == null ? "New part" : "Edit part";
+        Docs.Bind(_vm.SavedId, null, _vm.Revision);
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_vm.PartNumber) || string.IsNullOrWhiteSpace(_vm.Name))
+        if (_vm.Validate() is string err)
         {
-            MessageBox.Show("Part number and name are required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(err, "Part", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         _vm.Save();
+        Docs.Bind(_vm.SavedId, null, _vm.Revision);
     }
 
     private void Close_Click(object sender, RoutedEventArgs e)
     {
-        DialogResult = true;
+        try { DialogResult = true; }
+        catch (System.InvalidOperationException) { Close(); }
     }
 }

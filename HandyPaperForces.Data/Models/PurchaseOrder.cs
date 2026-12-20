@@ -16,10 +16,17 @@ public class PurchaseOrder
     public int? ProjectId { get; set; }
     public Project? Project { get; set; }
 
-    public string Status { get; set; } = "Draft"; // Draft, Sent, Received
+    public string Status { get; set; } = "Draft";
+    public static readonly string[] Statuses = { "Draft", "Sent", "Acknowledged", "Partially Received", "Received", "Closed", "Cancelled" };
+    public DateTime? DeliveryDate { get; set; }    // delivery needed by
+    public DateTime? ReceivedDate { get; set; }
+    public decimal Shipping { get; set; }          // shipping / other charges
+    /// <summary>Still expecting goods (counts as "on order" and as a project commitment).</summary>
+    public bool IsOpen => Status != "Cancelled" && Status != "Closed" && Status != "Received";
     public string Notes { get; set; } = "";
 
     public List<PurchaseOrderItem> Items { get; set; } = new();
 
-    public decimal Total => Items.Sum(i => i.Amount);
+    public decimal ItemsTotal => Items.Sum(i => i.Amount);
+    public decimal Total => ItemsTotal + Shipping;
 }

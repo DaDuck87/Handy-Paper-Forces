@@ -1,0 +1,53 @@
+<Window x:Class="HandyPaperForces.Views.InventoryTransactionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Inventory transaction" Height="600" Width="520" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,10,0">
+                <Label Content="Part"/>
+                <ComboBox x:Name="ItemBox" SelectionChanged="Item_Changed"/>
+                <TextBlock x:Name="OnHandText" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <Label Content="Type"/>
+                        <ComboBox x:Name="TypeBox" SelectionChanged="Type_Changed"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                        <Label x:Name="QtyLabel" Content="Quantity"/>
+                        <TextBox x:Name="QtyBox"/>
+                    </StackPanel>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <Label x:Name="LocLabel" Content="Location / bin"/>
+                        <ComboBox x:Name="LocBox" IsEditable="True" Text="MAIN"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,0,0" x:Name="ToPanel">
+                        <Label Content="To location"/>
+                        <ComboBox x:Name="ToBox" IsEditable="True"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel x:Name="CostPanel">
+                    <Label Content="Unit cost ($)"/>
+                    <TextBox x:Name="CostBox"/>
+                </StackPanel>
+                <Label Content="Reference (project or work order)"/>
+                <ComboBox x:Name="RefBox" IsEditable="True"/>
+                <Label x:Name="ReasonLabel" Content="Note"/>
+                <TextBox x:Name="ReasonBox"/>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Background="#999" Foreground="White" Click="Cancel_Click"/>
+            <Button Content="Post transaction" Style="{StaticResource AccentButton}" Click="Post_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

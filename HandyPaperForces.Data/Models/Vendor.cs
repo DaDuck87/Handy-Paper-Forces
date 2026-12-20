@@ -9,6 +9,11 @@ public class Vendor
     public string Phone { get; set; } = "";
     public string Address { get; set; } = "";
     public string Notes { get; set; } = "";
+    public string Code { get; set; } = "";
+    public string Terms { get; set; } = "";       // payment terms, e.g. Net 30
+    public int LeadDays { get; set; }
+    public bool Approved { get; set; } = true;
+    public int Quality { get; set; }              // 1-5, 0 = not rated
 
     // ---- 1099 subcontractor reporting ----
     public bool Is1099Subcontractor { get; set; }

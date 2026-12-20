@@ -23,7 +23,7 @@ public static class StatementPdfBuilder
     public static string Generate(Client c, List<HandyPaperForces.Models.Document> open, Company co)
     {
         QuestPDF.Settings.License = LicenseType.Community;
-        var path = Path.Combine(AppDbContext.PdfFolder, $"Statement-{Safe(c.Name)}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
+        var path = Path.Combine(AppDbContext.JobFolder(c.Name, null), $"Statement-{Safe(c.Name)}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
         QuestPDF.Fluent.Document.Create(doc => doc.Page(page =>
         {
             page.Size(PageSizes.Letter);

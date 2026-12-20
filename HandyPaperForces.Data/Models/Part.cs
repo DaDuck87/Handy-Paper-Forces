@@ -21,5 +21,13 @@ public class Part
 
     public string Notes { get; set; } = "";
 
+    public string Revision { get; set; } = "A";
+    public string PartType { get; set; } = "Buy";   // Buy, Outsource (things made in-house are House Parts)
+    public decimal SafetyStock { get; set; }
+    public int LeadDays { get; set; }
+    public bool Active { get; set; } = true;
+    public bool LotTracked { get; set; }
+    public static readonly string[] Types = { "Buy", "Outsource" };
+
     public override string ToString() => string.IsNullOrWhiteSpace(PartNumber) ? Name : $"{PartNumber} - {Name}";
 }

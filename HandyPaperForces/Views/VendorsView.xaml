@@ -11,20 +11,30 @@
         <TextBlock Grid.Row="0" Text="Vendors" FontSize="22" FontWeight="Bold"
                    Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
-            <Button Content="+ New" Command="{Binding NewCommand}"/>
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+            <Button Content="+ New" Command="{Binding NewCommand}" Style="{StaticResource AccentButton}" Margin="0,0,8,8"/>
+            <Button Content="View" Command="{Binding ViewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
-        </StackPanel>
+            <TextBlock Text="Search" VerticalAlignment="Center" Margin="12,0,6,8"/>
+            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="240" ToolTip="Company, contact, code, phone, email"/>
+        </WrapPanel>
 
-        <DataGrid Grid.Row="2" ItemsSource="{Binding Vendors}" SelectedItem="{Binding Selected}"
+        <DataGrid Grid.Row="2" ItemsSource="{Binding Vendors}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_DoubleClick"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                   Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.5*"/>
-                <DataGridTextColumn Header="Contact" Binding="{Binding Contact}" Width="1.2*"/>
-                <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="1.5*"/>
-                <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="1*"/>
+                <DataGridTextColumn Header="Vendor" Binding="{Binding Name}" Width="1.5*"/>
+                <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="0.6*"/>
+                <DataGridTextColumn Header="Contact" Binding="{Binding Contact}" Width="1*"/>
+                <DataGridTextColumn Header="Phone / email" Binding="{Binding ContactLine}" Width="1.5*"/>
+                <DataGridTextColumn Header="Terms" Binding="{Binding Terms}" Width="0.7*"/>
+                <DataGridTextColumn Header="POs" Binding="{Binding PoCount}" Width="0.4*"/>
+                <DataGridTextColumn Header="Ordered" Binding="{Binding Ordered, StringFormat=C}" Width="0.8*"/>
+                <DataGridTextColumn Header="Balance owed" Binding="{Binding Owed, StringFormat=C}" Width="0.8*"/>
+                <DataGridTextColumn Header="On-time" Binding="{Binding OnTimeText}" Width="0.5*"/>
+                <DataGridTextColumn Header="Quality" Binding="{Binding Rating}" Width="0.5*"/>
+                <DataGridTextColumn Header="Approved" Binding="{Binding ApprovedText}" Width="0.6*"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

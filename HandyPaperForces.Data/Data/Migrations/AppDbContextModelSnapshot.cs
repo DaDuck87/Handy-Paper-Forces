@@ -157,7 +157,18 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int>("HousePartId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ScrapPct")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -644,9 +655,19 @@ namespace HandyPaperForces.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LeadDays")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -667,6 +688,13 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("ReorderQuantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Revision")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SafetyStock")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Unit")
@@ -690,11 +718,18 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int?>("HousePartId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Notes")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("PartId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PurchaseOrderId")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("QuantityChange")
@@ -708,11 +743,20 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("User")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("HousePartId");
 
                     b.HasIndex("PartId");
+
+                    b.HasIndex("PurchaseOrderId");
 
                     b.ToTable("InventoryTransactions");
                 });
@@ -764,6 +808,9 @@ namespace HandyPaperForces.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -771,6 +818,12 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("LeadDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("LotTracked")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -784,6 +837,10 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PartType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("QuantityOnHand")
                         .HasColumnType("TEXT");
 
@@ -791,6 +848,13 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("ReorderQuantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Revision")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SafetyStock")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Unit")
@@ -808,6 +872,50 @@ namespace HandyPaperForces.Data.Migrations
                     b.HasIndex("VendorId");
 
                     b.ToTable("Parts");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.PartDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AddedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("HousePartId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PartId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RelativePath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Revision")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HousePartId");
+
+                    b.HasIndex("PartId");
+
+                    b.ToTable("PartDocuments");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.PartReservation", b =>
@@ -1242,6 +1350,9 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<DateTime>("Date")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("DeliveryDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Notes")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1251,6 +1362,12 @@ namespace HandyPaperForces.Data.Migrations
 
                     b.Property<int?>("ProjectId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ReceivedDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Shipping")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1289,6 +1406,9 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Qty")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("QtyReceived")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("UnitCost")
@@ -1794,6 +1914,13 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Approved")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Contact")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1803,6 +1930,9 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("Is1099Subcontractor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LeadDays")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
@@ -1817,7 +1947,14 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Quality")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("TaxId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Terms")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -2123,6 +2260,11 @@ namespace HandyPaperForces.Data.Migrations
                         .HasForeignKey("PartId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("HandyPaperForces.Models.PurchaseOrder", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("HousePart");
 
                     b.Navigation("Part");
@@ -2146,6 +2288,23 @@ namespace HandyPaperForces.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.PartDocument", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.HousePart", "HousePart")
+                        .WithMany()
+                        .HasForeignKey("HousePartId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("HandyPaperForces.Models.Part", "Part")
+                        .WithMany()
+                        .HasForeignKey("PartId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("HousePart");
+
+                    b.Navigation("Part");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.PartReservation", b =>

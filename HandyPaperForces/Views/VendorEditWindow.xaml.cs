@@ -18,9 +18,9 @@ public partial class VendorEditWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_vm.Name))
+        if (_vm.Validate() is string err)
         {
-            MessageBox.Show("Vendor name is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(err, "Vendor", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         _vm.Save();

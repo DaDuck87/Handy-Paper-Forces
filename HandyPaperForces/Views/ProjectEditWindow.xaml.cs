@@ -92,6 +92,16 @@ public partial class ProjectEditWindow : Window
         }
     }
 
+    private void Folder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var folder = Data.AppDbContext.JobFolder(_vm.SelectedClient?.Name ?? "(no client)", string.IsNullOrWhiteSpace(_vm.Name) ? null : _vm.Name);
+            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+        }
+        catch (Exception ex) { MessageBox.Show("Could not open the folder: " + ex.Message, "Documents folder"); }
+    }
+
     private void GanttPrint_Click(object sender, RoutedEventArgs e) => Gantt.Print(_vm.Name);
 
     private void Close_Click(object sender, RoutedEventArgs e)

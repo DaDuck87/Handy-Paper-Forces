@@ -20,6 +20,7 @@
                 <Button Content="Edit" Click="Edit_Click" Margin="0,0,8,8"/>
                 <Button Content="Print statement" Click="PrintStatement_Click" Margin="0,0,8,8"/>
                 <Button Content="Email statement" Click="EmailStatement_Click" Margin="0,0,8,8"/>
+                <Button Content="Documents folder" Click="Folder_Click" Margin="0,0,8,8" ToolTip="This client's saved PDFs, filed by project"/>
                 <Button Content="+ Estimate" Click="NewEstimate_Click" Margin="0,0,8,8"/>
                 <Button Content="+ Invoice" Style="{StaticResource AccentButton}" Click="NewInvoice_Click" Margin="0,0,0,8"/>
             </WrapPanel>

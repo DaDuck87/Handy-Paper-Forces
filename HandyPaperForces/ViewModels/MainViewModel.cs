@@ -10,10 +10,34 @@ namespace HandyPaperForces.ViewModels;
 public class MainViewModel : ViewModelBase
 {
     private object? _currentView;
+    private readonly System.Collections.Generic.Stack<(object View, string Nav)> _history = new();
+    private bool _goingBack;
     public object? CurrentView
     {
         get => _currentView;
-        set => Set(ref _currentView, value);
+        set
+        {
+            if (!_goingBack && _currentView != null && value != null && !ReferenceEquals(value, _currentView))
+            {
+                _history.Push((_currentView, _lastNav));
+                if (_history.Count > 30) { var keep = _history.Take(30).Reverse().ToList(); _history.Clear(); foreach (var k in keep) _history.Push(k); }
+            }
+            Set(ref _currentView, value);
+            _lastNav = ActiveNav;
+            BackCommand?.RaiseCanExecuteChanged();
+        }
+    }
+    private string _lastNav = "dashboard";
+
+    /// <summary>Back button: returns to the previous page.</summary>
+    private void GoBack()
+    {
+        if (_history.Count == 0) return;
+        var (view, nav) = _history.Pop();
+        _goingBack = true;
+        ActiveNav = nav;
+        CurrentView = view;
+        _goingBack = false;
     }
 
     private string _activeNav = "dashboard";
@@ -55,6 +79,8 @@ public class MainViewModel : ViewModelBase
     public RelayCommand RunRecurringCommand { get; }
     public RelayCommand ShowCalendarCommand { get; }
     public RelayCommand ShowScheduleCommand { get; }
+    public RelayCommand ShowStockCommand { get; }
+    public RelayCommand BackCommand { get; }
     public RelayCommand ShowFinanceOverviewCommand { get; }
     public RelayCommand ShowReportsCommand { get; }
     public RelayCommand ShowAssembliesCommand { get; }
@@ -104,6 +130,8 @@ public class MainViewModel : ViewModelBase
         ShowAssembliesCommand = new RelayCommand(() => { ActiveNav = "assemblies"; CurrentView = new AssembliesView(); });
         ShowFinanceOverviewCommand = new RelayCommand(() => { ActiveNav = "financeoverview"; CurrentView = new FinancialOverviewView(); });
         ShowReportsCommand = new RelayCommand(() => { ActiveNav = "reports"; CurrentView = new ReportsView(); });
+        ShowStockCommand = new RelayCommand(() => { ActiveNav = "stock"; CurrentView = new StockView(); });
+        BackCommand = new RelayCommand(GoBack, () => _history.Count > 0);
         ShowScheduleCommand = new RelayCommand(() => { ActiveNav = "schedule"; CurrentView = new AllProjectsGanttView(); });
         ShowCalendarCommand = new RelayCommand(() => { ActiveNav = "calendar"; CurrentView = new CalendarView(); });
         ShowRfqsCommand = new RelayCommand(() => { ActiveNav = "rfqs"; CurrentView = new RfqsView(); });

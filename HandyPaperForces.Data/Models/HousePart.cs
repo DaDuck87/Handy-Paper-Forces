@@ -18,6 +18,12 @@ public class HousePart
 
     public string Notes { get; set; } = "";
 
+    public string Revision { get; set; } = "A";
+    public int LeadDays { get; set; }
+    public decimal SafetyStock { get; set; }
+    public string Instructions { get; set; } = "";   // work instructions / setup notes
+    public bool Active { get; set; } = true;
+
     public List<BomItem> BomItems { get; set; } = new();
 
     public override string ToString() => string.IsNullOrWhiteSpace(PartNumber) ? Name : $"{PartNumber} - {Name}";

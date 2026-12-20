@@ -15,6 +15,8 @@ public class PurchaseOrderItem
     public string Category { get; set; } = "Materials"; // sheet category, for project committed costs
     public decimal Qty { get; set; } = 1;
     public decimal UnitCost { get; set; }
+    public decimal QtyReceived { get; set; }
+    public decimal QtyRemaining => System.Math.Max(0, Qty - QtyReceived);
 
     public decimal Amount => Qty * UnitCost;
 }

@@ -1,7 +1,8 @@
 <Window x:Class="HandyPaperForces.Views.HousePartEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="House Part" Height="760" Width="620" WindowStartupLocation="CenterOwner"
+        xmlns:local="clr-namespace:HandyPaperForces.Views"
+        Title="House Part" Height="900" Width="900" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -33,8 +34,39 @@
                         <TextBox Text="{Binding ReorderPoint, UpdateSourceTrigger=PropertyChanged}"/>
                         <Label Content="Reorder quantity"/>
                         <TextBox Text="{Binding ReorderQuantity, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,6,0">
+                                <Label Content="Revision"/>
+                                <TextBox Text="{Binding Revision, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="3,0,3,0">
+                                <Label Content="Safety stock"/>
+                                <TextBox Text="{Binding SafetyStock}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="6,0,0,0">
+                                <Label Content="Lead time (d)"/>
+                                <TextBox Text="{Binding LeadDays}"/>
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox Content="Active" IsChecked="{Binding Active}" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Grid>
+
+                <WrapPanel Margin="0,12,0,0">
+                    <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding Revision}" Style="{StaticResource MetricNum}"/><TextBlock Text="Revision" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                    <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding QuantityOnHand, StringFormat={}{0:0.###}}" Style="{StaticResource MetricNum}"/><TextBlock Text="On hand" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                    <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding RollCost, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="Cost to make (BOM roll-up)" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                    <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding LeadDays, StringFormat={}{0} d}" Style="{StaticResource MetricNum}"/><TextBlock Text="Lead time" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                </WrapPanel>
+                <TextBlock Text="{Binding WhereUsed}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+
+                <TextBlock Text="Work instructions &amp; notes" FontSize="16" FontWeight="Bold" Margin="0,12,0,4"/>
+                <TextBox Text="{Binding Instructions, UpdateSourceTrigger=PropertyChanged}" Height="100" TextWrapping="Wrap" AcceptsReturn="True"
+                         VerticalScrollBarVisibility="Auto" ToolTip="Steps, setup notes, tooling, inspection points"/>
+
+                <TextBlock Text="Documentation" FontSize="16" FontWeight="Bold" Margin="0,14,0,6"/>
+                <local:PartDocumentsPanel x:Name="Docs"/>
 
                 <StackPanel Margin="0,16,0,0">
                     <Label Content="Notes"/>
@@ -53,7 +85,10 @@
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="160">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Component" Binding="{Binding ComponentLabel}" Width="3*"/>
-                            <DataGridTextColumn Header="Qty per unit" Binding="{Binding Quantity}" Width="1*"/>
+                            <DataGridTextColumn Header="Qty per unit" Binding="{Binding Quantity, StringFormat={}{0:0.###}}" Width="0.8*"/>
+                            <DataGridTextColumn Header="Scrap %" Binding="{Binding ScrapPct, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                            <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="0.8*"/>
+                            <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="1.2*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>
@@ -61,8 +96,9 @@
                 <StackPanel Margin="0,16,0,0">
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <TextBlock Text="Stock" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                        <Button Content="Adjust stock" Command="{Binding AdjustStockCommand}"/>
+                        <Button Content="New transaction" Command="{Binding AdjustStockCommand}"/>
                     </StackPanel>
+                    <TextBlock Text="{Binding StockSummary}" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
                     <StackPanel Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
                         <Label Content="Starting quantity on hand"/>
@@ -77,12 +113,58 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>
                             <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="0.8*"/>
-                            <DataGridTextColumn Header="Change" Binding="{Binding QuantityChange}" Width="0.8*"/>
+                            <DataGridTextColumn Header="Change" Binding="{Binding QuantityChange, StringFormat={}{0:0.###}}" Width="0.6*"/>
+                            <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="0.7*"/>
                             <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="1.2*"/>
                             <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="1.5*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>
+
+                <TextBlock Text="Work orders for this part" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <WrapPanel>
+                    <TextBlock Text="Qty to make" VerticalAlignment="Center" Margin="0,0,6,8"/>
+                    <TextBox Text="{Binding MakeQty}" Width="70"/>
+                    <Button Content="Make more" Style="{StaticResource AccentButton}" Command="{Binding MakeMoreCommand}" Margin="8,0,8,8"/>
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding MakeOrders}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Work order" Binding="{Binding Number, StringFormat=#{0}}" Width="0.7*"/>
+                        <DataGridTextColumn Header="Quantity" Binding="{Binding MakeQty, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                        <DataGridTextColumn Header="Scheduled" Binding="{Binding ScheduledDate, StringFormat=d}" Width="0.8*"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.8*"/>
+                        <DataGridCheckBoxColumn Header="In stock" Binding="{Binding MakeReceived}" Width="0.5*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Explosion &amp; shortages" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <WrapPanel>
+                    <TextBlock Text="Build quantity" VerticalAlignment="Center" Margin="0,0,6,8"/>
+                    <TextBox Text="{Binding BuildQty, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+                    <TextBlock Text="Uses the saved bill of materials (save after changing it)." Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="10,0,0,8"/>
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding Explosion}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="200">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="0.4*"/>
+                        <DataGridTextColumn Header="Part" Binding="{Binding Indent}" Width="3*" FontFamily="Consolas"/>
+                        <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="0.8*"/>
+                        <DataGridTextColumn Header="Required" Binding="{Binding Need, StringFormat={}{0:0.###}}" Width="0.7*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="Parts needed vs. available" FontWeight="Bold" Margin="0,10,0,4"/>
+                <DataGrid ItemsSource="{Binding Needs}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="200">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Part" Binding="{Binding Label}" Width="3*"/>
+                        <DataGridTextColumn Header="Required" Binding="{Binding Need, StringFormat={}{0:0.###}}" Width="0.7*"/>
+                        <DataGridTextColumn Header="Available" Binding="{Binding Available, StringFormat={}{0:0.###}}" Width="0.7*"/>
+                        <DataGridTextColumn Header="Short" Binding="{Binding Short, StringFormat={}{0:0.###}}" Width="0.7*" Foreground="{StaticResource DangerBrush}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <Button Content="Create purchase orders / work orders for shortages" Command="{Binding OrderShortagesCommand}" HorizontalAlignment="Left" Margin="0,8,0,12"
+                        Visibility="{Binding HasShortages, Converter={StaticResource BoolToVisibility}}"/>
             </StackPanel>
         </ScrollViewer>
 

@@ -233,7 +233,7 @@ public class ProjectFinance
         foreach (var d in Invoices.Where(d => d.Balance > 0.005m))
             rows.Add(new CashRow { Date = d.EffectiveDue, Kind = "in", Type = "Invoice due", What = $"Invoice #{d.Number}", Party = d.CustomerName, In = d.Balance });
         foreach (var p in Pos.Where(p => p.Remaining > 0.005m))
-            rows.Add(new CashRow { Date = p.Order.Date.AddDays(30), Kind = "out", Type = "Vendor balance due", What = $"PO #{p.Order.Number}", Party = p.Order.Vendor?.Name ?? "", Out = p.Remaining });
+            rows.Add(new CashRow { Date = p.Order.DeliveryDate ?? p.Order.Date.AddDays(30), Kind = "out", Type = "Vendor balance due", What = $"PO #{p.Order.Number}", Party = p.Order.Vendor?.Name ?? "", Out = p.Remaining });
         rows = rows.OrderBy(r => r.Date).ThenBy(r => r.Kind == "in" ? 0 : 1).ToList();
         var run = cashNow;
         foreach (var r in rows) { run += r.In - r.Out; r.Balance = run; }

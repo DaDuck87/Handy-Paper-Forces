@@ -99,6 +99,12 @@ public partial class ClientDetailWindow : Window
         catch (Exception ex) { MessageBox.Show($"Could not create the statement: {ex.Message}", "Statement"); }
     }
 
+    private void Folder_Click(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(AppDbContext.JobFolder(_client.Name, null)) { UseShellExecute = true }); }
+        catch (Exception ex) { MessageBox.Show("Could not open the folder: " + ex.Message, "Documents folder"); }
+    }
+
     private void EmailStatement_Click(object sender, RoutedEventArgs e)
     {
         using var db = new AppDbContext();
