@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using HandyPaperForces.Data;
+using Microsoft.Data.Sqlite;
 
 namespace HandyPaperForces.Services;
 
@@ -44,11 +45,22 @@ public static class BackupService
         var folder = BackupsFolder;
         var fileName = $"backup-{DateTime.Now:yyyy-MM-dd_HHmmss}.zip";
         var path = Path.Combine(folder, fileName);
+        // Two backups in the same second (e.g. "Back up now" then a restore's safety backup)
+        // must not collide -- and must never overwrite or delete an existing backup.
+        for (int n = 2; File.Exists(path); n++)
+            path = Path.Combine(folder, $"backup-{DateTime.Now:yyyy-MM-dd_HHmmss}-{n}.zip");
 
+        // The live database can't be zipped directly: on Windows the open connection pool holds
+        // it with write access (copying it fails with "being used by another process"), and in
+        // WAL mode the newest changes are still in the -wal file. SQLite's backup API takes a
+        // complete, consistent copy while the program keeps running.
+        var snapshot = File.Exists(AppDbContext.DbPath) ? SnapshotDatabase() : null;
+        try
+        {
         using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
         {
-            if (File.Exists(AppDbContext.DbPath))
-                zip.CreateEntryFromFile(AppDbContext.DbPath, "handypaperforces.db");
+            if (snapshot != null)
+                zip.CreateEntryFromFile(snapshot, "handypaperforces.db");
 
             if (Directory.Exists(AppDbContext.FilesFolder))
                 foreach (var file in Directory.GetFiles(AppDbContext.FilesFolder, "*", SearchOption.AllDirectories))
@@ -56,6 +68,16 @@ public static class BackupService
                     var rel = "files/" + Path.GetRelativePath(AppDbContext.FilesFolder, file).Replace('\\', '/');
                     zip.CreateEntryFromFile(file, rel);
                 }
+        }
+        }
+        catch
+        {
+            try { File.Delete(path); } catch { }   // don't leave a half-written backup in the list
+            throw;
+        }
+        finally
+        {
+            if (snapshot != null) try { File.Delete(snapshot); } catch { }
         }
 
         File.WriteAllText(MarkerFile, DateTime.Now.ToString("o"));
@@ -72,5 +94,25 @@ public static class BackupService
         }
 
         return path;
+    }
+
+    /// <summary>Writes a consistent copy of the live database to a temporary file (SQLite online
+    /// backup, so it includes changes still in the WAL and works while the file is open).
+    /// The caller deletes the returned file.</summary>
+    public static string SnapshotDatabase()
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "hpf-snapshot-" + Guid.NewGuid().ToString("N") + ".db");
+        using (var src = new SqliteConnection($"Data Source={AppDbContext.DbPath}"))
+        using (var dst = new SqliteConnection($"Data Source={temp};Pooling=False"))
+        {
+            src.Open();
+            dst.Open();
+            src.BackupDatabase(dst);
+            // Leave a plain single-file database (no -wal side file needed to read it).
+            using var cmd = dst.CreateCommand();
+            cmd.CommandText = "PRAGMA journal_mode = DELETE;";
+            cmd.ExecuteNonQuery();
+        }
+        return temp;
     }
 }

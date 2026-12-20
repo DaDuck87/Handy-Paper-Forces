@@ -382,21 +382,32 @@ public class WorkOrderEditViewModel : ViewModelBase
             .Include(h => h.BomItems).ThenInclude(b => b.ComponentHousePart).FirstOrDefault(h => h.Id == housePartId);
         if (hp == null) return "The part this work order makes no longer exists.";
         var notes = new List<string>();
+        // Old app's receiveMade: components are issued with their scrap allowance, taken from
+        // whichever locations hold them (largest first), and the finished parts are received at
+        // their rolled-up BOM cost.
+        var stock = new StockCalculator(db);
         foreach (var b in hp.BomItems)
         {
-            var need = qty * b.Quantity;
-            if (b.ComponentPart != null)
+            var need = qty * b.QuantityWithScrap;
+            int? pid = b.ComponentPart?.Id, hid = b.ComponentPart == null ? b.ComponentHousePart?.Id : null;
+            var label = b.ComponentPart?.ToString() ?? b.ComponentHousePart?.PartNumber;
+            var item = stock.Get(pid, hid);
+            if (item == null) continue;
+            if (item.OnHand < need - 0.000000001m)
             {
-                if (b.ComponentPart.QuantityOnHand < need) { notes.Add($"Not enough {b.ComponentPart} on hand (need {need:0.###}, have {b.ComponentPart.QuantityOnHand:0.###}), so it was not issued."); continue; }
-                InventoryTransactionService.Post(b.ComponentPart.Id, null, "Issue", -need, $"WO #{woNumber}", $"Used to make {hp.PartNumber}");
+                notes.Add($"Not enough {label} on hand (need {need:0.###}, have {item.OnHand:0.###}), so it was not issued.");
+                continue;
             }
-            else if (b.ComponentHousePart != null)
+            var left = need;
+            foreach (var (loc, have) in item.Locations.OrderByDescending(l => l.Value).ToList())
             {
-                if (b.ComponentHousePart.QuantityOnHand < need) { notes.Add($"Not enough {b.ComponentHousePart.PartNumber} on hand (need {need:0.###}, have {b.ComponentHousePart.QuantityOnHand:0.###}), so it was not issued."); continue; }
-                InventoryTransactionService.Post(null, b.ComponentHousePart.Id, "Issue", -need, $"WO #{woNumber}", $"Used to make {hp.PartNumber}");
+                if (left <= 0.000000001m || have <= 0) continue;
+                var take = Math.Min(have, left);
+                InventoryTransactionService.Post(pid, hid, "Issue", -take, $"WO #{woNumber}", $"Used to make {hp.PartNumber}", loc);
+                left -= take;
             }
         }
-        InventoryTransactionService.Post(null, hp.Id, "Receipt", qty, $"WO #{woNumber}", "Made in-house");
+        InventoryTransactionService.Post(null, hp.Id, "Receipt", qty, $"WO #{woNumber}", "Made in-house", "MAIN", stock.RollCost(hp.Id));
         return $"Added {qty:0.##} x {hp.PartNumber} {hp.Name} to stock." + (notes.Count > 0 ? "\n\n" + string.Join("\n", notes) : "");
     }
 

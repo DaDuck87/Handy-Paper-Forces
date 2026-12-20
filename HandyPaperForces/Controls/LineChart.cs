@@ -120,8 +120,11 @@ public class HBarList : StackPanel
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
             g.Children.Add(new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
             var track = new Grid { Height = 14, VerticalAlignment = VerticalAlignment.Center };
-            track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength((double)(value / max), GridUnitType.Star) });
-            track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.0001, 1 - (double)(value / max)), GridUnitType.Star) });
+            // A negative amount (e.g. a refund or a negative net) gets an empty bar; GridLength
+            // throws on negative sizes.
+            var frac = Math.Clamp((double)(value / max), 0, 1);
+            track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(frac, GridUnitType.Star) });
+            track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.0001, 1 - frac), GridUnitType.Star) });
             track.Children.Add(new Border { Background = bar, CornerRadius = new CornerRadius(3) });
             SetCol(track, 1, g);
             var amt = new TextBlock { Text = value.ToString("C"), FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };

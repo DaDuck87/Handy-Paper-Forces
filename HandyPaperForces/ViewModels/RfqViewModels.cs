@@ -207,6 +207,7 @@ public class RfqEditViewModel : ViewModelBase
         {
             Number = (db.PurchaseOrders.Select(p => (int?)p.Number).Max() ?? 4999) + 1,
             VendorId = vendorId,
+            ProjectId = SelectedProject?.Id,   // old app's makePO keeps the RFQ's project
             Notes = $"From RFQ #{Number}: {Subject}",
         };
         if (aw.Quote > 0)

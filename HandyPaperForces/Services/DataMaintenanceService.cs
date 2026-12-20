@@ -77,15 +77,22 @@ public static class DataMaintenanceService
 
     private static void ApplyRestore(string zipPath)
     {
-
-        // 2. Remember current user accounts.
+        // 1. Remember current user accounts (bring this database up to date first, so reading
+        //    the Users table can't fail on a column a newer version added).
         List<User> users;
         using (var db = new AppDbContext())
+        {
+            try { db.Database.Migrate(); } catch { /* read what is there */ }
             users = db.Users.AsNoTracking().ToList();
+        }
 
-        // 3. Unpack to a temp folder and check it's really one of our backups.
+        // 2. Unpack to a temp folder and check it's really one of our backups.
         var temp = Path.Combine(Path.GetTempPath(), "hpf-restore-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(temp);
+        var rollbackDb = AppDbContext.DbPath + ".before-restore";
+        var filesDst = AppDbContext.FilesFolder;
+        var rollbackFiles = filesDst.TrimEnd('\\', '/') + "-before-restore";
+        bool swapped = false;
         try
         {
             ZipFile.ExtractToDirectory(zipPath, temp);
@@ -93,7 +100,8 @@ public static class DataMaintenanceService
             if (!File.Exists(dbFile))
                 throw new InvalidOperationException("That file doesn't contain a Handy Paper Forces database.");
 
-            // 4. Swap the database file in (close pooled connections first).
+            // 3. Close pooled connections (the last close checkpoints the WAL into the .db file)
+            //    and set the current database and files aside, so a failure below can put them back.
             SqliteConnection.ClearAllPools();
             foreach (var ext in new[] { "-wal", "-shm" })
                 for (int attempt = 0; File.Exists(AppDbContext.DbPath + ext); attempt++)
@@ -104,14 +112,23 @@ public static class DataMaintenanceService
             // The previous copy of the program may still be closing; wait for it to let go of the file.
             for (int attempt = 0; ; attempt++)
             {
+                try { File.Copy(AppDbContext.DbPath, rollbackDb, overwrite: true); break; }
+                catch (IOException) when (attempt < 40) { System.Threading.Thread.Sleep(250); }
+            }
+            if (Directory.Exists(rollbackFiles)) Directory.Delete(rollbackFiles, true);
+            Directory.Move(filesDst, rollbackFiles);
+            Directory.CreateDirectory(filesDst);
+            swapped = true;
+
+            // 4. Swap the database file in.
+            for (int attempt = 0; ; attempt++)
+            {
                 try { File.Copy(dbFile, AppDbContext.DbPath, overwrite: true); break; }
                 catch (IOException) when (attempt < 40) { System.Threading.Thread.Sleep(250); }
             }
 
             // 5. Swap attached files in.
             var filesSrc = Path.Combine(temp, "files");
-            var filesDst = AppDbContext.FilesFolder;
-            foreach (var f in Directory.GetFiles(filesDst, "*", SearchOption.AllDirectories)) File.Delete(f);
             if (Directory.Exists(filesSrc))
                 foreach (var f in Directory.GetFiles(filesSrc, "*", SearchOption.AllDirectories))
                 {
@@ -121,19 +138,41 @@ public static class DataMaintenanceService
                 }
 
             // 6. Bring an older backup up to the current schema, then put the user accounts back.
-            using var db2 = new AppDbContext { SuppressTracking = true };
-            db2.Database.Migrate();
-            db2.Users.RemoveRange(db2.Users.ToList());
-            db2.SaveChanges();
-            var employeeIds = db2.Employees.Select(e => e.Id).ToHashSet();
-            foreach (var u in users)
+            using (var db2 = new AppDbContext { SuppressTracking = true })
             {
-                u.Employee = null;
-                if (u.EmployeeId is int eid && !employeeIds.Contains(eid)) u.EmployeeId = null;
-                db2.Users.Add(u);
+                db2.Database.Migrate();
+                db2.Users.RemoveRange(db2.Users.ToList());
+                db2.SaveChanges();
+                var employeeIds = db2.Employees.Select(e => e.Id).ToHashSet();
+                foreach (var u in users)
+                {
+                    u.Employee = null;
+                    if (u.EmployeeId is int eid && !employeeIds.Contains(eid)) u.EmployeeId = null;
+                    db2.Users.Add(u);
+                }
+                db2.ActivityLog.Add(new ActivityLogEntry { User = AppDbContext.CurrentUserName, Text = $"Restored backup {Path.GetFileName(zipPath)}" });
+                db2.SaveChanges();
             }
-            db2.ActivityLog.Add(new ActivityLogEntry { User = AppDbContext.CurrentUserName, Text = $"Restored backup {Path.GetFileName(zipPath)}" });
-            db2.SaveChanges();
+            SqliteConnection.ClearAllPools();
+
+            // Success: drop the set-aside copies.
+            try { File.Delete(rollbackDb); } catch { }
+            try { Directory.Delete(rollbackFiles, true); } catch { }
+        }
+        catch
+        {
+            if (swapped)
+            {
+                // Put the data that was there before back exactly as it was.
+                SqliteConnection.ClearAllPools();
+                foreach (var ext in new[] { "-wal", "-shm" })
+                    try { File.Delete(AppDbContext.DbPath + ext); } catch { }
+                File.Copy(rollbackDb, AppDbContext.DbPath, overwrite: true);
+                try { File.Delete(rollbackDb); } catch { }
+                try { Directory.Delete(filesDst, true); } catch { }
+                Directory.Move(rollbackFiles, filesDst);
+            }
+            throw;
         }
         finally
         {
@@ -231,6 +270,15 @@ public static class DataMaintenanceService
                     cmd.CommandText = "UPDATE Users SET EmployeeId = NULL;";
                     cmd.ExecuteNonQuery();
                 }
+                // The preloaded system types and estimator components were just deleted with
+                // everything else; mark them to be preloaded again (otherwise the System
+                // Calculator and time estimates are left with an empty list for good).
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.Transaction = tx;
+                    cmd.CommandText = "UPDATE Companies SET SystemsSeeded = 0;";
+                    cmd.ExecuteNonQuery();
+                }
                 tx.Commit();
             }
             using (var cmd = conn.CreateCommand())
@@ -248,13 +296,18 @@ public static class DataMaintenanceService
         }
         catch { /* best-effort */ }
 
-        using var db2 = new AppDbContext { SuppressTracking = true };
-        db2.ActivityLog.Add(new ActivityLogEntry { User = AppDbContext.CurrentUserName, Text = "Deleted the database (users and company information kept)" });
-        db2.SaveChanges();
+        using (var db2 = new AppDbContext { SuppressTracking = true })
+        {
+            db2.ActivityLog.Add(new ActivityLogEntry { User = AppDbContext.CurrentUserName, Text = "Deleted the database (users and company information kept)" });
+            db2.SaveChanges();
+        }
+        try { AppDbContext.SeedSystemsIfNeeded(); } catch { /* re-seeded at next start-up otherwise */ }
     }
 
     public static void RestartApp()
     {
+        // Let go of the database before the new copy starts (it may need to swap the file in).
+        SqliteConnection.ClearAllPools();
         var exe = Environment.ProcessPath;
         if (!string.IsNullOrEmpty(exe))
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });

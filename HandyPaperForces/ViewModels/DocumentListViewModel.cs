@@ -84,6 +84,14 @@ public class DocumentListViewModel : ViewModelBase
         var entity = db.Documents.Find(Selected.Id);
         if (entity != null)
         {
+            // Expenses billed on this invoice become unbilled again (otherwise they stay marked
+            // "billed" on an invoice that no longer exists and can never be billed again).
+            foreach (var exp in db.Expenses.Where(x => x.DocumentId == entity.Id).ToList())
+            {
+                exp.IsBilled = false;
+                exp.DocumentId = null;
+                exp.BilledPrice = 0;
+            }
             db.Documents.Remove(entity);
             db.SaveChanges();
         }

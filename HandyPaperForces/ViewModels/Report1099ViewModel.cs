@@ -18,6 +18,11 @@ public class Report1099ViewModel : ViewModelBase
 
     public ObservableCollection<Report1099Row> Rows { get; } = new();
 
+    /// <summary>1099-NEC reporting threshold: $600 through tax year 2025, $2,000 from 2026
+    /// (same rule as the Reports page and the original app).</summary>
+    public decimal Threshold => SelectedYear >= 2026 ? 2000m : 600m;
+    public string ThresholdText => $"Subcontractors paid {Threshold:C0} or more in {SelectedYear} (1099-NEC). Confirm with your accountant.";
+
     public RelayCommand RefreshCommand { get; }
 
     public Report1099ViewModel()
@@ -34,6 +39,8 @@ public class Report1099ViewModel : ViewModelBase
     public void Reload()
     {
         Rows.Clear();
+        OnPropertyChanged(nameof(Threshold));
+        OnPropertyChanged(nameof(ThresholdText));
         using var db = new AppDbContext();
 
         // SQLite's EF Core provider can't translate Sum() over decimal into SQL, so pull the
@@ -50,7 +57,7 @@ public class Report1099ViewModel : ViewModelBase
                 TaxId = g.Key.VendorTaxId,
                 TotalPaid = g.Sum(x => x.Amount)
             })
-            .Where(r => r.TotalPaid >= 600m)
+            .Where(r => r.TotalPaid >= Threshold)
             .OrderByDescending(r => r.TotalPaid)
             .ToList();
 

@@ -17,6 +17,28 @@ public static class DocumentPdfBuilder
     /// Renders the given document (Invoice or Estimate) to a PDF file under
     /// %APPDATA%\HandyPaperForces\pdf\ and returns the full path to the file.
     /// </summary>
+    /// <summary>The same PDF name is reused each time; if that file is still open in a PDF viewer
+    /// (Windows locks it), a time-stamped name is used instead of failing.</summary>
+    public static string WritablePath(string path)
+    {
+        if (!File.Exists(path)) return path;
+        try
+        {
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            return path;
+        }
+        catch (IOException)
+        {
+            return Path.Combine(Path.GetDirectoryName(path)!,
+                $"{Path.GetFileNameWithoutExtension(path)}-{DateTime.Now:yyyyMMddHHmmss}{Path.GetExtension(path)}");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Path.Combine(Path.GetDirectoryName(path)!,
+                $"{Path.GetFileNameWithoutExtension(path)}-{DateTime.Now:yyyyMMddHHmmss}{Path.GetExtension(path)}");
+        }
+    }
+
     public static string Generate(HandyPaperForces.Models.Document doc, Company company)
     {
         var typeLabel = doc.Type == DocType.Invoice ? "Invoice" : "Estimate";
@@ -24,7 +46,7 @@ public static class DocumentPdfBuilder
         string? projectName = null;
         if (doc.ProjectId is int pid)
             try { using var pdb = new AppDbContext(); projectName = pdb.Projects.Find(pid)?.Name; } catch { }
-        var path = Path.Combine(AppDbContext.JobFolder(doc.CustomerName, projectName), fileName);
+        var path = WritablePath(Path.Combine(AppDbContext.JobFolder(doc.CustomerName, projectName), fileName));
 
         byte[]? qrBytes = null;
         if (doc.Type == DocType.Invoice && company.PayLinkEnabled && !string.IsNullOrWhiteSpace(company.PayLinkUrl) && doc.Balance > 0)

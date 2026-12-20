@@ -97,7 +97,8 @@ public static class UpdateService
     public static async Task DownloadAndInstallAsync(UpdateInfo info)
     {
         var installDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-        var exePath = Process.GetCurrentProcess().MainModule!.FileName!;
+        var exePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule!.FileName!;
+        var pid = Environment.ProcessId;
         var exeName = Path.GetFileName(exePath);
 
         var stagingDir = Path.Combine(Path.GetTempPath(), "HandyPaperForces_Update_" + Guid.NewGuid().ToString("N"));
@@ -123,11 +124,15 @@ public static class UpdateService
             throw new InvalidOperationException("The downloaded update doesn't contain " + exeName + ".");
 
         var batPath = Path.Combine(stagingDir, "apply_update.bat");
+        // Waits for *this* process (by id, so another open copy can't stall it forever) to exit.
+        // chcp 65001: the script is written as UTF-8, so folder names with accents still work.
+        // ping is used as the delay because timeout.exe fails when the window has no console input.
         var script = $@"@echo off
+chcp 65001 > nul
 :wait
-tasklist /fi ""imagename eq {exeName}"" | find /i ""{exeName}"" > nul
+tasklist /fi ""PID eq {pid}"" | find "" {pid} "" > nul
 if not errorlevel 1 (
-    timeout /t 1 /nobreak > nul
+    ping -n 2 127.0.0.1 > nul
     goto wait
 )
 xcopy ""{sourceDir}\*"" ""{installDir}\"" /E /Y /I > nul

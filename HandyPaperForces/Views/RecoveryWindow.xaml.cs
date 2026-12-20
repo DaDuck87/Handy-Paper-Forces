@@ -36,7 +36,8 @@ public partial class RecoveryWindow : Window
             ErrorText.Text = "That recovery key isn't right.";
             return;
         }
-        var user = db.Users.FirstOrDefault(u => u.Username == username);
+        var lowered = username.ToLower();
+        var user = db.Users.FirstOrDefault(u => u.Username.ToLower() == lowered);
         if (user == null || user.Role != "Admin")
         {
             ErrorText.Text = "No Admin account with that username.";

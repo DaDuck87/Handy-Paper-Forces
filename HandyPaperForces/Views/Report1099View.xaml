@@ -15,6 +15,7 @@
             <TextBlock Text="Tax year:" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <ComboBox Width="100" ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}"/>
             <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="12,0,0,0"/>
+            <TextBlock Text="{Binding ThresholdText}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}"/>
         </StackPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}"

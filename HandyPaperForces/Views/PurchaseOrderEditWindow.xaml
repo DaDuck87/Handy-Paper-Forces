@@ -64,7 +64,7 @@
                                             ItemsSource="{Binding ElementName=RootWindow, Path=DataContext.Categories}" Width="1*"/>
                     <DataGridTextColumn Header="DESCRIPTION" Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="2*"/>
                     <DataGridTextColumn Header="QTY" Binding="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" Width="0.5*"/>
-                    <DataGridTextColumn Header="UNIT COST" Binding="{Binding UnitCost, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" Width="0.7*"/>
+                    <DataGridTextColumn Header="UNIT COST" Binding="{Binding UnitCost, StringFormat={}{0:0.00}}" Width="0.7*"/>
                     <DataGridTextColumn Header="AMOUNT" Binding="{Binding Amount, StringFormat={}{0:C}, Mode=OneWay}" Width="0.7*" IsReadOnly="True"/>
                     <DataGridTextColumn Header="RECEIVED" Binding="{Binding QtyReceived, StringFormat={}{0:0.##}, Mode=OneWay}" Width="0.6*" IsReadOnly="True"/>
                     <DataGridTextColumn Header="RECEIVE NOW" Binding="{Binding ReceiveNow, UpdateSourceTrigger=PropertyChanged}" Width="0.7*"/>

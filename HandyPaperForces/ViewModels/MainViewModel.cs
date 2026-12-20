@@ -41,7 +41,9 @@ public class MainViewModel : ViewModelBase
     }
 
     private string _activeNav = "dashboard";
-    public string ActiveNav { get => _activeNav; set => Set(ref _activeNav, SectionOf.TryGetValue(value, out var sec) ? sec : value); }
+    public string ActiveNav { get => _activeNav; set { _activePage = value; Set(ref _activeNav, SectionOf.TryGetValue(value, out var sec) ? sec : value); } }
+    /// <summary>The page itself ("invoices"); ActiveNav holds its sidebar section ("sales").</summary>
+    private string _activePage = "dashboard";
 
     /// <summary>Every page belongs to one sidebar section; the sidebar only shows sections.</summary>
     private static readonly System.Collections.Generic.Dictionary<string, string> SectionOf = new()
@@ -104,7 +106,7 @@ public class MainViewModel : ViewModelBase
                 new HubItem("Job Profit", "Billed vs. cost for each job.", ShowJobProfitCommand),
                 new HubItem("Reports", "Ten business reports with CSV and PDF.", ShowReportsCommand),
                 new HubItem("Accountant Report", "Year-end package for your accountant.", ShowAccountantReportCommand),
-                new HubItem("1099 Report", "Contractors paid $600 or more.", ShowReport1099Command),
+                new HubItem("1099 Report", "Contractors paid $600 or more ($2,000 from 2026).", ShowReport1099Command),
             }),
             "team" => ("Team", "Employees, time and user accounts.", new[]
             {
@@ -284,7 +286,7 @@ public class MainViewModel : ViewModelBase
             MessageBoxImage.Information);
 
         // Refresh the current list if it happens to be the invoices list.
-        if (ActiveNav == "invoices") ShowInvoices();
+        if (_activePage == "invoices") ShowInvoices();
     }
 
     private void ShowClients()
@@ -402,6 +404,8 @@ public class MainViewModel : ViewModelBase
         CurrentSession.CurrentUser = null;
         AppConfig.ClearRememberedUser(); // signing out always forgets "keep me logged in"
 
+        // Don't leave the signed-out user's screen showing behind the sign-in window.
+        current?.Hide();
         var login = new LoginWindow();
         if (login.ShowDialog() != true || login.LoggedInUser == null)
         {

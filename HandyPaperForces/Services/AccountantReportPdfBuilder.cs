@@ -16,7 +16,7 @@ public static class AccountantReportPdfBuilder
         IEnumerable<AccountantCategoryRow> expensesByCategory)
     {
         var fileName = $"AccountantReport-{from:yyyyMMdd}-{to:yyyyMMdd}.pdf";
-        var path = Path.Combine(AppDbContext.PdfFolder, fileName);
+        var path = DocumentPdfBuilder.WritablePath(Path.Combine(AppDbContext.PdfFolder, fileName));
 
         QuestPDF.Settings.License = LicenseType.Community;
 

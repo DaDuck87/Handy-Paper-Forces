@@ -10,13 +10,20 @@ public class ProjectTaskViewModel : ViewModelBase
     public string Name { get => _name; set => Set(ref _name, value); }
 
     private DateTime _startDate = DateTime.Today;
-    public DateTime StartDate { get => _startDate; set => Set(ref _startDate, value); }
+    public DateTime StartDate { get => _startDate; set { if (Set(ref _startDate, value)) DatesChanged(); } }
 
     private int _durationDays = 1;
-    public int DurationDays { get => _durationDays; set => Set(ref _durationDays, value); }
+    public int DurationDays { get => _durationDays; set { if (Set(ref _durationDays, value)) DatesChanged(); } }
+
+    private void DatesChanged()
+    {
+        OnPropertyChanged(nameof(EndDate));
+        OnPropertyChanged(nameof(IsLate));
+        OnPropertyChanged(nameof(BaselineLabel));
+    }
 
     private ProjectTaskViewModel? _dependsOn;
-    public ProjectTaskViewModel? DependsOn { get => _dependsOn; set => Set(ref _dependsOn, value); }
+    public ProjectTaskViewModel? DependsOn { get => _dependsOn; set { Set(ref _dependsOn, value); OnPropertyChanged(nameof(DependsOnLabel)); } }
 
     public DateTime EndDate => HandyPaperForces.Models.ShopCalendar.EndDate(StartDate, DurationDays);
 
@@ -35,7 +42,7 @@ public class ProjectTaskViewModel : ViewModelBase
     private string _owner = "";
     public string Owner { get => _owner; set => Set(ref _owner, value); }
     private string _status = "Not started";
-    public string Status { get => _status; set => Set(ref _status, value); }
+    public string Status { get => _status; set { Set(ref _status, value); OnPropertyChanged(nameof(IsLate)); } }
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
     private decimal _hours;

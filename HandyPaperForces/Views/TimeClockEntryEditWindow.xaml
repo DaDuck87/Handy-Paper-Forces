@@ -14,9 +14,9 @@
             <Label Content="Employee"/>
             <ComboBox ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}" DisplayMemberPath="Name"/>
             <Label Content="Clock in (date and time)"/>
-            <TextBox Text="{Binding ClockIn, UpdateSourceTrigger=PropertyChanged, StringFormat=G}"/>
+            <TextBox Text="{Binding ClockIn, UpdateSourceTrigger=LostFocus, StringFormat=G}"/>
             <Label Content="Clock out (date and time, blank if still clocked in)"/>
-            <TextBox Text="{Binding ClockOut, UpdateSourceTrigger=PropertyChanged, StringFormat=G, TargetNullValue=''}"/>
+            <TextBox Text="{Binding ClockOut, UpdateSourceTrigger=LostFocus, StringFormat=G, TargetNullValue=''}"/>
             <Label Content="Job (work order or project)"/>
             <ComboBox ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}"/>
             <Label Content="Hours entered by hand (leave blank to use clock in / out)"/>

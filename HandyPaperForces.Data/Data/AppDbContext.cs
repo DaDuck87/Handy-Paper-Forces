@@ -452,8 +452,18 @@ public class AppDbContext : DbContext
     {
         var ids = ChangeTracker.Entries<Project>().Where(e => e.State == EntityState.Deleted).Select(e => e.Entity.Id).ToList();
         if (ids.Count == 0) return;
-        foreach (var t in ProjectTasks.Where(t => ids.Contains(t.ProjectId)).ToList())
-            t.DependsOnTaskId = null;
+        // Rows not loaded here: clear their links in the database directly. (Loading them and
+        // clearing the property isn't enough: EF orders the cascade deletes by the links the rows
+        // had when loaded, and two tasks that wait on each other have no valid order.)
+        var sql = "UPDATE \"ProjectTasks\" SET \"DependsOnTaskId\" = NULL WHERE \"ProjectId\" IN (" + string.Join(",", ids) + ")"; // ids are ints
+        Database.ExecuteSqlRaw(sql);
+        // Rows already loaded: forget the link as if it had never been there.
+        foreach (var e in ChangeTracker.Entries<ProjectTask>().Where(e => ids.Contains(e.Entity.ProjectId)).ToList())
+        {
+            var dep = e.Property(t => t.DependsOnTaskId);
+            dep.CurrentValue = null;
+            dep.OriginalValue = null;
+        }
     }
 
     private void TrackChanges()
@@ -572,10 +582,29 @@ public class AppDbContext : DbContext
             if (type.GetProperty(nav.Name)?.GetValue(entity) is System.Collections.IEnumerable kids)
                 foreach (var kid in kids) ClearReferenceNavigations(db, kid);
 
+        // Tasks that wait on each other in a loop can't be inserted in any order: cut the loop.
+        if (entity is Project proj)
+        {
+            var byId = proj.Tasks.Where(x => x.Id != 0).ToDictionary(x => x.Id);
+            foreach (var task in proj.Tasks)
+            {
+                var seen = new HashSet<int>();
+                for (var cur = task.DependsOnTaskId; cur is int c && byId.TryGetValue(c, out var next); cur = next.DependsOnTaskId)
+                {
+                    if (c == task.Id) { task.DependsOnTaskId = null; break; }
+                    if (!seen.Add(c)) break;
+                }
+            }
+        }
+
         db.Add(entity);
         db.Trash.Remove(t);
         db.ActivityLog.Add(new ActivityLogEntry { User = CurrentUserName, Text = $"Restored from trash: {t.KindLabel.ToLowerInvariant()} {t.Label}" });
-        db.SaveChanges();
+        try { db.SaveChanges(); }
+        catch (Exception ex) when (ex is DbUpdateException or InvalidOperationException)
+        {
+            return "It couldn't be put back: " + (ex.InnerException?.Message ?? ex.Message);
+        }
         return null;
     }
 

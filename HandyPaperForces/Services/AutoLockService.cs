@@ -42,16 +42,21 @@ public static class AutoLockService
         var main = Application.Current.MainWindow;
         if (main == null || _locked) return;
         _locked = true;
+        // Open editor windows are NOT closed (that silently threw away unsaved work): their
+        // contents are blanked while locked and come back after the same person signs in.
+        var hidden = new System.Collections.Generic.List<(Window Win, UIElement Content, Visibility Was)>();
         try
         {
-            // Close any open dialogs first so nothing is left visible behind the lock.
             foreach (Window w in Application.Current.Windows)
-                if (w != main && w.IsVisible) { try { w.Close(); } catch { } }
+                if (w.IsVisible && w.Content is UIElement c)
+                {
+                    hidden.Add((w, c, c.Visibility));
+                    c.Visibility = Visibility.Hidden;
+                }
 
             var previousUserId = CurrentSession.CurrentUser?.Id;
-            main.Hide();
 
-            var login = new Views.LoginWindow { Title = "Handy Paper Forces - Locked" };
+            var login = new Views.LoginWindow { Title = "Handy Paper Forces - Locked", Topmost = true };
             if (login.ShowDialog() != true || login.LoggedInUser == null)
             {
                 Application.Current.Shutdown();
@@ -63,20 +68,21 @@ public static class AutoLockService
 
             if (login.LoggedInUser.Id != previousUserId)
             {
-                // Different person signed in: rebuild the main window for them.
+                // Different person signed in: close what the previous user had open and
+                // rebuild the main window for the new user.
+                foreach (Window w in Application.Current.Windows)
+                    if (w != main && w.IsVisible) { try { w.Close(); } catch { } }
                 var next = new MainWindow();
                 Application.Current.MainWindow = next;
                 next.Show();
                 main.Close();
-            }
-            else
-            {
-                main.Show();
-                main.Activate();
+                hidden.Clear();
             }
         }
         finally
         {
+            foreach (var (w, c, was) in hidden)
+                try { c.Visibility = was; } catch { }
             _locked = false;
             _lastActivity = DateTime.Now;
         }

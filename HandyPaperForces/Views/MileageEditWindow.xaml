@@ -24,7 +24,7 @@
             <Label Content="Miles"/>
             <TextBox Text="{Binding Miles, UpdateSourceTrigger=PropertyChanged}"/>
             <Label Content="Rate per mile"/>
-            <TextBox Text="{Binding RatePerMile, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}"/>
+            <TextBox Text="{Binding RatePerMile, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.00}}"/>
             <TextBlock Text="{Binding Reimbursement, StringFormat=Reimbursement: {0:C}}" FontWeight="Bold" Margin="0,8,0,0"
                        Foreground="{StaticResource AccentBrush}"/>
             <Label Content="Notes"/>

@@ -80,13 +80,52 @@ public class DataSettingsViewModel : ViewModelBase
         if (string.Equals(Path.GetFullPath(newFolder), Path.GetFullPath(CurrentFolder), StringComparison.OrdinalIgnoreCase))
             return;
 
+        var fullNew = Path.GetFullPath(newFolder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        var fullCur = Path.GetFullPath(CurrentFolder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        if (fullNew.StartsWith(fullCur, StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show("Choose a folder that is not inside the current data folder.", "Data folder",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // A folder that already holds Handy Paper Forces data (e.g. a shared folder another
+        // computer uses) must not be overwritten silently.
+        bool copy = true;
+        if (File.Exists(Path.Combine(newFolder, "handypaperforces.db")))
+        {
+            var ans = MessageBox.Show(
+                "That folder already has Handy Paper Forces data in it.\n\n" +
+                "Yes = use the data that's already there (nothing is copied or overwritten).\n" +
+                "No = replace it with the data from this computer.\n" +
+                "Cancel = don't change anything.",
+                "Data folder", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+            if (ans == MessageBoxResult.Cancel) return;
+            copy = ans == MessageBoxResult.No;
+        }
+
         try
         {
-            CopyDirectory(CurrentFolder, newFolder);
+            if (copy)
+            {
+                BackupService.BackupNow();   // safety copy in the current folder
+                CopyDirectory(CurrentFolder, newFolder);
+                // The live database is copied with SQLite's backup API (consistent, includes the WAL).
+                var snap = BackupService.SnapshotDatabase();
+                try
+                {
+                    File.Copy(snap, Path.Combine(newFolder, "handypaperforces.db"), overwrite: true);
+                    foreach (var ext in new[] { "-wal", "-shm" })
+                        File.Delete(Path.Combine(newFolder, "handypaperforces.db" + ext));
+                }
+                finally { try { File.Delete(snap); } catch { } }
+            }
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             AppConfig.SetCustomDataRoot(newFolder);
             CurrentFolder = newFolder;
             MessageBox.Show(
-                "Your data has been copied to the new folder. Please restart Handy Paper Forces for the change to take full effect.",
+                (copy ? "Your data has been copied to the new folder. " : "Handy Paper Forces now uses the data in that folder. ") +
+                "Please restart Handy Paper Forces for the change to take full effect.",
                 "Data folder changed", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -109,7 +148,26 @@ public class DataSettingsViewModel : ViewModelBase
         try
         {
             if (File.Exists(dlg.FileName)) File.Delete(dlg.FileName);
-            ZipFile.CreateFromDirectory(CurrentFolder, dlg.FileName);
+            // The live database is held open (and part of it may still be in the -wal file), so it
+            // is exported from a consistent SQLite snapshot instead of being zipped directly.
+            var root = Path.GetFullPath(CurrentFolder);
+            var live = Path.GetFullPath(AppDbContext.DbPath);
+            var target = Path.GetFullPath(dlg.FileName);
+            var snap = BackupService.SnapshotDatabase();
+            try
+            {
+                using var zip = ZipFile.Open(dlg.FileName, ZipArchiveMode.Create);
+                zip.CreateEntryFromFile(snap, Path.GetFileName(live));
+                foreach (var f in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
+                {
+                    var full = Path.GetFullPath(f);
+                    if (full.Equals(target, StringComparison.OrdinalIgnoreCase) ||
+                        full.StartsWith(live, StringComparison.OrdinalIgnoreCase)) continue; // .db, -wal, -shm
+                    try { zip.CreateEntryFromFile(full, Path.GetRelativePath(root, full).Replace('\\', '/')); }
+                    catch (IOException) { /* a file another program has locked is skipped */ }
+                }
+            }
+            finally { try { File.Delete(snap); } catch { } }
             MessageBox.Show("Export complete.", "Export data", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -192,7 +250,12 @@ public class DataSettingsViewModel : ViewModelBase
     {
         Directory.CreateDirectory(destDir);
         foreach (var file in Directory.GetFiles(sourceDir))
-            File.Copy(file, Path.Combine(destDir, Path.GetFileName(file)), overwrite: true);
+        {
+            var name = Path.GetFileName(file);
+            // The live database (and its WAL/SHM side files) is copied separately from a snapshot.
+            if (name.StartsWith("handypaperforces.db", StringComparison.OrdinalIgnoreCase)) continue;
+            File.Copy(file, Path.Combine(destDir, name), overwrite: true);
+        }
         foreach (var dir in Directory.GetDirectories(sourceDir))
             CopyDirectory(dir, Path.Combine(destDir, Path.GetFileName(dir)));
     }

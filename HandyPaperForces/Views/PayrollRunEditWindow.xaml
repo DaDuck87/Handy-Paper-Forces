@@ -51,11 +51,11 @@
                       Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Employee" Binding="{Binding EmployeeName}" Width="1.4*" IsReadOnly="True"/>
-                    <DataGridTextColumn Header="Hourly rate" Binding="{Binding HourlyRate, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" Width="0.9*"/>
-                    <DataGridTextColumn Header="Regular hrs" Binding="{Binding RegularHours, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" Width="0.9*"/>
-                    <DataGridTextColumn Header="OT hrs" Binding="{Binding OvertimeHours, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}" Width="0.8*"/>
-                    <DataGridTextColumn Header="Mileage" Binding="{Binding MileageReimbursement, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:C}}" Width="0.9*"/>
-                    <DataGridTextColumn Header="Salary" Binding="{Binding FlatPay, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:C}}" Width="0.8*"/>
+                    <DataGridTextColumn Header="Hourly rate" Binding="{Binding HourlyRate, StringFormat={}{0:0.00}}" Width="0.9*"/>
+                    <DataGridTextColumn Header="Regular hrs" Binding="{Binding RegularHours, StringFormat={}{0:0.00}}" Width="0.9*"/>
+                    <DataGridTextColumn Header="OT hrs" Binding="{Binding OvertimeHours, StringFormat={}{0:0.00}}" Width="0.8*"/>
+                    <DataGridTextColumn Header="Mileage" Binding="{Binding MileageReimbursement, StringFormat={}{0:0.00}}" Width="0.9*"/>
+                    <DataGridTextColumn Header="Salary" Binding="{Binding FlatPay, StringFormat={}{0:0.00}}" Width="0.8*"/>
                     <DataGridTextColumn Header="Gross pay" Binding="{Binding GrossPay, StringFormat={}{0:C}}" Width="0.9*" IsReadOnly="True"/>
                     <DataGridTextColumn Header="Withheld %" Binding="{Binding WithholdingPct, UpdateSourceTrigger=PropertyChanged}" Width="0.7*"/>
                     <DataGridTextColumn Header="Net pay" Binding="{Binding NetPay, StringFormat={}{0:C}}" Width="0.9*" IsReadOnly="True"/>

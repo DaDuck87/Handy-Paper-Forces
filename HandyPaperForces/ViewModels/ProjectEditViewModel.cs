@@ -344,6 +344,17 @@ public class ProjectEditViewModel : ViewModelBase
             if (t.DependsOn != null && (t.DependsOn.IsPhase || !Tasks.Contains(t.DependsOn))) t.DependsOn = null;
             if (t.Phase != null && (!t.Phase.IsPhase || t.IsPhase || !Tasks.Contains(t.Phase))) t.Phase = null;
         }
+        // Break any "waits on" loop (e.g. from imported data): it can't be scheduled, and the
+        // database can't delete/replace rows that point at each other in a circle.
+        foreach (var t in Tasks)
+        {
+            var seen = new HashSet<ProjectTaskViewModel>();
+            for (var cur = t.DependsOn; cur != null; cur = cur.DependsOn)
+            {
+                if (cur == t) { t.DependsOn = null; break; }   // t is on a loop: cut it here
+                if (!seen.Add(cur)) break;                      // a loop further on; cut when we reach its members
+            }
+        }
     }
 
     /// <summary>Phases stretch over the tasks in them.</summary>
@@ -484,6 +495,13 @@ public class ProjectEditViewModel : ViewModelBase
         FitPhases();
 
         // Replace tasks, assemblies and components wholesale, same pattern used for document line items.
+        // The old rows' "waits on" links are cleared first: rows that point at each other can't be
+        // deleted in one go (SQLite checks each delete; a loop has no safe order).
+        if (entity.Tasks.Any(t => t.DependsOnTaskId != null))
+        {
+            foreach (var t in entity.Tasks) t.DependsOnTaskId = null;
+            db.SaveChanges();
+        }
         entity.Tasks.Clear();
         entity.Components.Clear();
         entity.Assemblies.Clear();
@@ -536,19 +554,22 @@ public class ProjectEditViewModel : ViewModelBase
         ScheduleCascadeService.Recalculate(entity.Id);
 
         // Reload computed start dates back into the VM collection so the Gantt view reflects the cascade.
-        var refreshed = db.ProjectTasks.Where(t => t.ProjectId == entity.Id).ToDictionary(t => t.Id);
+        // (AsNoTracking: this context still tracks the tasks with their pre-cascade dates, and a
+        // tracked query would hand those stale copies back instead of what the cascade saved.)
+        var refreshed = db.ProjectTasks.AsNoTracking().Where(t => t.ProjectId == entity.Id).ToDictionary(t => t.Id);
         foreach (var t in Tasks)
         {
             if (vmToEntity.TryGetValue(t, out var e) && refreshed.TryGetValue(e.Id, out var fresh))
             {
                 t.Id = fresh.Id;
                 t.StartDate = fresh.StartDate;
+                e.StartDate = fresh.StartDate;
             }
         }
         // Cascade may have moved tasks; stretch phases again and store that.
         FitPhases();
         foreach (var t in Tasks.Where(t => t.IsPhase))
-            if (refreshed.TryGetValue(t.Id, out var ph)) { ph.StartDate = t.StartDate; ph.DurationDays = t.DurationDays; ph.PercentComplete = t.PercentComplete; }
+            if (vmToEntity.TryGetValue(t, out var ph)) { ph.StartDate = t.StartDate; ph.DurationDays = t.DurationDays; ph.PercentComplete = t.PercentComplete; }
         db.SaveChanges();
         CreateInvoiceCommand.RaiseCanExecuteChanged();
         CreateEstimateCommand.RaiseCanExecuteChanged();

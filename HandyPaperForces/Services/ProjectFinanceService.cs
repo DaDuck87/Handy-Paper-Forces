@@ -120,7 +120,9 @@ public class ProjectFinance
 
         foreach (var inv in invoices)
         {
-            f.Billed += inv.Subtotal;
+            // Old app's pf(): billed = invoice totals (with tax), so "still owed" = billed - received
+            // (payments include the tax) is the real unpaid balance.
+            f.Billed += inv.Total;
             var total = inv.Total;
             foreach (var pay in inv.Payments)
             {

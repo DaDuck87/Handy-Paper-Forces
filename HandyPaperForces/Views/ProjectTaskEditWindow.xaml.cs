@@ -82,6 +82,19 @@ public partial class ProjectTaskEditWindow : Window
             MessageBox.Show("Duration must be a whole number of days (1 or more).", "Invalid duration", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        // A task can't (directly or through others) wait on itself: that loop makes the schedule
+        // impossible to work out and stops the project from saving.
+        if (!phase && DependsOnBox.SelectedItem is ProjectTaskViewModel dep)
+        {
+            var seen = new HashSet<ProjectTaskViewModel>();
+            for (var cur = dep; cur != null && seen.Add(cur); cur = cur.DependsOn)
+                if (cur == Result)
+                {
+                    MessageBox.Show($"\"{dep.Name}\" already waits on this task, so this task can't wait on it.",
+                        "Depends on", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+        }
         if (!int.TryParse(PercentBox.Text, out var pct)) pct = 0;
         decimal.TryParse(HoursBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var hours);
 

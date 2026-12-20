@@ -26,7 +26,8 @@ public class LoginViewModel : ViewModelBase
     public User? TryLogin(string password)
     {
         using var db = new AppDbContext();
-        var user = db.Users.FirstOrDefault(u => u.Username == Username.Trim() && u.Active);
+        var name = Username.Trim().ToLower();
+        var user = db.Users.FirstOrDefault(u => u.Username.ToLower() == name && u.Active);
         if (user == null || !AuthService.VerifyPassword(password, user.PasswordHash))
         {
             ErrorText = "Incorrect username or password.";

@@ -37,6 +37,14 @@ public static class KeyboardShortcuts
         else if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
         {
             if (Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true } || Keyboard.FocusedElement is DatePicker { IsDropDownOpen: true }) return;
+            // Esc while typing in a grid cell cancels that cell's edit (DataGrid's own behavior);
+            // it must not close the whole window and throw away everything else that was entered.
+            for (var d = Keyboard.FocusedElement as DependencyObject; d != null; d = (d is Visual ? VisualTreeHelper.GetParent(d) : null) ?? LogicalTreeHelper.GetParent(d))
+            {
+                if (d is DataGridCell { IsEditing: true }) return;
+                if (d is ComboBox { IsDropDownOpen: true } || d is DatePicker { IsDropDownOpen: true }) return;
+                if (d is Window) break;
+            }
             e.Handled = true;
             w.Close();
         }

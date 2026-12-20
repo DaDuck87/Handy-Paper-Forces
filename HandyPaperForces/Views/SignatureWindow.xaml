@@ -16,7 +16,7 @@
         </StackPanel>
 
         <Border Grid.Row="1" BorderBrush="#999" BorderThickness="1" Background="{StaticResource SurfaceBrush}" Margin="0,8">
-            <InkCanvas x:Name="Canvas"/>
+            <InkCanvas x:Name="Canvas" Background="White"/>
         </Border>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">

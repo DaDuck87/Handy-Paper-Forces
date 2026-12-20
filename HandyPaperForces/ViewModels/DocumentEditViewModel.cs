@@ -162,7 +162,7 @@ public class DocumentEditViewModel : ViewModelBase
     // ---- Payments received (Invoices only) ----
     public ObservableCollection<PaymentEditViewModel> Payments { get; } = new();
     public decimal AmountPaid => Payments.Sum(p => p.Amount);
-    public decimal Balance => Total - AmountPaid;
+    public decimal Balance => Math.Max(Total - AmountPaid, 0);   // old app: never below zero
 
     public RelayCommand AddPaymentCommand { get; }
     public RelayCommand RemovePaymentCommand { get; }
@@ -176,7 +176,17 @@ public class DocumentEditViewModel : ViewModelBase
 
     // ---- Recurring invoices (Invoices only) ----
     private bool _isRecurring;
-    public bool IsRecurring { get => _isRecurring; set => Set(ref _isRecurring, value); }
+    public bool IsRecurring
+    {
+        get => _isRecurring;
+        set
+        {
+            // Turning repeat on: the next copy is due one cycle after this invoice, not today
+            // (a next date of today made a duplicate of this invoice at the next start-up).
+            if (Set(ref _isRecurring, value) && value && (NextRunDate == null || NextRunDate <= Date))
+                NextRunDate = RecurringInvoiceService.Advance(Date, RecurrenceFrequency);
+        }
+    }
 
     public string[] RecurrenceFrequencyOptions { get; } = { "Weekly", "Monthly", "Quarterly", "Yearly" };
 
@@ -357,10 +367,17 @@ public class DocumentEditViewModel : ViewModelBase
             () => { if (SelectedPayment != null) Payments.Remove(SelectedPayment); },
             () => SelectedPayment != null);
 
-        Payments.CollectionChanged += (_, _) =>
+        // Editing an amount in the payments grid must update Paid / Balance too, not just add/remove.
+        void PaymentsChanged()
         {
             OnPropertyChanged(nameof(AmountPaid));
             OnPropertyChanged(nameof(Balance));
+        }
+        foreach (var p in Payments) p.PropertyChanged += (_, _) => PaymentsChanged();
+        Payments.CollectionChanged += (_, e) =>
+        {
+            if (e.NewItems != null) foreach (PaymentEditViewModel p in e.NewItems) p.PropertyChanged += (_, _) => PaymentsChanged();
+            PaymentsChanged();
         };
 
         AddAttachmentCommand = new RelayCommand(AddAttachment, () => IsSaved);
@@ -497,6 +514,8 @@ public class DocumentEditViewModel : ViewModelBase
         }
     }
 
+    private readonly System.Collections.Generic.Dictionary<PaymentEditViewModel, Payment> newPayments = new();
+
     public void Save()
     {
         using var db = new AppDbContext();
@@ -564,16 +583,22 @@ public class DocumentEditViewModel : ViewModelBase
 
         if (Type == DocType.Invoice)
         {
-            entity.Payments.Clear();
+            // Update payments in place (matched by Id) so saving an invoice doesn't delete and
+            // re-add every payment -- which also filled the activity log with false entries.
+            var keep = Payments.Where(p => p.Id != 0).Select(p => p.Id).ToHashSet();
+            newPayments.Clear();
+            foreach (var gone in entity.Payments.Where(p => !keep.Contains(p.Id)).ToList())
+                entity.Payments.Remove(gone);
             foreach (var p in Payments)
-                entity.Payments.Add(new Payment
-                {
-                    Date = p.Date,
-                    Method = p.Method,
-                    Reference = p.Reference.Trim(),
-                    Amount = p.Amount,
-                    Notes = p.Notes.Trim()
-                });
+            {
+                var row = p.Id != 0 ? entity.Payments.FirstOrDefault(x => x.Id == p.Id) : null;
+                if (row == null) { row = new Payment(); entity.Payments.Add(row); newPayments[p] = row; }
+                row.Date = p.Date;
+                row.Method = p.Method;
+                row.Reference = p.Reference.Trim();
+                row.Amount = p.Amount;
+                row.Notes = p.Notes.Trim();
+            }
         }
 
         bool wasNew = _id == null;
@@ -581,6 +606,9 @@ public class DocumentEditViewModel : ViewModelBase
         db.SaveChanges();
 
         if (wasNew) _id = entity.Id;
+
+        // New payment rows now have Ids; remember them so the next save updates instead of re-adding.
+        foreach (var (vm, row) in newPayments) vm.Id = row.Id;
 
         if (_pendingBilledExpenseIds.Count > 0)
         {

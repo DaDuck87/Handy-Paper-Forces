@@ -69,6 +69,12 @@ public class UsersViewModel : ViewModelBase
 
         using var db = new AppDbContext();
         var entity = db.Users.Find(Selected.Id);
+        if (entity != null && entity.Role == "Admin" && entity.Active && !db.Users.Any(u => u.Id != entity.Id && u.Role == "Admin" && u.Active))
+        {
+            MessageBox.Show("This is the only active Admin account, so it can't be deleted.", "Can't delete",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         if (entity != null)
         {
             db.Users.Remove(entity);

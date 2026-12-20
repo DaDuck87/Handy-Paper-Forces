@@ -92,7 +92,7 @@ public class DashboardViewModel : ViewModelBase
 
         OpenWorkOrdersCount = db.WorkOrders.Count(w => w.Status != "Completed" && w.Status != "Cancelled");
 
-        OpenPurchaseOrdersCount = db.PurchaseOrders.Count(po => po.Status != "Received");
+        OpenPurchaseOrdersCount = db.PurchaseOrders.Count(po => po.Status != "Received" && po.Status != "Cancelled" && po.Status != "Closed");
 
         // Tax set-aside: Settings > General "% of net cash" applied to this year's cash in minus expenses.
         var yearStart = new DateTime(today.Year, 1, 1);

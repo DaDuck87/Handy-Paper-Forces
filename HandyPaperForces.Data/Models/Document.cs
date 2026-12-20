@@ -67,7 +67,7 @@ public class Document
     // ---- Payments received (Invoices) ----
     public List<Payment> Payments { get; set; } = new();
     public decimal AmountPaid => Payments.Sum(p => p.Amount);
-    public decimal Balance => Total - AmountPaid;
+    public decimal Balance => Math.Max(Total - AmountPaid, 0);   // old app: never below zero
 
     // ---- File attachments (Estimates) ----
     public List<Attachment> Attachments { get; set; } = new();

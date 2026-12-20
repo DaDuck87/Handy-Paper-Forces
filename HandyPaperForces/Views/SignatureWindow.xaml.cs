@@ -30,10 +30,24 @@ public partial class SignatureWindow : Window
             return;
         }
 
-        var width = (int)Canvas.ActualWidth;
-        var height = (int)Canvas.ActualHeight;
+        var width = Math.Max(1, (int)Canvas.ActualWidth);
+        var height = Math.Max(1, (int)Canvas.ActualHeight);
+        // Draw through a brush: RenderTargetBitmap.Render(Canvas) would include the canvas's
+        // position in the window and cut off part of the signature. White background and dark
+        // ink so it prints the same in light and dark theme.
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));
+            foreach (var stroke in Canvas.Strokes)
+            {
+                var copy = stroke.Clone();
+                copy.DrawingAttributes.Color = Colors.Black;
+                copy.Draw(dc);
+            }
+        }
         var rtb = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        rtb.Render(Canvas);
+        rtb.Render(dv);
 
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(rtb));

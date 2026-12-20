@@ -44,7 +44,12 @@ public static class CsvService
     /// <summary>Rows as dictionaries keyed by a normalized field name, using the given header aliases.</summary>
     public static List<Dictionary<string, string>> Records(string path, Dictionary<string, string[]> fields)
     {
-        var rows = Parse(File.ReadAllText(path).TrimStart('\uFEFF'));
+        // FileShare.ReadWrite: the CSV can still be open in Excel (which holds it for writing).
+        string text;
+        using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var reader = new StreamReader(fs, detectEncodingFromByteOrderMarks: true))
+            text = reader.ReadToEnd();
+        var rows = Parse(text.TrimStart('\uFEFF'));
         if (rows.Count < 2) return new();
         static string Norm(string s) => new string(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
         var map = new Dictionary<int, string>();

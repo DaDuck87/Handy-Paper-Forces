@@ -58,9 +58,17 @@ public class UserEditViewModel : ViewModelBase
 
         using var db = new AppDbContext();
 
-        var duplicate = db.Users.FirstOrDefault(u => u.Username == Username.Trim() && u.Id != _id);
+        var lowered = Username.Trim().ToLower();
+        var duplicate = db.Users.FirstOrDefault(u => u.Username.ToLower() == lowered && u.Id != _id);
         if (duplicate != null)
             return "That username is already taken.";
+
+        // Never leave the program without an active Admin (the recovery key only resets Admin
+        // accounts, so that would lock everyone out of Settings for good).
+        if (!(Role == "Admin" && Active) && !db.Users.Any(u => u.Id != _id && u.Role == "Admin" && u.Active))
+            return "At least one active Admin account is needed. Make another user an Admin first.";
+        if (!Active && _id != 0 && _id == Services.CurrentSession.CurrentUser?.Id)
+            return "You can't deactivate the account you're signed in with.";
 
         User entity = _id == 0 ? new User() : db.Users.Find(_id) ?? new User();
 

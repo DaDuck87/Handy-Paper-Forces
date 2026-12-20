@@ -284,7 +284,7 @@ public class SystemCalculatorViewModel : ViewModelBase
         var hoursPerDay = (ShopHours > 0 ? ShopHours : 8m) * (Workers > 0 ? Workers : 1m);
         using var db = new AppDbContext();
         var project = db.Projects.Include(p => p.Tasks).First(p => p.Id == SelectedProject.Id);
-        var last = project.Tasks.OrderByDescending(t => t.EndDate).FirstOrDefault();
+        var last = project.Tasks.Where(t => !t.IsPhase).OrderByDescending(t => t.EndDate).FirstOrDefault();   // nothing may wait on a phase
         var start = last == null ? ShopCalendar.NextWorkDay(project.StartDate) : ShopCalendar.NextWorkDay(last.EndDate.AddDays(1));
 
         ProjectTask? prev = last;

@@ -62,7 +62,7 @@ public class JobProfitViewModel : ViewModelBase
 
             Rows.Add(new JobProfitRow
             {
-                ClientName = client.Company,
+                ClientName = client.Name,
                 TotalInvoiced = invoiced,
                 TotalExpenses = expenses
             });

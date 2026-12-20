@@ -12,6 +12,14 @@ namespace HandyPaperForces;
 
 public partial class App : Application
 {
+    public App()
+    {
+        // Number boxes that save while typing (UpdateSourceTrigger=PropertyChanged) would otherwise
+        // be rewritten from the saved value on every keystroke: "1." turns back into "1", so a
+        // decimal point can't be typed. Must be set before any TextBox is created.
+        FrameworkCompatibilityPreferences.KeepTextBoxDisplaySynchronizedWithTextProperty = false;
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -19,16 +27,28 @@ public partial class App : Application
 
         // Make sure that *any* unhandled exception, anywhere in the app, shows a message
         // box instead of the app silently vanishing with no explanation.
+        // Once the main window is up, an error in one button or screen is reported and the
+        // program keeps running, so open editor windows (and unsaved work) aren't lost.
         DispatcherUnhandledException += (s, ex) =>
         {
+            LogError(ex.Exception);
+            ex.Handled = true;
+            if (Current?.MainWindow is HandyPaperForces.MainWindow { IsLoaded: true })
+            {
+                MessageBox.Show(
+                    "Something went wrong, and that action didn't finish:\n\n" + ex.Exception.Message +
+                    "\n\nThe details were saved to error-log.txt in the data folder.",
+                    "Unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
             MessageBox.Show(
                 "Handy Paper Forces hit an unexpected error and needs to close:\n\n" + ex.Exception,
                 "Unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
-            ex.Handled = true;
             Shutdown();
         };
         AppDomain.CurrentDomain.UnhandledException += (s, ex) =>
         {
+            LogError(ex.ExceptionObject);
             MessageBox.Show(
                 "Handy Paper Forces hit an unexpected error and needs to close:\n\n" + ex.ExceptionObject,
                 "Unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -57,7 +77,12 @@ public partial class App : Application
             // cleanly. (This only ever triggers once, for the very first 0.1.0 installs.)
             if (File.Exists(AppDbContext.DbPath) && !HasMigrationsHistory(AppDbContext.DbPath))
             {
-                File.Delete(AppDbContext.DbPath);
+                // Set it aside rather than deleting it, so nothing is ever destroyed outright.
+                SqliteConnection.ClearAllPools();
+                var aside = AppDbContext.DbPath + $".old-format-{DateTime.Now:yyyyMMddHHmmss}.bak";
+                File.Move(AppDbContext.DbPath, aside);
+                foreach (var ext in new[] { "-wal", "-shm" })
+                    if (File.Exists(AppDbContext.DbPath + ext)) File.Delete(AppDbContext.DbPath + ext);
             }
 
             db.Database.Migrate();
@@ -126,6 +151,16 @@ public partial class App : Application
                 "Startup error", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
+    }
+
+    private static void LogError(object error)
+    {
+        try
+        {
+            File.AppendAllText(Path.Combine(AppDbContext.DataFolder, "error-log.txt"),
+                $"---- {DateTime.Now:yyyy-MM-dd HH:mm:ss} (v{UpdateService.CurrentVersion}) ----{Environment.NewLine}{error}{Environment.NewLine}");
+        }
+        catch { /* logging must never throw */ }
     }
 
     private static bool HasMigrationsHistory(string dbPath)

@@ -69,6 +69,8 @@ public class PayrollRunEditViewModel : ViewModelBase
         GenerateCommand = new RelayCommand(GenerateFromTimeClock, () => Status == "Draft");
         FinalizeCommand = new RelayCommand(() => { Status = "Finalized"; Save(); }, () => IsSaved && Status == "Draft");
 
+        // Totals follow edits to rows loaded from a saved run too, not only freshly generated ones.
+        foreach (var it in Items) it.PropertyChanged += (_, _) => { OnPropertyChanged(nameof(TotalGrossPay)); OnPropertyChanged(nameof(TotalsText)); };
         Items.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(TotalGrossPay)); OnPropertyChanged(nameof(TotalsText)); };
     }
 
@@ -87,7 +89,7 @@ public class PayrollRunEditViewModel : ViewModelBase
         foreach (var emp in employees)
         {
             var hours = db.TimeClockEntries
-                .Where(t => t.EmployeeId == emp.Id && t.ClockOut != null
+                .Where(t => t.EmployeeId == emp.Id && (t.ClockOut != null || t.ManualHours != null)
                             && t.ClockIn.Date >= PeriodStart.Date && t.ClockIn.Date <= PeriodEnd.Date)
                 .AsEnumerable()
                 .Sum(t => t.Hours);

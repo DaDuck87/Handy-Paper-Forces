@@ -47,7 +47,7 @@
                         <Label Content="Unit"/>
                         <TextBox Text="{Binding Unit, UpdateSourceTrigger=PropertyChanged}"/>
                         <Label Content="Standard cost ($)"/>
-                        <TextBox Text="{Binding UnitCost, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.00}}"/>
+                        <TextBox Text="{Binding UnitCost, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.00}}"/>
                         <Label Content="Reorder point (reorder when stock falls below this)"/>
                         <TextBox Text="{Binding ReorderPoint, UpdateSourceTrigger=PropertyChanged}"/>
                         <Label Content="Reorder quantity (suggested qty to reorder)"/>
