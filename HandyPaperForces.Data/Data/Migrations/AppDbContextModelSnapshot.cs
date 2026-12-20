@@ -1284,6 +1284,10 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<bool?>("CriticalOverride")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DependencySpec")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("DependsOnTaskId")
                         .HasColumnType("INTEGER");
 

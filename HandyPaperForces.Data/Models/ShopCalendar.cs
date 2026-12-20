@@ -60,4 +60,25 @@ public static class ShopCalendar
         }
         return d;
     }
+
+    /// <summary>Moves a date by a number of working days (negative goes back).</summary>
+    public static DateTime AddWorkDays(DateTime d, int days)
+    {
+        d = d.Date;
+        int step = days < 0 ? -1 : 1, left = Math.Abs(days), guard = 0;
+        while (left > 0 && guard++ < 10000)
+        {
+            d = d.AddDays(step);
+            if (IsWorkDay(d)) left--;
+        }
+        return d;
+    }
+
+    /// <summary>The start date that makes a task of <paramref name="durationDays"/> working days finish on <paramref name="end"/>.</summary>
+    public static DateTime StartForEnd(DateTime end, int durationDays)
+    {
+        var e = end.Date;
+        while (Enabled && !IsWorkDay(e)) e = e.AddDays(-1);
+        return AddWorkDays(e, -(Math.Max(1, durationDays) - 1));
+    }
 }

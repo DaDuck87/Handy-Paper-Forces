@@ -303,7 +303,12 @@ public static class GanttBuilder
             {
                 var cur = t;
                 var guard = 0;
-                while (cur != null && guard++ < 500 && set.Add(cur)) cur = cur.DependsOn;
+                while (cur != null && guard++ < 500 && set.Add(cur))
+                {
+                    var c = cur;   // the dependency that drives this task's start
+                    cur = c.Deps.OrderByDescending(d => HandyPaperForces.Models.ProjectTask.Bound(d.Task.StartDate, d.Task.EndDate, d.Type, d.Lag, c.DurationDays))
+                        .FirstOrDefault()?.Task;
+                }
             }
         }
         foreach (var t in tasks)

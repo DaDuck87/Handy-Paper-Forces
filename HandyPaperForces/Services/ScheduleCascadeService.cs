@@ -24,7 +24,8 @@ public static class ScheduleCascadeService
         var resolved = new HashSet<int>();
 
         // Root tasks are already "resolved" as-is.
-        foreach (var t in tasks.Where(t => t.DependsOnTaskId == null))
+        var preds = tasks.ToDictionary(t => t.Id, t => t.Dependencies().Where(d => byId.ContainsKey(d.TaskId)).ToList());
+        foreach (var t in tasks.Where(t => preds[t.Id].Count == 0))
             resolved.Add(t.Id);
 
         // Repeatedly resolve any task whose predecessor has already been resolved.
@@ -34,9 +35,10 @@ public static class ScheduleCascadeService
             foreach (var t in tasks)
             {
                 if (resolved.Contains(t.Id)) continue;
-                if (t.DependsOnTaskId is int predId && byId.TryGetValue(predId, out var pred) && resolved.Contains(predId))
+                // Starts the next working day after the LAST of its predecessors finishes.
+                if (preds[t.Id].All(d => resolved.Contains(d.TaskId)))
                 {
-                    t.StartDate = ShopCalendar.NextWorkDay(pred.EndDate.AddDays(1));
+                    t.StartDate = preds[t.Id].Max(d => ProjectTask.Bound(byId[d.TaskId].StartDate, byId[d.TaskId].EndDate, d.Type, d.LagDays, t.DurationDays));
                     resolved.Add(t.Id);
                 }
             }

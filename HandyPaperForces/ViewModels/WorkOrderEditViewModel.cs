@@ -327,6 +327,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         using var db = new AppDbContext();
         var entity = _id is int id ? db.WorkOrders.Include(w => w.Tasks).Include(w => w.Photos).First(w => w.Id == id) : new WorkOrder();
         var wasCompleted = entity.Status == "Completed";
+        if (_id == null) Number = NumberGuard.Free(Number, db.WorkOrders.Select(w => w.Number).ToList(), "Work order");
 
         entity.Number = Number;
         entity.Date = Date;

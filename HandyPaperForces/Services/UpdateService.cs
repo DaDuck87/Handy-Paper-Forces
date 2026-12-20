@@ -123,6 +123,11 @@ public static class UpdateService
         if (!File.Exists(Path.Combine(sourceDir, exeName)))
             throw new InvalidOperationException("The downloaded update doesn't contain " + exeName + ".");
 
+        // Installed somewhere that needs admin rights (e.g. Program Files)? Then the copy step
+        // runs elevated (Windows asks once), and the program is relaunched as the normal user.
+        var needsAdmin = !CanWrite(installDir);
+        var relaunch = needsAdmin ? $@"explorer.exe ""{exePath}""" : $@"start """" ""{exePath}""";
+
         var batPath = Path.Combine(stagingDir, "apply_update.bat");
         // Waits for *this* process (by id, so another open copy can't stall it forever) to exit.
         // chcp 65001: the script is written as UTF-8, so folder names with accents still work.
@@ -136,18 +141,39 @@ if not errorlevel 1 (
     goto wait
 )
 xcopy ""{sourceDir}\*"" ""{installDir}\"" /E /Y /I > nul
-start """" ""{exePath}""
+{relaunch}
 ";
         File.WriteAllText(batPath, script);
 
-        Process.Start(new ProcessStartInfo
+        try
         {
-            FileName = batPath,
-            UseShellExecute = true,
-            WindowStyle = ProcessWindowStyle.Hidden,
-            CreateNoWindow = true
-        });
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = batPath,
+                UseShellExecute = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,
+                Verb = needsAdmin ? "runas" : "",
+            });
+        }
+        catch (System.ComponentModel.Win32Exception) when (needsAdmin)
+        {
+            throw new InvalidOperationException("The update needs administrator permission to install into " + installDir +
+                ". It wasn't given, so nothing was changed. Try again and choose Yes, or move the program to a folder you own (e.g. Documents).");
+        }
 
         System.Windows.Application.Current.Shutdown();
+    }
+
+    private static bool CanWrite(string folder)
+    {
+        try
+        {
+            var probe = Path.Combine(folder, ".hpf-write-test-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllText(probe, "");
+            File.Delete(probe);
+            return true;
+        }
+        catch { return false; }
     }
 }

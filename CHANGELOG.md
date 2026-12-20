@@ -4,6 +4,29 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.18.0-beta — 2026-12-20
+Fixes the known issues from v0.17.2 and adds what was still missing from the old program.
+
+**Added**
+- **Multiple task dependencies, with link types and lag** (as in the old program). A task can wait on any number of other tasks. Each link is one of:
+  - Starts after it finishes (FS)
+  - Starts when it starts (SS)
+  - Finishes when it finishes (FF)
+  - Finishes when it starts (SF)
+
+  Each link also has a lag in working days. Dependent tasks reschedule from the link that pushes them latest, and the critical path follows that link.
+- **Old time estimates import from .json backups:**
+  - Saved estimates come in as Time Estimates with the matching system type and inputs. Hours are recalculated.
+  - Per-system default numbers are kept.
+  - Components switched off are still switched off.
+  - Custom estimator components are added.
+- **Old payroll imports as pay runs:** entries paid on the same date now come in as one pay run with a line for each employee. Hours × rate is kept when it matches the amount paid.
+
+**Fixed**
+- **Duplicate numbers:** if another window already used a new invoice, estimate, PO, work order, project, RFQ or RFI number, the record takes the next free number and tells you.
+- **Back:** reloads the page you return to, so it shows current data.
+- **Updater in Program Files:** installs into folders that need administrator rights, such as Program Files, by asking Windows for permission once. The program then reopens normally.
+
 ## v0.17.2-beta — 2026-12-20
 A debugging pass over the whole program fixed about 35 bugs.
 
@@ -49,7 +72,7 @@ A debugging pass over the whole program fixed about 35 bugs.
   - A task can't depend on a phase.
   - The signature pad saves correctly and is readable in dark mode.
 
-**Known issues**
+**Known issues** (all fixed in v0.18.0)
 - Two new-invoice (or PO / work order) windows open at once can both take the same number.
 - Back returns to a page as it was; refresh it to see changes.
 - The updater can't install into Program Files. Keep the program in your own folder.

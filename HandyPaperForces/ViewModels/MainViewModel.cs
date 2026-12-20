@@ -34,6 +34,11 @@ public class MainViewModel : ViewModelBase
     {
         if (_history.Count == 0) return;
         var (view, nav) = _history.Pop();
+        // Rebuild the page so it shows current data (it may have changed since you left it).
+        if (view is not CategoryHubView && view.GetType().GetConstructor(System.Type.EmptyTypes) != null)
+        {
+            try { view = System.Activator.CreateInstance(view.GetType())!; } catch { /* fall back to the page as it was */ }
+        }
         _goingBack = true;
         ActiveNav = nav;
         CurrentView = view;

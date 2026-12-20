@@ -20,7 +20,7 @@ public class DocumentEditViewModel : ViewModelBase
     public DocType Type { get; }
     public bool IsSaved => _id != null;
 
-    public int Number { get; }
+    public int Number { get; private set; }
 
     private DateTime _date = DateTime.Today;
     public DateTime Date { get => _date; set => Set(ref _date, value); }
@@ -521,7 +521,8 @@ public class DocumentEditViewModel : ViewModelBase
         using var db = new AppDbContext();
         Document entity = _id is int id
             ? db.Documents.Include(d => d.Items).Include(d => d.Payments).First(d => d.Id == id)
-            : new Document { Type = Type, Number = Number };
+            : new Document { Type = Type, Number = Number = NumberGuard.Free(Number,
+                db.Documents.Where(d => d.Type == Type).Select(d => d.Number).ToList(), Type == DocType.Invoice ? "Invoice" : "Estimate") };
 
         entity.Date = Date;
         entity.Due = Due;

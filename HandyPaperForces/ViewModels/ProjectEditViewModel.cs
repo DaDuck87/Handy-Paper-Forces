@@ -209,8 +209,7 @@ public class ProjectEditViewModel : ViewModelBase
             }
             foreach (var t in p.Tasks)
             {
-                if (t.DependsOnTaskId is int depId && vmById.TryGetValue(depId, out var depVm))
-                    vmById[t.Id].DependsOn = depVm;
+                vmById[t.Id].SetDeps(t.Dependencies().Where(d => vmById.ContainsKey(d.TaskId)).Select(d => new DepLink(vmById[d.TaskId], d.Type, d.LagDays)));
                 if (t.ParentTaskId is int parId && vmById.TryGetValue(parId, out var parVm) && parVm.IsPhase)
                     vmById[t.Id].Phase = parVm;
             }
@@ -291,8 +290,8 @@ public class ProjectEditViewModel : ViewModelBase
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         var removing = Tasks.Where(t => t.FromAssembly == item).ToList();
-        foreach (var t in Tasks.Where(t => t.DependsOn != null && removing.Contains(t.DependsOn)))
-            t.DependsOn = null;
+        foreach (var t in Tasks)
+            foreach (var p in t.Predecessors.Where(removing.Contains).ToList()) t.RemovePredecessor(p);
         foreach (var t in removing) Tasks.Remove(t);
         foreach (var c in ProjectComponents.Where(c => c.FromAssembly == item).ToList()) ProjectComponents.Remove(c);
         Assemblies.Remove(item);
@@ -341,20 +340,29 @@ public class ProjectEditViewModel : ViewModelBase
     {
         foreach (var t in Tasks)
         {
-            if (t.DependsOn != null && (t.DependsOn.IsPhase || !Tasks.Contains(t.DependsOn))) t.DependsOn = null;
+            foreach (var p in t.Predecessors.Where(p => p.IsPhase || !Tasks.Contains(p) || t.IsPhase).ToList()) t.RemovePredecessor(p);
             if (t.Phase != null && (!t.Phase.IsPhase || t.IsPhase || !Tasks.Contains(t.Phase))) t.Phase = null;
         }
         // Break any "waits on" loop (e.g. from imported data): it can't be scheduled, and the
         // database can't delete/replace rows that point at each other in a circle.
         foreach (var t in Tasks)
+            foreach (var p in t.Predecessors.ToList())
+                if (WaitsOn(p, t)) t.RemovePredecessor(p);   // p (directly or through others) waits on t: cut the loop here
+    }
+
+    /// <summary>True when <paramref name="task"/> waits (directly or through others) on <paramref name="target"/>.</summary>
+    public static bool WaitsOn(ProjectTaskViewModel task, ProjectTaskViewModel target)
+    {
+        var seen = new HashSet<ProjectTaskViewModel>();
+        var stack = new Stack<ProjectTaskViewModel>(new[] { task });
+        while (stack.Count > 0)
         {
-            var seen = new HashSet<ProjectTaskViewModel>();
-            for (var cur = t.DependsOn; cur != null; cur = cur.DependsOn)
-            {
-                if (cur == t) { t.DependsOn = null; break; }   // t is on a loop: cut it here
-                if (!seen.Add(cur)) break;                      // a loop further on; cut when we reach its members
-            }
+            var cur = stack.Pop();
+            if (cur == target) return true;
+            if (!seen.Add(cur)) continue;
+            foreach (var p in cur.Predecessors) stack.Push(p);
         }
+        return false;
     }
 
     /// <summary>Phases stretch over the tasks in them.</summary>
@@ -460,8 +468,8 @@ public class ProjectEditViewModel : ViewModelBase
     {
         if (SelectedTask == null) return;
         // Clear anything that depended on this task so we don't leave a dangling reference.
-        foreach (var t in Tasks.Where(t => t.DependsOn == SelectedTask))
-            t.DependsOn = null;
+        foreach (var t in Tasks)
+            if (t.Predecessors.Contains(SelectedTask)) t.RemovePredecessor(SelectedTask);
         foreach (var t in Tasks.Where(t => t.Phase == SelectedTask))
             t.Phase = null;
         Tasks.Remove(SelectedTask);
@@ -474,6 +482,7 @@ public class ProjectEditViewModel : ViewModelBase
         Project entity = _id is int id
             ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).Include(p => p.SheetLines).First(p => p.Id == id)
             : new Project();
+        if (_id == null) Number = NumberGuard.Free(Number, db.Projects.Select(p => p.Number).ToList(), "Project");
 
         entity.Name = Name.Trim();
         entity.ClientId = SelectedClient?.Id;
@@ -542,8 +551,9 @@ public class ProjectEditViewModel : ViewModelBase
         // Second pass: resolve predecessor Ids now that everything has a real Id.
         foreach (var t in Tasks)
         {
-            if (t.DependsOn != null && vmToEntity.TryGetValue(t.DependsOn, out var predEntity))
-                vmToEntity[t].DependsOnTaskId = predEntity.Id;
+            var deps = t.Deps.Where(d => vmToEntity.ContainsKey(d.Task)).Select(d => new TaskDependency(vmToEntity[d.Task].Id, d.Type, d.Lag)).ToList();
+            vmToEntity[t].DependsOnTaskId = deps.Count > 0 ? deps[0].TaskId : null;
+            vmToEntity[t].DependencySpec = ProjectTask.BuildSpec(deps);
             if (t.Phase != null && vmToEntity.TryGetValue(t.Phase, out var phEntity))
                 vmToEntity[t].ParentTaskId = phEntity.Id;
         }

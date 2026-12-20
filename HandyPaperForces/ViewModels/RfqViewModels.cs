@@ -173,6 +173,7 @@ public class RfqEditViewModel : ViewModelBase
     {
         using var db = new AppDbContext();
         Rfq e = _id is int id ? db.Rfqs.Include(r => r.Items).Include(r => r.Vendors).First(r => r.Id == id) : new Rfq();
+        if (_id == null) Number = Services.NumberGuard.Free(Number, db.Rfqs.Select(r => r.Number).ToList(), "RFQ");
         e.Number = Number; e.Subject = Subject.Trim(); e.Scope = Scope.Trim(); e.Date = Date; e.Due = Due;
         e.Status = Status; e.ProjectId = SelectedProject?.Id; e.PurchaseOrderNumber = PurchaseOrderNumber;
         e.Items.Clear();

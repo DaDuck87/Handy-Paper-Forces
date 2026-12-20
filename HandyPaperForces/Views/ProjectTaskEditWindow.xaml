@@ -39,8 +39,16 @@
                     <TextBox x:Name="HoursBox"/>
                 </StackPanel>
             </Grid>
-            <Label Content="Depends on (starts the next work day after this finishes)"/>
-            <ComboBox x:Name="DependsOnBox"/>
+            <Label Content="Depends on (tick one or more; lag is in working days)"/>
+            <DataGrid x:Name="DependsOnBox" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
+                      MaxHeight="170" Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                    <DataGridCheckBoxColumn Header="USE" Binding="{Binding Use, UpdateSourceTrigger=PropertyChanged}" Width="45"/>
+                    <DataGridTextColumn Header="TASK" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="2*"/>
+                    <DataGridComboBoxColumn x:Name="DepTypeColumn" Header="LINK" SelectedValueBinding="{Binding Type}" SelectedValuePath="Key" DisplayMemberPath="Value" Width="2*"/>
+                    <DataGridTextColumn Header="LAG" Binding="{Binding Lag}" Width="50"/>
+                </DataGrid.Columns>
+            </DataGrid>
             <Label Content="Start date" x:Name="StartDateLabel"/>
             <DatePicker x:Name="StartDateBox"/>
             <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"

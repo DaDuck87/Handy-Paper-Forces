@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using HandyPaperForces.Data;
 using HandyPaperForces.Models;
 using HandyPaperForces.ViewModels;
@@ -41,17 +42,24 @@ public partial class ProjectTaskEditWindow : Window
         catch { /* owner list is a convenience */ }
         OwnerBox.Text = task.Owner;
 
-        var deps = new List<object> { None };
-        deps.AddRange(others.Where(t => !t.IsPhase));
-        DependsOnBox.ItemsSource = deps;
-        DependsOnBox.SelectedItem = task.DependsOn != null && deps.Contains(task.DependsOn) ? task.DependsOn : None;
+        DepTypeColumn.ItemsSource = new Dictionary<string, string>
+        {
+            ["FS"] = "Starts after it finishes", ["SS"] = "Starts when it starts",
+            ["FF"] = "Finishes when it finishes", ["SF"] = "Finishes when it starts",
+        };
+        _depRows = others.Where(t => !t.IsPhase).Select(t =>
+        {
+            var link = task.Deps.FirstOrDefault(d => d.Task == t);
+            return new DepRow { Task = t, Use = link != null, Type = link?.Type ?? "FS", Lag = link?.Lag ?? 0 };
+        }).OrderByDescending(r => r.Use).ToList();
+        foreach (var r in _depRows) r.Changed += UpdateEnabled;
+        DependsOnBox.ItemsSource = _depRows;
 
         var phases = new List<object> { None };
         phases.AddRange(others.Where(t => t.IsPhase));
         PhaseBox.ItemsSource = phases;
         PhaseBox.SelectedItem = task.Phase != null && phases.Contains(task.Phase) ? task.Phase : None;
 
-        DependsOnBox.SelectionChanged += (_, _) => UpdateEnabled();
         KindBox.SelectionChanged += (_, _) => UpdateEnabled();
         UpdateEnabled();
     }
@@ -59,7 +67,7 @@ public partial class ProjectTaskEditWindow : Window
     private void UpdateEnabled()
     {
         bool phase = KindBox.SelectedIndex == 1, milestone = KindBox.SelectedIndex == 2;
-        var hasDependency = DependsOnBox.SelectedItem is ProjectTaskViewModel;
+        var hasDependency = _depRows.Any(r => r.Use);
         StartDateBox.IsEnabled = !hasDependency && !phase;
         DependsOnBox.IsEnabled = !phase;
         PhaseBox.IsEnabled = !phase;
@@ -84,17 +92,15 @@ public partial class ProjectTaskEditWindow : Window
         }
         // A task can't (directly or through others) wait on itself: that loop makes the schedule
         // impossible to work out and stops the project from saving.
-        if (!phase && DependsOnBox.SelectedItem is ProjectTaskViewModel dep)
-        {
-            var seen = new HashSet<ProjectTaskViewModel>();
-            for (var cur = dep; cur != null && seen.Add(cur); cur = cur.DependsOn)
-                if (cur == Result)
-                {
-                    MessageBox.Show($"\"{dep.Name}\" already waits on this task, so this task can't wait on it.",
-                        "Depends on", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-        }
+        DependsOnBox.CommitEdit(DataGridEditingUnit.Row, true);
+        var links = phase ? new List<DepLink>() : _depRows.Where(r => r.Use).Select(r => new DepLink(r.Task, r.Type, r.Lag)).ToList();
+        foreach (var dep in links.Select(l => l.Task))
+            if (ProjectEditViewModel.WaitsOn(dep, Result))
+            {
+                MessageBox.Show($"\"{dep.Name}\" already waits on this task, so this task can't wait on it.",
+                    "Depends on", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
         if (!int.TryParse(PercentBox.Text, out var pct)) pct = 0;
         decimal.TryParse(HoursBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var hours);
 
@@ -109,12 +115,28 @@ public partial class ProjectTaskEditWindow : Window
         Result.Owner = (OwnerBox.Text ?? "").Trim();
         Result.Notes = NotesBox.Text.Trim();
         Result.CriticalOverride = CritBox.SelectedIndex switch { 1 => true, 2 => false, _ => null };
-        Result.DependsOn = phase ? null : DependsOnBox.SelectedItem as ProjectTaskViewModel;
+        Result.SetDeps(links);
         Result.Phase = phase ? null : PhaseBox.SelectedItem as ProjectTaskViewModel;
         if (Result.DependsOn == null && !phase && StartDateBox.SelectedDate.HasValue)
             Result.StartDate = StartDateBox.SelectedDate.Value;
 
         DialogResult = true;
+    }
+
+    private List<DepRow> _depRows = new();
+
+    private class DepRow : System.ComponentModel.INotifyPropertyChanged
+    {
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+        public event Action? Changed;
+        public ProjectTaskViewModel Task { get; init; } = null!;
+        public string Name => Task.Name;
+        private bool _use;
+        public bool Use { get => _use; set { _use = value; PropertyChanged?.Invoke(this, new(nameof(Use))); Changed?.Invoke(); } }
+        private string _type = "FS";
+        public string Type { get => _type; set { _type = value; if (!Use) Use = true; } }
+        private int _lag;
+        public int Lag { get => _lag; set { _lag = value; if (value != 0 && !Use) Use = true; } }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)

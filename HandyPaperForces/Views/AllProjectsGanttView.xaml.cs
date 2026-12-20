@@ -40,7 +40,7 @@ public partial class AllProjectsGanttView : UserControl
                 };
             foreach (var t in p.Tasks)
             {
-                if (t.DependsOnTaskId is int d && vms.TryGetValue(d, out var dv)) vms[t.Id].DependsOn = dv;
+                vms[t.Id].SetDeps(t.Dependencies().Where(d => vms.ContainsKey(d.TaskId)).Select(d => new DepLink(vms[d.TaskId], d.Type, d.LagDays)));
                 if (t.ParentTaskId is int ph && vms.TryGetValue(ph, out var pv) && pv.IsPhase) vms[t.Id].Phase = pv;
             }
             var list = vms.Values.ToList();

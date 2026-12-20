@@ -447,20 +447,33 @@ public class LegacyJsonImporter
             Count("Time clock entries");
         }
 
-        // ---------- payroll (one old entry = one pay run for one employee) ----------
-        foreach (var p in A(r, "payroll"))
+        // ---------- payroll: old entries paid on the same date become one pay run ----------
+        foreach (var g in A(r, "payroll").GroupBy(p => (Dt(p, "date") ?? DateTime.Today).Date).OrderBy(g => g.Key))
         {
-            empById.TryGetValue(S(p, "employeeId"), out var emp);
-            var date = Dt(p, "date") ?? DateTime.Today;
-            var run = new PayrollRun { PeriodStart = date, PeriodEnd = date, RunDate = date, Status = "Paid", Notes = S(p, "notes") };
-            if (emp != null)
+            var run = new PayrollRun
+            {
+                PeriodStart = g.Key, PeriodEnd = g.Key, RunDate = g.Key, Status = "Paid",
+                Notes = string.Join("; ", g.Select(p => S(p, "notes")).Where(n => n.Length > 0).Distinct()),
+            };
+            foreach (var p in g)
+            {
+                if (!empById.TryGetValue(S(p, "employeeId"), out var emp)) { Notes.Add("A payroll entry for a deleted employee was skipped."); continue; }
+                var hours = N(p, "hours");
+                var gross = N(p, "gross");
+                // Keep hours x rate when that is what was paid; otherwise keep the gross as entered.
+                var rateNow = emp.HourlyRate;
+                var useRate = hours > 0 && rateNow > 0 && Math.Abs(hours * rateNow - gross) < 0.01m;
                 run.Items.Add(new PayrollRunItem
                 {
-                    Employee = emp, EmployeeName = emp.Name, RegularHours = N(p, "hours"), HourlyRate = 0, FlatPay = N(p, "gross"),
+                    Employee = emp, EmployeeName = emp.Name,
+                    RegularHours = hours, HourlyRate = useRate ? rateNow : 0, FlatPay = useRate ? 0 : gross,
                     WithholdingPct = N(p, "withheldPct"),
                 });
+                Count("Payroll entries");
+            }
+            if (run.Items.Count == 0) continue;
             db.PayrollRuns.Add(run);
-            Count("Payroll entries");
+            Count("Pay runs");
         }
 
         // ---------- mileage ----------
@@ -580,15 +593,105 @@ public class LegacyJsonImporter
             var task = taskById[S(t, "id")];
             var parent = S(t, "parentId");
             if (parent.Length > 0 && taskById.TryGetValue(parent, out var ph)) task.ParentTaskId = ph.Id;
-            var deps = A(t, "deps").Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() ?? "" : x.ValueKind == JsonValueKind.Object ? S(x, "id", "taskId") : "").ToList();
-            var first = deps.FirstOrDefault(x => taskById.ContainsKey(x));
-            if (first != null && !taskById[first].IsPhase) task.DependsOnTaskId = taskById[first].Id;
-            if (deps.Count(x => taskById.ContainsKey(x)) > 1) Notes.Add($"Task \"{task.Name}\" had more than one dependency; only the first was kept.");
+            var deps = new List<TaskDependency>();
+            foreach (var x in A(t, "deps"))
+            {
+                var did = x.ValueKind == JsonValueKind.String ? x.GetString() ?? "" : S(x, "id", "taskId");
+                if (!taskById.TryGetValue(did, out var pt) || pt.IsPhase || pt == task) continue;
+                var type = S(x, "type").ToUpperInvariant();
+                deps.Add(new TaskDependency(pt.Id, ProjectTask.DependencyTypes.Contains(type) ? type : "FS", (int)Math.Round(N(x, "lag"))));
+            }
+            if (deps.Count > 0) { task.DependsOnTaskId = deps[0].TaskId; task.DependencySpec = ProjectTask.BuildSpec(deps); }
         }
 
         db.ActivityLog.Add(new ActivityLogEntry { User = AppDbContext.CurrentUserName, Text = $"Imported old-version backup {Path.GetFileName(jsonPath)}" });
         db.SaveChanges();
 
-        if (A(r, "estimates").Any()) Notes.Add("Old system time estimates were not imported; use Manufacturing > Time Estimates with the preloaded system types.");
+        ImportEstimator(r, db);
+    }
+
+    /// <summary>The old Manufacturing Time Estimator: custom components, per-system default numbers and saved estimates.</summary>
+    private void ImportEstimator(JsonElement r, AppDbContext db)
+    {
+        var systems = db.SystemTypes.ToList();
+        SystemType? SystemNamed(string name) =>
+            name.Length == 0 ? null : systems.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                                      ?? systems.FirstOrDefault(s => s.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase) || name.StartsWith(s.Name, StringComparison.OrdinalIgnoreCase));
+
+        // Components: match by name; add the ones the old program had that aren't here.
+        var lib = db.FabricationComponents.ToList();
+        var compByOldId = new Dictionary<string, FabricationComponent>();
+        foreach (var c in A(r, "estimatorComponents"))
+        {
+            var name = S(c, "name").Trim();
+            if (name.Length == 0) continue;
+            var fc = lib.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (fc == null)
+            {
+                fc = new FabricationComponent
+                {
+                    Name = name, Group = S(c, "group"), Style = "Other", MinutesPerUnit = N(c, "minEach"), QtyPer = N(c, "qtyPer"),
+                    ScalesBy = S(c, "scalesBy") is { Length: > 0 } sb ? sb : "Panels", StructuresOnly = B(c, "structuresOnly"),
+                    OversizeOnly = B(c, "overSized"), Notes = S(c, "note"), SystemType = SystemNamed(S(c, "style")),
+                };
+                db.FabricationComponents.Add(fc);
+                lib.Add(fc);
+                Count("Estimator components");
+            }
+            if (S(c, "id") is { Length: > 0 } oid) compByOldId[oid] = fc;
+        }
+        db.SaveChanges();
+
+        string Excluded(JsonElement e)
+        {
+            var ex = new List<int>();
+            if (P(e, "overrides") is JsonElement ov && ov.ValueKind == JsonValueKind.Object)
+                foreach (var kv in ov.EnumerateObject())
+                    if (kv.Value.ValueKind == JsonValueKind.False && compByOldId.TryGetValue(kv.Name, out var fc)) ex.Add(fc.Id);
+            return EstimatorInputs.FormatIds(ex);
+        }
+        void Fill(object target, JsonElement e)
+        {
+            foreach (var (json, prop) in new[] { ("width", "Width"), ("height", "Height"), ("multSingle", "MultSingle"), ("multDouble", "MultDouble"),
+                         ("multTriple", "MultTriple"), ("qtySingle", "QtySingle"), ("qtyDouble", "QtyDouble"), ("qtyTriple", "QtyTriple"),
+                         ("structures", "Structures"), ("shopHours", "ShopHours"), ("workers", "Workers") })
+                if (P(e, json) != null) target.GetType().GetProperty(prop)?.SetValue(target, N(e, json));
+        }
+
+        // Saved per-system default numbers.
+        if (P(r, "estimatorTemplates") is JsonElement tpl && tpl.ValueKind == JsonValueKind.Object)
+            foreach (var kv in tpl.EnumerateObject())
+                if (SystemNamed(kv.Name) is SystemType st && kv.Value.ValueKind == JsonValueKind.Object)
+                {
+                    Fill(st, kv.Value);
+                    st.ExcludedComponentIds = Excluded(kv.Value);
+                    Count("System default settings");
+                }
+        db.SaveChanges();
+
+        var co = db.Companies.Find(1);
+        foreach (var e in A(r, "estimates"))
+        {
+            var te = new TimeEstimate
+            {
+                Name = S(e, "name") is { Length: > 0 } n ? n : "Imported estimate", Date = Dt(e, "date") ?? DateTime.Today,
+                UseSystemCalculator = true, SystemType = SystemNamed(S(e, "style")), CrewSize = 1,
+                LaborRatePerHour = co?.LaborRate1 ?? 0, AdditionalLaborRatePerHour = co?.LaborRate2 ?? 0,
+            };
+            Fill(te, e);
+            te.ExcludedComponentIds = Excluded(e);
+            db.TimeEstimates.Add(te);
+            db.SaveChanges();
+            var inputs = new EstimatorInputs
+            {
+                SystemTypeId = te.SystemTypeId, Width = te.Width, Height = te.Height, MultSingle = te.MultSingle, MultDouble = te.MultDouble,
+                MultTriple = te.MultTriple, QtySingle = te.QtySingle, QtyDouble = te.QtyDouble, QtyTriple = te.QtyTriple,
+                Structures = te.Structures, ShopHours = te.ShopHours, Workers = te.Workers,
+                Excluded = EstimatorInputs.ParseIds(te.ExcludedComponentIds),
+            };
+            te.CalculatedHours = Math.Round(SystemEstimator.Calculate(lib.Where(SystemEstimator.UsesCalculator), inputs).TotalHours, 4);
+            Count("Time estimates");
+        }
+        db.SaveChanges();
     }
 }

@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 
 namespace HandyPaperForces.ViewModels;
@@ -22,8 +23,24 @@ public class ProjectTaskViewModel : ViewModelBase
         OnPropertyChanged(nameof(BaselineLabel));
     }
 
-    private ProjectTaskViewModel? _dependsOn;
-    public ProjectTaskViewModel? DependsOn { get => _dependsOn; set { Set(ref _dependsOn, value); OnPropertyChanged(nameof(DependsOnLabel)); } }
+    /// <summary>Dependencies: which tasks this one waits on, how (FS/SS/FF/SF) and with what lag.</summary>
+    public System.Collections.Generic.List<DepLink> Deps { get; } = new();
+
+    /// <summary>The first predecessor. Setting it replaces all dependencies with one finish-to-start link.</summary>
+    public ProjectTaskViewModel? DependsOn
+    {
+        get => Deps.FirstOrDefault()?.Task;
+        set { Deps.Clear(); if (value != null && value != this) Deps.Add(new DepLink(value, "FS", 0)); NotifyDeps(); }
+    }
+    public System.Collections.Generic.IEnumerable<ProjectTaskViewModel> Predecessors => Deps.Select(d => d.Task);
+    public void SetDeps(System.Collections.Generic.IEnumerable<DepLink> deps)
+    {
+        Deps.Clear();
+        foreach (var d in deps) if (d.Task != this && Deps.All(x => x.Task != d.Task)) Deps.Add(d);
+        NotifyDeps();
+    }
+    public void RemovePredecessor(ProjectTaskViewModel p) { Deps.RemoveAll(d => d.Task == p); NotifyDeps(); }
+    private void NotifyDeps() { OnPropertyChanged(nameof(DependsOn)); OnPropertyChanged(nameof(DependsOnLabel)); }
 
     public DateTime EndDate => HandyPaperForces.Models.ShopCalendar.EndDate(StartDate, DurationDays);
 
@@ -59,5 +76,12 @@ public class ProjectTaskViewModel : ViewModelBase
 
     public override string ToString() => Name;
 
-    public string DependsOnLabel => DependsOn == null ? "" : $"After: {DependsOn.Name}";
+    public string DependsOnLabel => string.Join(", ", Deps.Select(d => d.Label));
+}
+
+/// <summary>One dependency: the task waited on, the link type and the lag in working days.</summary>
+public record DepLink(ProjectTaskViewModel Task, string Type, int Lag)
+{
+    public string Label => (Type switch { "SS" => "Starts with ", "FF" => "Finishes with ", "SF" => "Finishes at start of ", _ => "After " })
+                           + Task.Name + (Lag != 0 ? $" {Lag:+#;-#}d" : "");
 }

@@ -15,7 +15,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
     public bool IsSaved => _id != null;
     public int? SavedId => _id;
 
-    public int Number { get; }
+    public int Number { get; private set; }
 
     private DateTime _date = DateTime.Today;
     public DateTime Date { get => _date; set => Set(ref _date, value); }
@@ -141,7 +141,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
         using var db = new AppDbContext();
         PurchaseOrder entity = _id is int id
             ? db.PurchaseOrders.Include(po => po.Items).First(po => po.Id == id)
-            : new PurchaseOrder { Number = Number };
+            : new PurchaseOrder { Number = Number = NumberGuard.Free(Number, db.PurchaseOrders.Select(o => o.Number).ToList(), "Purchase order") };
 
         entity.Date = Date;
         entity.DeliveryDate = DeliveryDate;

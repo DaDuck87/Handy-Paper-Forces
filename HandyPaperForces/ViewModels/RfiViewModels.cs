@@ -78,6 +78,7 @@ public class RfiEditViewModel : ViewModelBase
     {
         using var db = new AppDbContext();
         Model.ProjectId = SelectedProject?.Id;
+        if (Model.Id == 0) Model.Number = Services.NumberGuard.Free(Model.Number, db.Rfis.Select(r => r.Number).ToList(), "RFI");
         Model.Project = null;
         if (Model.Status == "Answered" && Model.ResponseDate == null && !string.IsNullOrWhiteSpace(Model.Response))
             Model.ResponseDate = DateTime.Today;
