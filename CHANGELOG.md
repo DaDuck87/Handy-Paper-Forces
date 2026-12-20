@@ -4,6 +4,17 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.22.1-beta — 2026-12-20
+Hotfix for v0.22.0.
+
+**Fixed**
+- **No button responded to the mouse in v0.22.0.** The new double-click guard treated the first click on any button as an accidental double-click and ignored it.
+  - A button that has never been clicked is now never blocked.
+  - Double-clicks and clicks made while a button is still working are still ignored, as intended.
+  - If anything inside the guard ever goes wrong, the click goes through instead of being swallowed.
+
+---
+
 ## v0.22.0-beta — 2026-12-20
 Data safety (Phase 4 of the debug checklist), built around your answers: several PCs may share one data folder, short stock is backordered, overpayments become client credit, and paid invoices are locked.
 
