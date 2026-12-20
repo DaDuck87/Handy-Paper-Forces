@@ -1,7 +1,7 @@
 <Window x:Class="HandyPaperForces.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Handy Paper Forces v0.15.0" Height="800" Width="1280"
+        Title="Handy Paper Forces v0.16.0" Height="800" Width="1280"
         PreviewKeyDown="Window_PreviewKeyDown"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}">
@@ -31,7 +31,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Handy Paper Forces" FontSize="17" FontWeight="Bold"
                                        Foreground="{StaticResource DarkBrush}"/>
-                            <TextBlock Text="v0.15.0 (C# core)" FontSize="10" Foreground="{StaticResource MutedBrush}"
+                            <TextBlock Text="v0.16.0 (C# core)" FontSize="10" Foreground="{StaticResource MutedBrush}"
                                        VerticalAlignment="Bottom" Margin="8,0,0,2"/>
                         </StackPanel>
                         <TextBlock Text="{Binding CompanyName}" FontSize="10" FontWeight="Bold"
@@ -67,166 +67,36 @@
                             Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=dashboard}"
                             BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=dashboard}"
                             Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=dashboard}"/>
-                    <Button Content="Search" Command="{Binding ShowGlobalSearchCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=search}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=search}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=search}"/>
-
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,14"/>
-
-                    <Button Content="Clients" Command="{Binding ShowClientsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=clients}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=clients}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=clients}"/>
-                    <Button Content="Invoices" Command="{Binding ShowInvoicesCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=invoices}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=invoices}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=invoices}"/>
-                    <Button Content="Estimates" Command="{Binding ShowEstimatesCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=estimates}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=estimates}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=estimates}"/>
-                    <Button Content="Work Orders" Command="{Binding ShowWorkOrdersCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=workorders}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=workorders}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=workorders}"/>
-                    <Button Content="Calendar" Command="{Binding ShowCalendarCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=calendar}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=calendar}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=calendar}"/>
-                    <Button Content="Projects" Command="{Binding ShowProjectsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=projects}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=projects}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=projects}"/>
-                    <Button Content="Schedule (all projects)" Command="{Binding ShowScheduleCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=schedule}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=schedule}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=schedule}"/>
-                    <Button Content="RFQs" Command="{Binding ShowRfqsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=rfqs}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=rfqs}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=rfqs}"/>
-                    <Button Content="RFIs" Command="{Binding ShowRfisCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=rfis}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=rfis}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=rfis}"/>
-
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,14"/>
-
-                    <TextBlock Text="INVENTORY &amp; ENGINEERING" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="16,0,16,6"/>
-                    <Button Content="Vendors" Command="{Binding ShowVendorsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=vendors}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=vendors}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=vendors}"/>
-                    <Button Content="Parts" Command="{Binding ShowPartsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=parts}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=parts}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=parts}"/>
-                    <Button Content="House Parts" Command="{Binding ShowHousePartsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=houseparts}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=houseparts}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=houseparts}"/>
-                    <Button Content="Inventory" Command="{Binding ShowStockCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=stock}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=stock}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=stock}"/>
-                    <Button Content="Purchase Orders" Command="{Binding ShowPurchaseOrdersCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=purchaseorders}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=purchaseorders}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=purchaseorders}"/>
-                    <Button Content="Reservations" Command="{Binding ShowReservationsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=reservations}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=reservations}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=reservations}"/>
-
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,14"/>
-
-                    <TextBlock Text="MANUFACTURING" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="16,0,16,6"/>
-                    <Button Content="Components" Command="{Binding ShowComponentsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=components}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=components}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=components}"/>
-                    <Button Content="Assemblies" Command="{Binding ShowAssembliesCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=assemblies}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=assemblies}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=assemblies}"/>
-                    <Button Content="System Types" Command="{Binding ShowSystemTypesCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=systemtypes}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=systemtypes}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=systemtypes}"/>
-                    <Button Content="Time Estimates" Command="{Binding ShowTimeEstimatesCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=timeestimates}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=timeestimates}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=timeestimates}"/>
-
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,14"/>
-
-                    <TextBlock Text="FINANCIAL TRACKING" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="16,0,16,6"/>
-                    <Button Content="Overview" Command="{Binding ShowFinanceOverviewCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=financeoverview}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=financeoverview}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=financeoverview}"/>
-                    <Button Content="Expenses" Command="{Binding ShowExpensesCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=expenses}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=expenses}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=expenses}"/>
-                    <Button Content="AR Aging" Command="{Binding ShowARAgingCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=araging}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=araging}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=araging}"/>
-                    <Button Content="1099 Report" Command="{Binding ShowReport1099Command}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=report1099}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=report1099}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=report1099}"/>
-
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,14"/>
-
-                    <TextBlock Text="PAYROLL" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="16,0,16,6"/>
-                    <Button Content="Employees" Command="{Binding ShowEmployeesCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=employees}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=employees}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=employees}"/>
-                    <Button Content="Time Clock" Command="{Binding ShowTimeClockCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=timeclock}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=timeclock}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=timeclock}"/>
-                    <Button Content="Mileage" Command="{Binding ShowMileageCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=mileage}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=mileage}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=mileage}"/>
-                    <Button Content="Payroll Runs" Command="{Binding ShowPayrollRunsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=payrollruns}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=payrollruns}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=payrollruns}"/>
-
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,14"/>
-
-                    <TextBlock Text="REPORTS" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="16,0,16,6"/>
-                    <Button Content="Job Profit" Command="{Binding ShowJobProfitCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=jobprofit}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=jobprofit}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=jobprofit}"/>
-                    <Button Content="Reports" Command="{Binding ShowReportsCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=reports}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=reports}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=reports}"/>
-                    <Button Content="Accountant Report" Command="{Binding ShowAccountantReportCommand}" Style="{StaticResource NavButton}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=accountantreport}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=accountantreport}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=accountantreport}"/>
-
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,14"/>
-
-                    <TextBlock Text="PEOPLE &amp; SETTINGS" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" Margin="16,0,16,6"/>
-                    <Button Content="Users" Command="{Binding ShowUsersCommand}" Style="{StaticResource NavButton}"
-                            Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisibility}}"
-                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=users}"
-                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=users}"
-                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=users}"/>
-                    <Button Content="Data &amp; Backup" Command="{Binding ShowDataSettingsCommand}" Style="{StaticResource NavButton}"
-                            Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisibility}}"/>
-                    <Button Content="Generate due recurring" Command="{Binding RunRecurringCommand}" Style="{StaticResource NavButton}" FontSize="13"/>
-                    <Button Content="Settings" Command="{Binding ShowSettingsCommand}" Style="{StaticResource NavButton}"/>
+                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,10"/>
+                    <Button Content="Sales &amp; Clients" Command="{Binding ShowSectionCommand}" CommandParameter="sales" Style="{StaticResource NavButton}"
+                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=sales}"
+                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=sales}"
+                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=sales}"/>
+                    <Button Content="Projects &amp; Work" Command="{Binding ShowSectionCommand}" CommandParameter="jobs" Style="{StaticResource NavButton}"
+                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=jobs}"
+                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=jobs}"
+                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=jobs}"/>
+                    <Button Content="Purchasing &amp; Inventory" Command="{Binding ShowSectionCommand}" CommandParameter="purchasing" Style="{StaticResource NavButton}"
+                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=purchasing}"
+                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=purchasing}"
+                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=purchasing}"/>
+                    <Button Content="Manufacturing" Command="{Binding ShowSectionCommand}" CommandParameter="manufacturing" Style="{StaticResource NavButton}"
+                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=manufacturing}"
+                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=manufacturing}"
+                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=manufacturing}"/>
+                    <Button Content="Financial" Command="{Binding ShowSectionCommand}" CommandParameter="financial" Style="{StaticResource NavButton}"
+                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=financial}"
+                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=financial}"
+                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=financial}"/>
+                    <Button Content="Team" Command="{Binding ShowSectionCommand}" CommandParameter="team" Style="{StaticResource NavButton}"
+                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=team}"
+                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=team}"
+                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=team}"/>
+                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="16,10"/>
+                    <Button Content="Settings" Command="{Binding ShowSectionCommand}" CommandParameter="settings" Style="{StaticResource NavButton}"
+                            Background="{Binding ActiveNav, Converter={StaticResource ActiveNavBackground}, ConverterParameter=settings}"
+                            BorderBrush="{Binding ActiveNav, Converter={StaticResource ActiveNavStripe}, ConverterParameter=settings}"
+                            Foreground="{Binding ActiveNav, Converter={StaticResource ActiveNavForeground}, ConverterParameter=settings}"/>
                 </StackPanel>
                 </ScrollViewer>
             </Border>

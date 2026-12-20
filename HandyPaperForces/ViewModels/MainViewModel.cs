@@ -41,7 +41,89 @@ public class MainViewModel : ViewModelBase
     }
 
     private string _activeNav = "dashboard";
-    public string ActiveNav { get => _activeNav; set => Set(ref _activeNav, value); }
+    public string ActiveNav { get => _activeNav; set => Set(ref _activeNav, SectionOf.TryGetValue(value, out var sec) ? sec : value); }
+
+    /// <summary>Every page belongs to one sidebar section; the sidebar only shows sections.</summary>
+    private static readonly System.Collections.Generic.Dictionary<string, string> SectionOf = new()
+    {
+        ["clients"] = "sales", ["estimates"] = "sales", ["invoices"] = "sales", ["rfqs"] = "sales", ["rfis"] = "sales",
+        ["projects"] = "jobs", ["schedule"] = "jobs", ["workorders"] = "jobs", ["calendar"] = "jobs",
+        ["vendors"] = "purchasing", ["purchaseorders"] = "purchasing", ["parts"] = "purchasing", ["houseparts"] = "purchasing",
+        ["stock"] = "purchasing", ["reservations"] = "purchasing",
+        ["components"] = "manufacturing", ["assemblies"] = "manufacturing", ["systemtypes"] = "manufacturing", ["timeestimates"] = "manufacturing",
+        ["financeoverview"] = "financial", ["expenses"] = "financial", ["araging"] = "financial", ["payrollruns"] = "financial",
+        ["mileage"] = "financial", ["report1099"] = "financial", ["jobprofit"] = "financial", ["reports"] = "financial", ["accountantreport"] = "financial",
+        ["employees"] = "team", ["timeclock"] = "team", ["users"] = "team",
+    };
+
+    public RelayCommand ShowSectionCommand { get; private set; } = null!;
+
+    private void ShowSection(object? key)
+    {
+        var k = key as string ?? "";
+        (string title, string blurb, HubItem[] items) = k switch
+        {
+            "sales" => ("Sales & Clients", "Customers, quotes and billing.", new[]
+            {
+                new HubItem("Clients", "Customer list, details, statements and receivables.", ShowClientsCommand),
+                new HubItem("Estimates", "Quotes for customers; convert to invoices or projects.", ShowEstimatesCommand),
+                new HubItem("Invoices", "Bill customers, record payments, overdue reminders.", ShowInvoicesCommand),
+                new HubItem("RFQs", "Requests for quotes sent to vendors.", ShowRfqsCommand),
+                new HubItem("RFIs", "Requests for information and their answers.", ShowRfisCommand),
+            }),
+            "jobs" => ("Projects & Work", "Jobs, schedules and field work.", new[]
+            {
+                new HubItem("Projects", "Estimate sheet, tasks, Gantt, financials and crew time.", ShowProjectsCommand),
+                new HubItem("Schedule (all projects)", "Every project's tasks on one Gantt chart.", ShowScheduleCommand),
+                new HubItem("Work Orders", "Field and shop work orders with tasks, photos and signatures.", ShowWorkOrdersCommand),
+                new HubItem("Calendar", "Scheduled work orders, tasks and due dates by month.", ShowCalendarCommand),
+            }),
+            "purchasing" => ("Purchasing & Inventory", "Vendors, purchase orders and stock.", new[]
+            {
+                new HubItem("Vendors", "Suppliers, terms, on-time delivery and what you owe.", ShowVendorsCommand),
+                new HubItem("Purchase Orders", "Order, receive into stock and pay vendors.", ShowPurchaseOrdersCommand),
+                new HubItem("Parts", "Bought and outsourced parts, costs and documents.", ShowPartsCommand),
+                new HubItem("House Parts", "Parts made in-house: bills of materials and make orders.", ShowHousePartsCommand),
+                new HubItem("Inventory", "Stock by location, value, reorder suggestions, history.", ShowStockCommand),
+                new HubItem("Reservations", "Parts set aside for jobs.", ShowReservationsCommand),
+            }),
+            "manufacturing" => ("Manufacturing", "Systems, assemblies and labor estimates.", new[]
+            {
+                new HubItem("Components", "Building blocks used in assemblies.", ShowComponentsCommand),
+                new HubItem("Assemblies", "Components and tasks that flow into projects.", ShowAssembliesCommand),
+                new HubItem("System Types", "Preloaded systems (Perfect Fit, Signature...) for estimates.", ShowSystemTypesCommand),
+                new HubItem("Time Estimates", "Labor hour estimates with the system calculator.", ShowTimeEstimatesCommand),
+            }),
+            "financial" => ("Financial", "Money in, money out, payroll and reports.", new[]
+            {
+                new HubItem("Overview", "Income, expenses, profit and cash trends.", ShowFinanceOverviewCommand),
+                new HubItem("Expenses", "Receipts and costs, billable to invoices and projects.", ShowExpensesCommand),
+                new HubItem("AR Aging", "Who owes you and how late.", ShowARAgingCommand),
+                new HubItem("Payroll Runs", "Pay periods, withholding and net pay.", ShowPayrollRunsCommand),
+                new HubItem("Mileage", "Business miles and deduction by month.", ShowMileageCommand),
+                new HubItem("Job Profit", "Billed vs. cost for each job.", ShowJobProfitCommand),
+                new HubItem("Reports", "Ten business reports with CSV and PDF.", ShowReportsCommand),
+                new HubItem("Accountant Report", "Year-end package for your accountant.", ShowAccountantReportCommand),
+                new HubItem("1099 Report", "Contractors paid $600 or more.", ShowReport1099Command),
+            }),
+            "team" => ("Team", "Employees, time and user accounts.", new[]
+            {
+                new HubItem("Employees", "Staff details, pay rates and emergency contacts.", ShowEmployeesCommand),
+                new HubItem("Time Clock", "Clock in and out on jobs; manual hours.", ShowTimeClockCommand),
+                new HubItem("Users", "Who can sign in to the program.", ShowUsersCommand, AdminOnly: true),
+            }),
+            "settings" => ("Settings", "Company setup, backups and maintenance.", new[]
+            {
+                new HubItem("Settings", "Company info, rates, shop hours, theme, price list, activity log.", ShowSettingsCommand),
+                new HubItem("Data & Backup", "Back up, restore and trash.", ShowDataSettingsCommand, AdminOnly: true),
+                new HubItem("Generate due recurring", "Create any repeating invoices that are due.", RunRecurringCommand),
+            }),
+            _ => ("", "", System.Array.Empty<HubItem>()),
+        };
+        if (items.Length == 0) return;
+        ActiveNav = k;
+        CurrentView = new CategoryHubView(title, title, blurb, items, IsAdmin);
+    }
 
     public bool IsAdmin => CurrentSession.IsAdmin;
     public string LoggedInAs => CurrentSession.CurrentUser == null ? "" : $"Logged in as {CurrentSession.CurrentUser.Username}";
@@ -130,6 +212,7 @@ public class MainViewModel : ViewModelBase
         ShowAssembliesCommand = new RelayCommand(() => { ActiveNav = "assemblies"; CurrentView = new AssembliesView(); });
         ShowFinanceOverviewCommand = new RelayCommand(() => { ActiveNav = "financeoverview"; CurrentView = new FinancialOverviewView(); });
         ShowReportsCommand = new RelayCommand(() => { ActiveNav = "reports"; CurrentView = new ReportsView(); });
+        ShowSectionCommand = new RelayCommand(o => ShowSection(o));
         ShowStockCommand = new RelayCommand(() => { ActiveNav = "stock"; CurrentView = new StockView(); });
         BackCommand = new RelayCommand(GoBack, () => _history.Count > 0);
         ShowScheduleCommand = new RelayCommand(() => { ActiveNav = "schedule"; CurrentView = new AllProjectsGanttView(); });
