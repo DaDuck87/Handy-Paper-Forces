@@ -12,6 +12,7 @@
                     <ComboBoxItem Content="Week"/>
                     <ComboBoxItem Content="Month"/>
                     <ComboBoxItem Content="Quarter"/>
+                    <ComboBoxItem Content="Hour"/>
                 </ComboBox>
                 <Button Content="Today" Click="Today_Click" Margin="6,0,0,0" ToolTip="Scroll the chart to today"/>
                 <Button x:Name="PopOutButton" Content="Pop out" Click="PopOut_Click" Margin="6,0,0,0" ToolTip="Open the Gantt in its own window"/>

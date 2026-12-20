@@ -4,6 +4,29 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.20.0-beta — 2026-12-20
+Adds the last five features from the original program that were still missing.
+
+**Added**
+- **Tasks measured in hours:**
+  - A task's length can be whole days (`3` or `3d`), hours (`4h`, `1.5h`) or minutes (`90m`).
+  - Hour tasks have a start time and run during shop hours. They carry over to the next working day at closing time.
+  - Dependencies (FS/SS/FF/SF with lag) work between hour tasks and day tasks.
+  - The task list shows start and end times and the length (e.g. `4h`).
+  - Old .json backups bring hour tasks in with their start times.
+- **Hour scale on the Gantt:** two-hour ticks, today's time line and shop hours shaded.
+- **Dragging on the Gantt** (in the project editor):
+  - **Move a task:** drag its bar. Days snap to whole days; hour tasks snap to half hours.
+  - **Change a length:** drag the right end of a bar.
+  - **Tasks that wait on others:** these keep their link, and the move changes the lag instead.
+  - **Reorder rows:** drag a task name up or down. The order is saved.
+  - Dependent tasks reschedule as soon as you drop, not only on Save.
+- **All-projects Gantt:** a new "Same tasks on one row" layout shows the same task from different projects on one row, in project colors. Each project can be switched on or off.
+- **Unsaved-changes warning:** closing an edit window with unsaved changes (Close, Esc or the X) now asks "Leave without saving?", as the original did.
+- **Number prefixes as in the original:**
+  - Numbers now show as EST:, WO:, PRJ:, PO:, RFQ: and RFI: (for example `EST:2612001`, `WO:2612003`). Invoices keep a plain number.
+  - This applies in lists, window titles, search, the calendar, messages, PDFs and emails.
+
 ## v0.19.0-beta — 2026-12-20
 Line-by-line comparison against the last Electron build, with the missing features added and every printout redone to match the original.
 
@@ -60,7 +83,7 @@ Line-by-line comparison against the last Electron build, with the missing featur
 - **Settings page:** removed the redundant "Import database / backup" tile. Import stays at the top of Settings → Data & backups.
 - **Old .json imports** now also bring in Time & Parts estimates, recurring frequency, BOM revisions, phase colors and task templates.
 
-**Still to come**
+**Still to come** (all added in v0.20.0)
 Hour-level task scheduling, dragging bars on the Gantt, the combined all-projects Gantt layout, the "unsaved changes" warning, and EST:/WO:/PO: number prefixes.
 
 ## v0.18.1-beta — 2026-12-20

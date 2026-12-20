@@ -24,6 +24,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         Services.KeyboardShortcuts.Register();
+        Services.UnsavedChangesGuard.Register();
 
         // Make sure that *any* unhandled exception, anywhere in the app, shows a message
         // box instead of the app silently vanishing with no explanation.

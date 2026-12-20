@@ -110,6 +110,8 @@ public class ProjectEditViewModel : ViewModelBase
     public RelayCommand RemoveTaskCommand { get; }
 
     public event Action? TasksChanged;
+    /// <summary>The user changed tasks from a dialog (for the "unsaved changes" check).</summary>
+    public event Action? UserEdited;
 
     /// <summary>Adds tasks copied in from a template (old "Use as template...").</summary>
     public void AppendTasks(System.Collections.Generic.IEnumerable<ProjectTaskViewModel> tasks)
@@ -205,7 +207,7 @@ public class ProjectEditViewModel : ViewModelBase
             {
                 var vm = new ProjectTaskViewModel
                 {
-                    Id = t.Id, Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays,
+                    Id = t.Id, Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays, DurationHours = t.DurationHours, SortOrder = t.SortOrder,
                     IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner,
                     Status = string.IsNullOrWhiteSpace(t.Status) ? "Not started" : t.Status, Notes = t.Notes, EstimatedHours = t.EstimatedHours,
                     BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride, Color = t.Color,
@@ -323,10 +325,13 @@ public class ProjectEditViewModel : ViewModelBase
     private void AddTask()
     {
         var task = new ProjectTaskViewModel { DurationDays = 1, StartDate = DateTime.Today };
+        if (Tasks.Any(t => t.SortOrder > 0)) task.SortOrder = Tasks.Max(t => t.SortOrder) + 1;
         var win = new Views.ProjectTaskEditWindow(task, Tasks) { Owner = Application.Current.MainWindow };
         if (win.ShowDialog() == true)
         {
             Tasks.Add(task);
+            CascadeInMemory();
+            UserEdited?.Invoke();
             TasksChanged?.Invoke();
         }
     }
@@ -338,6 +343,9 @@ public class ProjectEditViewModel : ViewModelBase
         if (win.ShowDialog() == true)
         {
             FixTaskLinks();
+            CascadeInMemory();
+            FitPhases();
+            UserEdited?.Invoke();
             TasksChanged?.Invoke();
         }
     }
@@ -370,6 +378,32 @@ public class ProjectEditViewModel : ViewModelBase
             foreach (var p in cur.Predecessors) stack.Push(p);
         }
         return false;
+    }
+
+    /// <summary>After dragging on the Gantt: reschedule dependent tasks right away (same rules as Save), refit phases, redraw.</summary>
+    public void AfterGanttEdit()
+    {
+        CascadeInMemory();
+        FitPhases();
+        TasksChanged?.Invoke();
+    }
+
+    /// <summary>Dependent tasks start where their links put them (the same rules the save uses).</summary>
+    public void CascadeInMemory()
+    {
+        var done = new HashSet<ProjectTaskViewModel>(Tasks.Where(t => t.Deps.Count == 0 || t.IsPhase));
+        for (int pass = 0; pass <= Tasks.Count && done.Count < Tasks.Count; pass++)
+            foreach (var t in Tasks)
+            {
+                if (done.Contains(t) || !t.Deps.All(d => done.Contains(d.Task) || !Tasks.Contains(d.Task))) continue;
+                var links = t.Deps.Where(d => Tasks.Contains(d.Task)).ToList();
+                if (links.Count > 0)
+                {
+                    t.StartDate = links.Max(d => ProjectTask.Bound(d.Task.StartMoment, d.Task.EndMoment, d.Type, d.Lag, t.DurationDays, t.DurationHours));
+                    if (t.IsHourly) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+                }
+                done.Add(t);
+            }
     }
 
     /// <summary>Phases stretch over the tasks in them.</summary>
@@ -480,6 +514,7 @@ public class ProjectEditViewModel : ViewModelBase
         foreach (var t in Tasks.Where(t => t.Phase == SelectedTask))
             t.Phase = null;
         Tasks.Remove(SelectedTask);
+        UserEdited?.Invoke();
         TasksChanged?.Invoke();
     }
 
@@ -547,7 +582,8 @@ public class ProjectEditViewModel : ViewModelBase
         {
             var taskEntity = new ProjectTask
             {
-                Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays,
+                Name = t.Name, StartDate = t.StartDate, DurationDays = t.IsHourly ? ProjectTask.DaysFor(t.StartDate, t.DurationHours) : t.DurationDays,
+                DurationHours = t.DurationHours, SortOrder = t.SortOrder,
                 IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner, Status = t.Status,
                 Notes = t.Notes, EstimatedHours = t.EstimatedHours, BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd,
                 CriticalOverride = t.CriticalOverride, Color = t.Color ?? "",
@@ -587,6 +623,7 @@ public class ProjectEditViewModel : ViewModelBase
                 t.Id = fresh.Id;
                 t.StartDate = fresh.StartDate;
                 e.StartDate = fresh.StartDate;
+                if (fresh.IsHourly) { t.DurationDays = fresh.DurationDays; e.DurationDays = fresh.DurationDays; }
             }
         }
         // Cascade may have moved tasks; stretch phases again and store that.

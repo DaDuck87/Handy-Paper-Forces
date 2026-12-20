@@ -5,6 +5,9 @@ namespace HandyPaperForces.Models;
 
 public class WorkOrder
 {
+    /// <summary>Number as the old program showed it.</summary>
+    public string NumberLabel => HandyPaperForces.Data.DocNumbers.Label("WO", Number);
+
     public int Id { get; set; }
     public int Number { get; set; }
     public DateTime Date { get; set; } = DateTime.Today;

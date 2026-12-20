@@ -43,7 +43,7 @@ public class RfqsViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
-        if (MessageBox.Show($"Delete RFQ #{Selected.Number}? It goes to the trash for 30 days.", "Delete RFQ",
+        if (MessageBox.Show($"Delete RFQ:{Selected.Number}? It goes to the trash for 30 days.", "Delete RFQ",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         using var db = new AppDbContext();
         var e = db.Rfqs.Find(Selected.Id);
@@ -70,7 +70,7 @@ public class RfqEditViewModel : ViewModelBase
     public string Status { get => _status; set => Set(ref _status, value); }
     private int? _poNumber;
     public int? PurchaseOrderNumber { get => _poNumber; set { Set(ref _poNumber, value); OnPropertyChanged(nameof(PoNotice)); } }
-    public string PoNotice => PurchaseOrderNumber is int n ? $"Purchase order #{n} was created from this RFQ." : "";
+    public string PoNotice => PurchaseOrderNumber is int n ? $"Purchase order PO:{n} was created from this RFQ." : "";
 
     public ObservableCollection<Project?> Projects { get; } = new();
     private Project? _selectedProject;
@@ -209,7 +209,7 @@ public class RfqEditViewModel : ViewModelBase
             Number = DocNumbers.Next(db.PurchaseOrders.Select(p => p.Number).ToList()),
             VendorId = vendorId,
             ProjectId = SelectedProject?.Id,   // old app's makePO keeps the RFQ's project
-            Notes = $"From RFQ #{Number}: {Subject}",
+            Notes = $"From RFQ:{Number}: {Subject}",
         };
         if (aw.Quote > 0)
             po.Items.Add(new PurchaseOrderItem { Description = $"Per quote: {(string.IsNullOrWhiteSpace(Subject) ? "RFQ #" + Number : Subject)}", Qty = 1, UnitCost = aw.Quote });
@@ -220,7 +220,7 @@ public class RfqEditViewModel : ViewModelBase
         db.SaveChanges();
         PurchaseOrderNumber = po.Number;
         Status = "Awarded";
-        MessageBox.Show($"Purchase order #{po.Number} was created. Open it under Purchase Orders to finish it. Click Save to keep this RFQ's changes.",
+        MessageBox.Show($"Purchase order PO:{po.Number} was created. Open it under Purchase Orders to finish it. Click Save to keep this RFQ's changes.",
             "Purchase order created", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 }

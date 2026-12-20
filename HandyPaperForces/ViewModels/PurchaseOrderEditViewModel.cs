@@ -190,7 +190,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
             i.QtyReceived += q;
             i.ReceiveNow = 0;
             if (i.Part != null)
-                InventoryTransactionService.Post(i.Part.Id, null, "Receipt", q, $"PO #{Number}", SelectedVendor?.Name ?? "", "MAIN", i.UnitCost, _id);
+                InventoryTransactionService.Post(i.Part.Id, null, "Receipt", q, $"PO PO:{Number}", SelectedVendor?.Name ?? "", "MAIN", i.UnitCost, _id);
         }
         var done = Items.All(i => i.Remaining <= 0);
         Status = done ? "Received" : "Partially Received";
@@ -223,7 +223,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
         {
             Date = PayDate, VendorId = SelectedVendor?.Id, VendorName = SelectedVendor?.Name ?? "",
             Category = ExpenseCategory(Items.FirstOrDefault()?.Category ?? "Materials"),
-            Description = $"PO #{Number} payment", Amount = PayAmount, PaymentMethod = PayMethod, Reference = PayReference.Trim(),
+            Description = $"PO PO:{Number} payment", Amount = PayAmount, PaymentMethod = PayMethod, Reference = PayReference.Trim(),
             ProjectId = SelectedProject?.Id, PurchaseOrderId = _id, Markup = false,
         };
         db.Expenses.Add(e);

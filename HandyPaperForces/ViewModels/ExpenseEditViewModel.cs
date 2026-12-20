@@ -49,7 +49,7 @@ public class ExpenseEditViewModel : ViewModelBase
     public bool ShowBillingOptions => AssignInvoice != null && !IsBilled;
     public bool CanChangeInvoice => !IsBilled;
     public string BillingPreview => AssignInvoice == null || IsBilled ? "" :
-        $"Saving adds a line to invoice #{AssignInvoice.Number}: {Category} - {(string.IsNullOrWhiteSpace(Description) ? "Expense" : Description)} - " +
+        $"Saving adds a line to invoice {AssignInvoice.Number}: {Category} - {(string.IsNullOrWhiteSpace(Description) ? "Expense" : Description)} - " +
         $"{Math.Round(Amount * (Markup ? 1.2m : 1m), 2):C}. The vendor{(Markup ? ", original cost and markup" : " and cost")} stay private.";
 
     private DateTime _date = DateTime.Today;
@@ -98,7 +98,7 @@ public class ExpenseEditViewModel : ViewModelBase
     public bool IsBilled { get; private set; }
     public int? BilledInvoiceNumber { get; private set; }
     public string BilledStatusText => IsBilled
-        ? $"Billed on Invoice #{BilledInvoiceNumber}. Editing it won't add a second line."
+        ? $"Billed on Invoice {BilledInvoiceNumber}. Editing it won't add a second line."
         : (Billable ? "Billable - not yet invoiced" : "Not billable");
 
     // ---- Receipt photo ----
@@ -200,7 +200,7 @@ public class ExpenseEditViewModel : ViewModelBase
                 OnPropertyChanged(nameof(ShowBillingOptions));
                 OnPropertyChanged(nameof(CanChangeInvoice));
                 OnPropertyChanged(nameof(BillingPreview));
-                MessageBox.Show($"Added to invoice #{inv.Number} at {price:C}.", "Expense billed", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"Added to invoice {inv.Number} at {price:C}.", "Expense billed", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
         else if (entity.IsBilled)

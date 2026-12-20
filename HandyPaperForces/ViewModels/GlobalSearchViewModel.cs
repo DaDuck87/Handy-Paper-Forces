@@ -60,7 +60,7 @@ public class GlobalSearchViewModel : ViewModelBase
                 Results.Add(new SearchResultRow
                 {
                     TypeLabel = docType == DocType.Invoice ? "Invoice" : "Estimate",
-                    Title = $"#{d.Number} - {d.CustomerName}",
+                    Title = $"{d.NumberLabel} - {d.CustomerName}",
                     Detail = d.Job,
                     OpenAction = () => new DocumentEditWindow(docType, docId).ShowDialog()
                 });
@@ -73,7 +73,7 @@ public class GlobalSearchViewModel : ViewModelBase
                 Results.Add(new SearchResultRow
                 {
                     TypeLabel = "Work Order",
-                    Title = $"#{w.Number} - {w.Job}",
+                    Title = $"WO:{w.Number} - {w.Job}",
                     Detail = w.Description,
                     OpenAction = () => new WorkOrderEditWindow(woId, null).ShowDialog()
                 });

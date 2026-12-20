@@ -6,6 +6,9 @@ namespace HandyPaperForces.Models;
 
 public class Document
 {
+    /// <summary>Number as the old program showed it.</summary>
+    public string NumberLabel => HandyPaperForces.Data.DocNumbers.Label(Type.ToString(), Number);
+
     public int Id { get; set; }
     public DocType Type { get; set; } = DocType.Invoice;
     public int Number { get; set; }

@@ -25,7 +25,7 @@
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                   Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="0.6*"/>
+                <DataGridTextColumn Header="Number" Binding="{Binding NumberLabel}" Width="0.6*"/>
                 <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>
                 <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="1.6*"/>
                 <DataGridTextColumn Header="Job" Binding="{Binding Job}" Width="1.6*"/>

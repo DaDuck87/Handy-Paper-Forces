@@ -97,7 +97,7 @@ public class PurchaseOrdersViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
-        var r = MessageBox.Show($"Delete Purchase Order #{Selected.Number}? Payments recorded on it stay in Expenses. It goes to the trash for 30 days (Settings > Data & backups).",
+        var r = MessageBox.Show($"Delete Purchase Order PO:{Selected.Number}? Payments recorded on it stay in Expenses. It goes to the trash for 30 days (Settings > Data & backups).",
             "Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (r != MessageBoxResult.Yes) return;
 

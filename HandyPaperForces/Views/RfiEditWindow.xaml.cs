@@ -13,7 +13,7 @@ public partial class RfiEditWindow : Window
         InitializeComponent();
         _vm = new RfiEditViewModel(rfi);
         DataContext = _vm;
-        Title = rfi.Id == 0 ? "New RFI" : $"RFI #{_vm.Model.Number}";
+        Title = rfi.Id == 0 ? "New RFI" : $"RFI:{_vm.Model.Number}";
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -46,8 +46,8 @@ public partial class RfiEditWindow : Window
                 using var db = new HandyPaperForces.Data.AppDbContext();
                 var co = db.Companies.Find(1);
                 var proj = _vm.SelectedProject?.Name;
-                HandyPaperForces.Services.RfqRfiPdfBuilder.Email(_vm.Model.ToEmail, $"{co?.Name} Request for Information #{_vm.Model.Number}",
-                    $"Hello,\n\nAttached is request for information #{_vm.Model.Number}{(string.IsNullOrWhiteSpace(proj) ? "" : $" for {proj}")}.\n\nThank you,\n{co?.Name}\n{co?.Phone}", path);
+                HandyPaperForces.Services.RfqRfiPdfBuilder.Email(_vm.Model.ToEmail, $"{co?.Name} Request for Information RFI:{_vm.Model.Number}",
+                    $"Hello,\n\nAttached is Request for Information RFI:{_vm.Model.Number}{(string.IsNullOrWhiteSpace(proj) ? "" : $" for {proj}")}.\n\nThank you,\n{co?.Name}\n{co?.Phone}", path);
             }
             else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
         }

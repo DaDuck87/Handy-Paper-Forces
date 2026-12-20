@@ -57,12 +57,18 @@ public partial class GanttChartControl : UserControl
             return;
         }
 
-        var minDate = dated.Min(t => t.BaselineStart is DateTime b && b < t.Start ? b : t.Start).Date.AddDays(-1);
-        var maxDate = dated.Max(t => t.BaselineEnd is DateTime b && b > t.End ? b : t.End).Date.AddDays(1);
+        var starts = dated.Select(t => t.BaselineStart is DateTime b && b < t.Start ? b : t.Start)
+            .Concat(dated.SelectMany(t => t.Segments.Select(g => g.Start))).ToList();
+        var ends = dated.Select(t => t.BaselineEnd is DateTime b && b > t.End ? b : t.End)
+            .Concat(dated.SelectMany(t => t.Segments.Select(g => g.End))).ToList();
+        var minDate = starts.Min().Date.AddDays(-1);
+        var maxDate = ends.Max().Date.AddDays(1);
         var totalDays = Math.Max(1, (maxDate - minDate).Days + 1);
+        _hourScale = (ScaleBox?.SelectedIndex ?? 0) == 5;
         _dayWidth = (ScaleBox?.SelectedIndex ?? 0) switch
         {
             1 => 40, 2 => 16, 3 => 5, 4 => 2,   // old Day / Week / Month / Quarter scales (pixels per day)
+            5 => 288,                           // Hour: 12 px per hour
             _ => totalDays > 240 ? 6 : totalDays > 120 ? 10 : totalDays > 60 ? 16 : 22,
         };
         _minDate = minDate;
@@ -71,6 +77,8 @@ public partial class GanttChartControl : UserControl
         RootCanvas.Width = LabelWidth + totalDays * _dayWidth + 20;
         RootCanvas.Height = HeaderHeight + bodyH + 10;
         double X(DateTime d) => LabelWidth + (d.Date - minDate).Days * _dayWidth;
+        double XT(DateTime t) => LabelWidth + (t - minDate).TotalDays * _dayWidth;   // exact (time of day counts)
+        _rowsDrawn = rows;
 
         var muted = Res("MutedBrush");
         var line = Res("LineBrush");
@@ -93,6 +101,24 @@ public partial class GanttChartControl : UserControl
             var x = Math.Max(LabelWidth, X(m));
             Add(new TextBlock { Text = m.ToString("MMM yyyy"), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = muted }, x + 2, 0);
         }
+        if (_hourScale)
+            for (int d = 0; d < totalDays; d++)
+            {
+                var day = minDate.AddDays(d);
+                Add(new TextBlock { Text = day.ToString("ddd MM/dd"), FontSize = 9, FontWeight = FontWeights.SemiBold, Foreground = muted }, X(day) + 2, 12);
+                for (int h = 0; h < 24; h += 2)
+                {
+                    var hx = X(day) + h * _dayWidth / 24;
+                    if (h > 0) Add(new TextBlock { Text = h.ToString(), FontSize = 8, Foreground = muted }, hx + 1, 23);
+                    RootCanvas.Children.Add(new Line { X1 = hx, Y1 = HeaderHeight, X2 = hx, Y2 = HeaderHeight + bodyH, Stroke = line, StrokeThickness = h == 0 ? 1 : 0.4 });
+                }
+                // Shop hours band
+                var open = new Rectangle { Width = (ShopCalendar.Close - ShopCalendar.Open).TotalHours * _dayWidth / 24, Height = bodyH, Fill = Res("AccentBrush"), Opacity = ShopCalendar.IsWorkDay(day) ? 0.05 : 0 };
+                Canvas.SetLeft(open, X(day) + ShopCalendar.Open.TotalHours * _dayWidth / 24);
+                Canvas.SetTop(open, HeaderHeight);
+                RootCanvas.Children.Add(open);
+            }
+        else
         for (int d = 0; d <= totalDays; d += 7)
         {
             var date = minDate.AddDays(d);
@@ -116,11 +142,34 @@ public partial class GanttChartControl : UserControl
                 continue;
             }
 
-            Add(new TextBlock
+            var lbl = new TextBlock
             {
                 Text = t.Label, Width = LabelWidth - 10 - t.Indent * 14, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 12,
-                FontWeight = t.Kind == "phase" ? FontWeights.Bold : FontWeights.Normal, ToolTip = t.Label,
-            }, 4 + t.Indent * 14, y + 5);
+                FontWeight = t.Kind == "phase" ? FontWeights.Bold : FontWeights.Normal, ToolTip = AllowEditing && t.Source != null ? t.Label + "\n(drag up or down to reorder)" : t.Label,
+                Background = Brushes.Transparent,
+            };
+            if (AllowEditing && t.Source is ProjectTaskViewModel)
+            {
+                var rowIndex = i;
+                lbl.Cursor = System.Windows.Input.Cursors.SizeNS;
+                lbl.MouseLeftButtonDown += (_, me) => BeginDrag(me, "row", rowIndex, lbl);
+            }
+            Add(lbl, 4 + t.Indent * 14, y + 5);
+
+            // Several bars on one row (all-projects "same task" view).
+            if (t.Segments.Count > 0)
+            {
+                foreach (var g in t.Segments)
+                {
+                    var sx = X(g.Start);
+                    var sw = Math.Max(_dayWidth * 0.6, X(g.End) - X(g.Start) + _dayWidth - 2);
+                    var seg = new Rectangle { Width = sw, Height = RowHeight - 10, Fill = Hex(g.Color) ?? accent, Opacity = 0.85, RadiusX = 3, RadiusY = 3, ToolTip = g.Tip };
+                    Canvas.SetLeft(seg, sx);
+                    Canvas.SetTop(seg, y + 4);
+                    RootCanvas.Children.Add(seg);
+                }
+                continue;
+            }
 
             // Baseline: thin grey bar under the task when the plan has moved.
             if (t.BaselineStart is DateTime bs && t.BaselineEnd is DateTime be && (bs.Date != t.Start.Date || be.Date != t.End.Date))
@@ -141,10 +190,26 @@ public partial class GanttChartControl : UserControl
                     Fill = t.Percent >= 100 ? Done : Res("DarkBrush"), Stroke = outline, StrokeThickness = outline == null ? 0 : 2, ToolTip = t.Tip,
                 };
                 RootCanvas.Children.Add(dia);
+                if (AllowEditing && t.Source is ProjectTaskViewModel)
+                {
+                    var rowIndex = i;
+                    dia.Cursor = System.Windows.Input.Cursors.SizeWE;
+                    dia.MouseLeftButtonDown += (_, me) => BeginDrag(me, "move", rowIndex, dia);
+                }
                 continue;
             }
 
             double bx = X(t.Start), bw = Math.Max(_dayWidth * 0.6, X(t.End) - X(t.Start) + _dayWidth - 2);
+            if (t.StartAt is DateTime sa && t.EndAt is DateTime ea)
+            {
+                bx = XT(sa);
+                bw = Math.Max(4, XT(ea) - XT(sa));
+            }
+            else if (_hourScale)
+            {
+                bx = XT(t.Start.Date + ShopCalendar.Open);
+                bw = Math.Max(4, XT(t.End.Date + ShopCalendar.Close) - bx);
+            }
             if (t.Kind == "phase")
             {
                 var phFill = Hex(t.Color) ?? Res("DarkBrush");
@@ -170,6 +235,14 @@ public partial class GanttChartControl : UserControl
             Canvas.SetLeft(bar, bx);
             Canvas.SetTop(bar, y + 4);
             RootCanvas.Children.Add(bar);
+            if (AllowEditing && t.Source is ProjectTaskViewModel)
+            {
+                var rowIndex = i;
+                bar.Cursor = System.Windows.Input.Cursors.SizeAll;
+                bar.ToolTip = t.Tip + "\n(drag to move, drag the right end to change the length)";
+                bar.MouseMove += (_, me) => { if (_drag == null) bar.Cursor = me.GetPosition(bar).X > bar.Width - 7 ? System.Windows.Input.Cursors.SizeWE : System.Windows.Input.Cursors.SizeAll; };
+                bar.MouseLeftButtonDown += (_, me) => BeginDrag(me, me.GetPosition(bar).X > bar.Width - 7 ? "resize" : "move", rowIndex, bar);
+            }
             if (t.Percent > 0)
             {
                 var prog = new Rectangle { Width = bw * Math.Min(100, t.Percent) / 100.0, Height = 5, Fill = Done, RadiusX = 2, RadiusY = 2, IsHitTestVisible = false };
@@ -183,7 +256,7 @@ public partial class GanttChartControl : UserControl
         if (DateTime.Today >= minDate && DateTime.Today <= maxDate)
             RootCanvas.Children.Add(new Line
             {
-                X1 = X(DateTime.Today) + _dayWidth / 2, X2 = X(DateTime.Today) + _dayWidth / 2, Y1 = HeaderHeight - 4, Y2 = HeaderHeight + bodyH,
+                X1 = _hourScale ? XT(DateTime.Now) : X(DateTime.Today) + _dayWidth / 2, X2 = _hourScale ? XT(DateTime.Now) : X(DateTime.Today) + _dayWidth / 2, Y1 = HeaderHeight - 4, Y2 = HeaderHeight + bodyH,
                 Stroke = Orange, StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 4, 3 }, ToolTip = "Today",
             });
     }
@@ -211,6 +284,140 @@ public partial class GanttChartControl : UserControl
     }
 
     private Brush Res(string key) => TryFindResource(key) as Brush ?? Brushes.SteelBlue;
+
+    /// <summary>Project editor: bars can be dragged to move or resize tasks, and names dragged to reorder rows.</summary>
+    public bool AllowEditing { get; set; }
+    /// <summary>Raised after a drag changed tasks (the editor reschedules and redraws).</summary>
+    public event Action? TasksEdited;
+
+    private bool _hourScale;
+    private IList<GanttRow> _rowsDrawn = new List<GanttRow>();
+    private class DragState { public string Mode = ""; public int Row; public Point From; public FrameworkElement El = null!; public double Left; public double Top; public double Width; }
+    private DragState? _drag;
+
+    private void BeginDrag(System.Windows.Input.MouseButtonEventArgs e, string mode, int row, FrameworkElement el)
+    {
+        if (e.ClickCount > 1) return;
+        _drag = new DragState
+        {
+            Mode = mode, Row = row, From = e.GetPosition(RootCanvas), El = el,
+            Left = Canvas.GetLeft(el), Top = Canvas.GetTop(el), Width = el.ActualWidth > 0 ? el.ActualWidth : el.Width,
+        };
+        if (double.IsNaN(_drag.Left)) _drag.Left = 0;
+        if (double.IsNaN(_drag.Top)) _drag.Top = 0;
+        RootCanvas.CaptureMouse();
+        RootCanvas.MouseMove += OnDragMove;
+        RootCanvas.MouseLeftButtonUp += OnDragEnd;
+        e.Handled = true;
+    }
+
+    private void OnDragMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_drag == null) return;
+        var p = e.GetPosition(RootCanvas);
+        double dx = p.X - _drag.From.X, dy = p.Y - _drag.From.Y;
+        switch (_drag.Mode)
+        {
+            case "move": Canvas.SetLeft(_drag.El, _drag.Left + dx); break;
+            case "resize": _drag.El.Width = Math.Max(4, _drag.Width + dx); break;
+            case "row": Canvas.SetTop(_drag.El, _drag.Top + dy); _drag.El.Opacity = 0.6; break;
+        }
+    }
+
+    private void OnDragEnd(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        RootCanvas.MouseMove -= OnDragMove;
+        RootCanvas.MouseLeftButtonUp -= OnDragEnd;
+        RootCanvas.ReleaseMouseCapture();
+        var d = _drag;
+        _drag = null;
+        if (d == null || d.Row >= _rowsDrawn.Count || _rowsDrawn[d.Row].Source is not ProjectTaskViewModel task) return;
+        var p = e.GetPosition(RootCanvas);
+        double dx = p.X - d.From.X, dy = p.Y - d.From.Y;
+        bool changed = false;
+        if (d.Mode == "row")
+        {
+            var target = (int)Math.Round(d.Row + dy / RowHeight);
+            target = Math.Clamp(target, 0, _rowsDrawn.Count - 1);
+            if (target != d.Row)
+            {
+                var order = _rowsDrawn.Select(r => r.Source).OfType<ProjectTaskViewModel>().ToList();
+                order.Remove(task);
+                var targetTask = _rowsDrawn[target].Source as ProjectTaskViewModel;
+                var at = targetTask == null ? order.Count : order.IndexOf(targetTask);
+                if (at < 0) at = order.Count;
+                if (target > d.Row) at++;
+                order.Insert(Math.Min(at, order.Count), task);
+                for (int k = 0; k < order.Count; k++) order[k].SortOrder = k + 1;
+                changed = true;
+            }
+        }
+        else if (Math.Abs(dx) >= 3)
+        {
+            var hourly = task.IsHourly;
+            // Hour scale (or hour tasks): steps of half an hour; otherwise whole days.
+            double days = dx / _dayWidth;
+            if (d.Mode == "move")
+            {
+                if (hourly && (_hourScale || Math.Abs(days) < 1))
+                {
+                    var hrs = Math.Round(days * 24 * 2) / 2;
+                    if (hrs != 0) { ShiftTask(task, TimeSpan.FromHours(hrs)); changed = true; }
+                }
+                else
+                {
+                    var whole = (int)Math.Round(days);
+                    if (whole != 0) { ShiftTask(task, TimeSpan.FromDays(whole)); changed = true; }
+                }
+            }
+            else if (!task.IsMilestone && !task.IsPhase)
+            {
+                if (hourly || _hourScale)
+                {
+                    var addH = (decimal)(Math.Round(days * (_hourScale ? 24 : (double)ShopCalendar.HoursPerDay) * 2) / 2);
+                    var baseH = hourly ? task.DurationHours : task.DurationDays * ShopCalendar.HoursPerDay;
+                    var newH = Math.Max(0.5m, baseH + addH);
+                    if (newH != baseH)
+                    {
+                        if (!hourly) task.StartDate = task.StartDate.Date + ShopCalendar.Open;
+                        task.DurationHours = newH;
+                        task.DurationDays = HandyPaperForces.Models.ProjectTask.DaysFor(task.StartDate, newH);
+                        changed = true;
+                    }
+                }
+                else
+                {
+                    var newEnd = task.EndDate.AddDays(Math.Round(days));
+                    var n = newEnd < task.StartDate.Date ? 1 : ShopCalendar.WorkDaysSpanned(task.StartDate, newEnd);
+                    if (n != task.DurationDays) { task.DurationDays = Math.Max(1, n); changed = true; }
+                }
+            }
+        }
+        if (changed)
+        {
+            HandyPaperForces.Services.UnsavedChangesGuard.MarkDirty(this);
+            TasksEdited?.Invoke();
+        }
+        else RenderRows(_lastRows, _emptyText);
+    }
+
+    /// <summary>Moves a task. A task that waits on others moves by changing the lag on its links,
+    /// so it stays tied to them; other tasks just get a new start.</summary>
+    private static void ShiftTask(ProjectTaskViewModel t, TimeSpan by)
+    {
+        if (t.Deps.Count == 0)
+        {
+            var ns = t.StartDate + by;
+            t.StartDate = t.IsHourly ? ns : ShopCalendar.NextWorkDay(ns.Date);
+            return;
+        }
+        var days = (int)Math.Round(by.TotalDays);
+        if (days == 0 && t.IsHourly) days = by.TotalHours > 0 ? 1 : -1;   // links are in whole working days
+        var moved = days > 0 ? ShopCalendar.WorkDaysSpanned(t.StartDate.AddDays(1), t.StartDate.AddDays(days))
+                             : -ShopCalendar.WorkDaysSpanned(t.StartDate.AddDays(days), t.StartDate.AddDays(-1));
+        if (moved == 0) moved = Math.Sign(days);
+        t.SetDeps(t.Deps.Select(l => l with { Lag = l.Lag + moved }).ToList());
+    }
 
     private IList<GanttRow> _lastRows = new List<GanttRow>();
     private string _emptyText = "No tasks yet. Use + Add task.";
@@ -272,11 +479,14 @@ public static class GanttBuilder
         var rows = new List<GanttRow>();
         var phases = tasks.Where(t => t.IsPhase).ToList();
         var children = tasks.Where(t => !t.IsPhase && t.Phase != null && phases.Contains(t.Phase)).ToHashSet();
-        foreach (var t in tasks.Where(t => !t.IsPhase && !children.Contains(t)).Concat(phases).OrderBy(t => t.StartDate).ThenBy(t => t.IsPhase ? 0 : 1))
+        // Rows keep the order set by dragging (SortOrder); tasks never ordered go by start date.
+        static int Key(ProjectTaskViewModel t) => t.SortOrder > 0 ? t.SortOrder : int.MaxValue;
+        foreach (var t in tasks.Where(t => !t.IsPhase && !children.Contains(t)).Concat(phases)
+                     .OrderBy(Key).ThenBy(t => t.StartMoment).ThenBy(t => t.IsPhase ? 0 : 1))
         {
             rows.Add(Row(t, crit, 0));
             if (t.IsPhase)
-                foreach (var c in tasks.Where(c => children.Contains(c) && c.Phase == t).OrderBy(c => c.StartDate))
+                foreach (var c in tasks.Where(c => children.Contains(c) && c.Phase == t).OrderBy(Key).ThenBy(c => c.StartMoment))
                     rows.Add(Row(c, crit, 1));
         }
         var idx = new Dictionary<object, int>();
@@ -290,12 +500,13 @@ public static class GanttBuilder
 
     public static GanttRow Row(ProjectTaskViewModel t, HashSet<ProjectTaskViewModel> crit, int indent) => new()
     {
-        Label = t.Name, Start = t.StartDate, End = t.EndDate, Indent = indent,
+        Label = t.Name, Start = t.StartDate.Date, End = t.EndDate, Indent = indent,
+        StartAt = t.IsHourly ? t.StartMoment : null, EndAt = t.IsHourly ? t.EndMoment : null,
         Kind = t.IsPhase ? "phase" : t.IsMilestone ? "milestone" : "task",
         Percent = t.PercentComplete, Critical = crit.Contains(t), Late = t.IsLate,
         BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, Status = t.Status, Source = t,
         Color = t.IsPhase && !string.IsNullOrWhiteSpace(t.Color) ? t.Color : null,
-        Tip = $"{t.Name}\n{t.StartDate:MM/dd/yyyy} - {t.EndDate:MM/dd/yyyy} ({t.DurationDays}d) · {t.PercentComplete}% · {t.Status}" +
+        Tip = $"{t.Name}\n{t.StartLabel} - {t.EndLabel} ({t.DurationLabel}) · {t.PercentComplete}% · {t.Status}" +
               (string.IsNullOrWhiteSpace(t.Owner) ? "" : $"\nOwner: {t.Owner}"),
     };
 
@@ -316,7 +527,7 @@ public static class GanttBuilder
                 while (cur != null && guard++ < 500 && set.Add(cur))
                 {
                     var c = cur;   // the dependency that drives this task's start
-                    cur = c.Deps.OrderByDescending(d => HandyPaperForces.Models.ProjectTask.Bound(d.Task.StartDate, d.Task.EndDate, d.Type, d.Lag, c.DurationDays))
+                    cur = c.Deps.OrderByDescending(d => HandyPaperForces.Models.ProjectTask.Bound(d.Task.StartMoment, d.Task.EndMoment, d.Type, d.Lag, c.DurationDays, c.DurationHours))
                         .FirstOrDefault()?.Task;
                 }
             }

@@ -15,7 +15,7 @@ public static class StatementPdfBuilder
 {
     public static string Text(Client c, List<HandyPaperForces.Models.Document> open, Company co)
     {
-        var lines = string.Join("\n", open.Select(d => $"Invoice #{d.Number} (due {d.EffectiveDue:MM/dd/yyyy}): {d.Balance:C}"));
+        var lines = string.Join("\n", open.Select(d => $"Invoice {d.Number} (due {d.EffectiveDue:MM/dd/yyyy}): {d.Balance:C}"));
         return $"Hello{(string.IsNullOrWhiteSpace(c.Contact) ? "" : " " + c.Contact)},\n\nThis is a statement of open invoices for {c.Name} as of {DateTime.Today:MM/dd/yyyy}:\n\n" +
                $"{lines}\n\nTotal due: {open.Sum(d => d.Balance):C}\n\nThank you,\n{co.Name}\n{co.Phone}";
     }

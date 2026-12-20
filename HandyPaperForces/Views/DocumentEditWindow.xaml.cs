@@ -13,8 +13,8 @@ public partial class DocumentEditWindow : Window
         InitializeComponent();
         _vm = new DocumentEditViewModel(type, id, presetClientId);
         DataContext = _vm;
-        Title = $"{type} #{_vm.Number}";
-        HeaderText.Text = $"{type} #{_vm.Number}";
+        Title = $"{HandyPaperForces.Data.DocNumbers.Title(type, _vm.Number)}";
+        HeaderText.Text = $"{HandyPaperForces.Data.DocNumbers.Title(type, _vm.Number)}";
 
         // Line categories from the original app, plus any custom ones already on this document.
         var cats = new System.Collections.Generic.List<string> { "Labor / Service", "Material", "Expense" };

@@ -41,7 +41,7 @@ public static class LaborCostService
     public static string JobLabel(TimeClockEntry t)
     {
         if (t.WorkOrder != null)
-            return $"WO #{t.WorkOrder.Number}" + (t.WorkOrder.Client != null ? $" · {t.WorkOrder.Client.Name}" : "");
+            return $"WO WO:{t.WorkOrder.Number}" + (t.WorkOrder.Client != null ? $" · {t.WorkOrder.Client.Name}" : "");
         if (t.Project != null) return $"Project: {t.Project.Name}";
         return "No job";
     }

@@ -13,6 +13,7 @@ public class ProjectListRow
 {
     public Project Project { get; init; } = null!;
     public int Number => Project.Number;
+    public string NumberLabel => Project.NumberLabel;
     public string Name => Project.Name;
     public string ClientName => Project.Client?.Name ?? "";
     public string Location => Project.Location;

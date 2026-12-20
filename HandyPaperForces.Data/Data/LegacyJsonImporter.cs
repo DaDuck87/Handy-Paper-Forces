@@ -596,8 +596,16 @@ public class LegacyJsonImporter
                 ProjectId = pr.Id, Name = S(t, "name") is { Length: > 0 } n ? n : "Task", StartDate = start,
                 DurationDays = ms ? 1 : Math.Max(1, (int)Math.Ceiling(N(t, "days"))), IsPhase = B(t, "phase"), IsMilestone = ms,
                 PercentComplete = (int)Math.Clamp(N(t, "pct"), 0, 100), Owner = S(t, "assignee"), Status = status, Notes = S(t, "notes"),
-                EstimatedHours = N(t, "hours"), Color = S(t, "color"),
+                EstimatedHours = N(t, "hours"), Color = S(t, "color"), SortOrder = (int)N(t, "ord"),
             };
+            // Old tasks measured in hours ("dh") with a start time become hour-based tasks.
+            var dh = N(t, "dh");
+            if (!ms && dh > 0 && (N(t, "days") == 0 || dh % 24 != 0))
+            {
+                if (TimeSpan.TryParse(S(t, "startTime"), out var st)) task.StartDate = start.Date + st;
+                task.DurationHours = dh;
+                task.DurationDays = ProjectTask.DaysFor(task.StartDate, dh);
+            }
             var bl = O(t, "baseline");
             if (bl.ValueKind == JsonValueKind.Object && Dt(bl, "start") is DateTime bs)
             {

@@ -132,7 +132,7 @@ public class ProjectFinance
                 f.Ins.Add(new CashRow
                 {
                     Date = pay.Date, Kind = "in", Type = "Customer payment",
-                    What = string.IsNullOrWhiteSpace(pay.Reference) ? $"Invoice #{inv.Number}" : $"Invoice #{inv.Number} · {pay.Reference}",
+                    What = string.IsNullOrWhiteSpace(pay.Reference) ? $"Invoice {inv.Number}" : $"Invoice {inv.Number} · {pay.Reference}",
                     Party = inv.CustomerName, In = pay.Amount, Tax = tax,
                 });
             }
@@ -146,7 +146,7 @@ public class ProjectFinance
             f.Outs.Add(new CashRow
             {
                 Date = e.Date, Kind = "out", Type = isPo ? "Vendor payment" : "Expense",
-                What = (isPo ? $"PO #{poNumber[e.PurchaseOrderId!.Value]} · " : "") + (string.IsNullOrWhiteSpace(e.Description) ? e.Category : e.Description),
+                What = (isPo ? $"PO PO:{poNumber[e.PurchaseOrderId!.Value]} · " : "") + (string.IsNullOrWhiteSpace(e.Description) ? e.Category : e.Description),
                 Party = e.Vendor?.Name ?? e.VendorName, Out = e.Amount,
                 Category = ProjectSheetLine.SheetCategory(e.Category),
             });
@@ -172,7 +172,7 @@ public class ProjectFinance
             if (proj != projectId) continue;
             var rate = rates.TryGetValue(t.Id, out var r) ? r : 0;
             var name = t.Employee?.Name ?? "Employee";
-            var job = t.WorkOrderId is int wid && woNumber.TryGetValue(wid, out var n) ? $"WO #{n}" : "Project";
+            var job = t.WorkOrderId is int wid && woNumber.TryGetValue(wid, out var n) ? $"WO WO:{n}" : "Project";
             f.LaborHours += t.Hours;
             f.LaborCost += t.Hours * rate;
             f.Labor.Add(new CashRow
@@ -233,9 +233,9 @@ public class ProjectFinance
     {
         var rows = new List<CashRow>();
         foreach (var d in Invoices.Where(d => d.Balance > 0.005m))
-            rows.Add(new CashRow { Date = d.EffectiveDue, Kind = "in", Type = "Invoice due", What = $"Invoice #{d.Number}", Party = d.CustomerName, In = d.Balance });
+            rows.Add(new CashRow { Date = d.EffectiveDue, Kind = "in", Type = "Invoice due", What = $"Invoice {d.Number}", Party = d.CustomerName, In = d.Balance });
         foreach (var p in Pos.Where(p => p.Remaining > 0.005m))
-            rows.Add(new CashRow { Date = p.Order.DeliveryDate ?? p.Order.Date.AddDays(30), Kind = "out", Type = "Vendor balance due", What = $"PO #{p.Order.Number}", Party = p.Order.Vendor?.Name ?? "", Out = p.Remaining });
+            rows.Add(new CashRow { Date = p.Order.DeliveryDate ?? p.Order.Date.AddDays(30), Kind = "out", Type = "Vendor balance due", What = $"PO PO:{p.Order.Number}", Party = p.Order.Vendor?.Name ?? "", Out = p.Remaining });
         rows = rows.OrderBy(r => r.Date).ThenBy(r => r.Kind == "in" ? 0 : 1).ToList();
         var run = cashNow;
         foreach (var r in rows) { run += r.In - r.Out; r.Balance = run; }

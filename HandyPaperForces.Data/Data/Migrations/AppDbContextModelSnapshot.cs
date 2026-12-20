@@ -1325,6 +1325,9 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int>("DurationDays")
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal>("DurationHours")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("EstimatedHours")
                         .HasColumnType("TEXT");
 
@@ -1356,6 +1359,9 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SortOrder")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("StartDate")

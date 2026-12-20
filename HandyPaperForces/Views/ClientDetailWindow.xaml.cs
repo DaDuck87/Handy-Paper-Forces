@@ -61,7 +61,7 @@ public partial class ClientDetailWindow : Window
 
         DocsGrid.ItemsSource = _docs.Select(d => new
         {
-            d.Id, d.Type, d.Number, d.Date, d.Status, d.Total,
+            d.Id, d.Type, d.Number, d.NumberLabel, d.Date, d.Status, d.Total,
             BalanceText = d.Type == DocType.Invoice && d.Balance > 0 ? d.Balance.ToString("C") : "—",
         }).ToList();
         NoDocs.Visibility = _docs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

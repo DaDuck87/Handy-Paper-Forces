@@ -98,8 +98,8 @@ public partial class CalendarView : UserControl
                     _ => (Hex("#0038A8"), Brushes.White),
                 };
                 var name = w.Client?.Name;
-                if (string.IsNullOrWhiteSpace(name)) name = string.IsNullOrWhiteSpace(w.Job) ? $"WO #{w.Number}" : w.Job;
-                var chip = Chip(name!, bg, fg, null, $"WO #{w.Number} · {w.Job} · {(string.IsNullOrWhiteSpace(w.AssignedTo) ? "Unassigned" : w.AssignedTo)}");
+                if (string.IsNullOrWhiteSpace(name)) name = string.IsNullOrWhiteSpace(w.Job) ? $"WO WO:{w.Number}" : w.Job;
+                var chip = Chip(name!, bg, fg, null, $"WO WO:{w.Number} · {w.Job} · {(string.IsNullOrWhiteSpace(w.AssignedTo) ? "Unassigned" : w.AssignedTo)}");
                 var id = w.Id;
                 chip.Click += (_, _) => OpenWorkOrder(id);
                 stack.Children.Add(chip);

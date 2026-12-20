@@ -29,7 +29,7 @@ public static class WorkOrderPdfBuilder
             Paper.Setup(page);
             page.Content().Column(col =>
             {
-                Paper.Head(col.Item(), co, true, "Work Order", $"#{wo.Number}", new[]
+                Paper.Head(col.Item(), co, true, "Work Order", wo.NumberLabel, new[]
                 {
                     $"Scheduled: {(wo.ScheduledDate?.ToString("MM/dd/yyyy") ?? "—")}",
                     $"Priority: {wo.Priority} · {wo.Status}",

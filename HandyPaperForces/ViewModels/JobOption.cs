@@ -20,7 +20,7 @@ public class JobOption
         var wos = db.WorkOrders.Include(w => w.Client).ToList()
             .Where(w => !openOnly || (w.Status != "Completed" && w.Status != "Cancelled"))
             .OrderByDescending(w => w.Number);
-        list.AddRange(wos.Select(w => new JobOption { WorkOrderId = w.Id, Label = $"WO #{w.Number}" + (w.Client != null ? $" · {w.Client.Name}" : "") + (string.IsNullOrWhiteSpace(w.Job) ? "" : $" · {w.Job}") }));
+        list.AddRange(wos.Select(w => new JobOption { WorkOrderId = w.Id, Label = $"WO WO:{w.Number}" + (w.Client != null ? $" · {w.Client.Name}" : "") + (string.IsNullOrWhiteSpace(w.Job) ? "" : $" · {w.Job}") }));
         var projects = db.Projects.ToList().Where(p => !openOnly || (p.Status != "Completed" && p.Status != "Cancelled")).OrderBy(p => p.Name);
         list.AddRange(projects.Select(p => new JobOption { ProjectId = p.Id, Label = $"Project: {p.Name}" }));
         return list;

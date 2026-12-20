@@ -17,6 +17,35 @@ public class ProjectTask
     // schedule logic (ScheduleCascadeService) as the predecessor's EndDate + 1 day.
     public DateTime StartDate { get; set; } = DateTime.Today;
     public int DurationDays { get; set; } = 1;
+    /// <summary>Length in shop hours for tasks measured in hours/minutes (0 = whole-day task). For these
+    /// StartDate carries the start time, and DurationDays is the number of working days the task touches.</summary>
+    public decimal DurationHours { get; set; }
+    /// <summary>Row order on the Gantt (0 = by start date).</summary>
+    public int SortOrder { get; set; }
+
+    public bool IsHourly => DurationHours > 0;
+    public DateTime StartMoment => Moments(StartDate, DurationDays, DurationHours).start;
+    public DateTime EndMoment => Moments(StartDate, DurationDays, DurationHours).end;
+
+    /// <summary>Start/end as date-and-time: hour tasks run shop hours from their start time; day tasks
+    /// run from opening on the first day to closing on the last.</summary>
+    public static (DateTime start, DateTime end) Moments(DateTime start, int days, decimal hours)
+    {
+        if (hours > 0)
+        {
+            var s = ShopCalendar.NextWorkMoment(start);
+            return (s, ShopCalendar.AddWorkHours(s, hours));
+        }
+        var d0 = ShopCalendar.NextWorkDay(start.Date);
+        return (d0 + ShopCalendar.Open, ShopCalendar.EndDate(d0, days).Date + ShopCalendar.Close);
+    }
+
+    /// <summary>Working days an hour task touches.</summary>
+    public static int DaysFor(DateTime start, decimal hours)
+    {
+        var (s, e) = Moments(start, 1, hours);
+        return ShopCalendar.WorkDaysSpanned(s, e.TimeOfDay == ShopCalendar.Open && e.Date > s.Date ? e.AddDays(-1) : e);
+    }
     /// <summary>Phase bar color (#RRGGBB) -- old app's phase color picker. Empty = default.</summary>
     public string Color { get; set; } = "";
 
@@ -66,14 +95,23 @@ public class ProjectTask
     public static string BuildSpec(System.Collections.Generic.IEnumerable<TaskDependency> deps)
         => string.Join(",", deps.Select(x => $"{x.TaskId}:{x.Type}:{x.LagDays}"));
 
-    /// <summary>Earliest start this task may have, given one predecessor's dates (working days).</summary>
-    public static DateTime Bound(DateTime predStart, DateTime predEnd, string type, int lag, int duration) => type switch
+    /// <summary>Earliest start this task may have, given one predecessor (lag in working days).
+    /// Works for day tasks and hour tasks on either side. Returns a date (day task) or date+time (hour task).</summary>
+    public static DateTime Bound(DateTime predStartAt, DateTime predEndAt, string type, int lag, int days, decimal hours)
     {
-        "SS" => ShopCalendar.NextWorkDay(ShopCalendar.AddWorkDays(predStart, lag)),
-        "FF" => ShopCalendar.StartForEnd(ShopCalendar.AddWorkDays(predEnd, lag), duration),
-        "SF" => ShopCalendar.StartForEnd(ShopCalendar.AddWorkDays(predStart, lag), duration),
-        _ => ShopCalendar.NextWorkDay(ShopCalendar.AddWorkDays(ShopCalendar.NextWorkDay(predEnd.AddDays(1)), lag)),
-    };
+        DateTime Shift(DateTime t) => lag == 0 ? t : ShopCalendar.AddWorkDays(t.Date, lag) + t.TimeOfDay;
+        DateTime m = type switch
+        {
+            "SS" => ShopCalendar.NextWorkMoment(Shift(predStartAt)),
+            "FF" => hours > 0 ? ShopCalendar.SubtractWorkHours(Shift(predEndAt), hours) : ShopCalendar.StartForEnd(Shift(predEndAt).Date, days) + ShopCalendar.Open,
+            "SF" => hours > 0 ? ShopCalendar.SubtractWorkHours(Shift(predStartAt), hours) : ShopCalendar.StartForEnd(Shift(predStartAt).Date, days) + ShopCalendar.Open,
+            _ => ShopCalendar.NextWorkMoment(Shift(predEndAt)),
+        };
+        if (hours > 0) return m;
+        // A whole-day task can't start partway through a day the predecessor is still using.
+        var d = type is "FS" or "" && m.TimeOfDay > ShopCalendar.Open ? m.Date.AddDays(1) : m.Date;
+        return ShopCalendar.NextWorkDay(d);
+    }
 
     public int? DependsOnTaskId { get; set; }
     public ProjectTask? DependsOnTask { get; set; }

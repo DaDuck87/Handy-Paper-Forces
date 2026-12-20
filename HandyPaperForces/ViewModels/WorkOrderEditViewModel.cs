@@ -138,7 +138,7 @@ public class WorkOrderEditViewModel : ViewModelBase
 
     // Billing / costing
     public int? InvoiceNumber { get; private set; }
-    public string InvoiceText => InvoiceNumber is int n ? $"Billed on invoice #{n}" : "Not invoiced yet";
+    public string InvoiceText => InvoiceNumber is int n ? $"Billed on invoice {n}" : "Not invoiced yet";
     public string SourceText { get; private set; } = "";
 
     // In-house production ("Make more")
@@ -206,7 +206,7 @@ public class WorkOrderEditViewModel : ViewModelBase
             foreach (var ph in wo.Photos.OrderBy(p => p.Id)) Photos.Add(new WoPhotoRow { Id = ph.Id, Kind = ph.Kind, RelativePath = ph.RelativePath, Caption = ph.Caption });
             InvoiceNumber = db.Documents.Where(d => d.Type == DocType.Invoice && d.WorkOrderId == woId).Select(d => (int?)d.Number).FirstOrDefault();
             if (wo.SourceEstimateId is int est)
-                SourceText = $"From estimate #{db.Documents.Where(d => d.Id == est).Select(d => d.Number).FirstOrDefault()}";
+                SourceText = $"From estimate EST:{db.Documents.Where(d => d.Id == est).Select(d => d.Number).FirstOrDefault()}";
             _makeHousePartId = wo.MakeHousePartId; _makeQty = wo.MakeQty; _makeReceived = wo.MakeReceived;
             if (wo.MakeHousePart != null)
                 MakeNote = $"This work order makes {wo.MakeQty:0.##} x {wo.MakeHousePart.PartNumber} {wo.MakeHousePart.Name} in-house. " +
@@ -404,11 +404,11 @@ public class WorkOrderEditViewModel : ViewModelBase
             {
                 if (left <= 0.000000001m || have <= 0) continue;
                 var take = Math.Min(have, left);
-                InventoryTransactionService.Post(pid, hid, "Issue", -take, $"WO #{woNumber}", $"Used to make {hp.PartNumber}", loc);
+                InventoryTransactionService.Post(pid, hid, "Issue", -take, $"WO WO:{woNumber}", $"Used to make {hp.PartNumber}", loc);
                 left -= take;
             }
         }
-        InventoryTransactionService.Post(null, hp.Id, "Receipt", qty, $"WO #{woNumber}", "Made in-house", "MAIN", stock.RollCost(hp.Id));
+        InventoryTransactionService.Post(null, hp.Id, "Receipt", qty, $"WO WO:{woNumber}", "Made in-house", "MAIN", stock.RollCost(hp.Id));
         return $"Added {qty:0.##} x {hp.PartNumber} {hp.Name} to stock." + (notes.Count > 0 ? "\n\n" + string.Join("\n", notes) : "");
     }
 

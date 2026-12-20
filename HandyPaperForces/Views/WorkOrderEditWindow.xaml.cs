@@ -14,7 +14,7 @@ public partial class WorkOrderEditWindow : Window
         _vm = new WorkOrderEditViewModel(id, presetProjectId);
         if (presetScheduledDate != null) _vm.ScheduledDate = presetScheduledDate;
         DataContext = _vm;
-        Title = id == null ? "New work order" : $"Work order #{_vm.Number}";
+        Title = id == null ? "New work order" : $"Work order WO:{_vm.Number}";
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -26,7 +26,7 @@ public partial class WorkOrderEditWindow : Window
             return;
         }
         _saved = true;
-        Title = $"Work order #{_vm.Number}";
+        Title = $"Work order WO:{_vm.Number}";
     }
 
     private void Close_Click(object sender, RoutedEventArgs e)

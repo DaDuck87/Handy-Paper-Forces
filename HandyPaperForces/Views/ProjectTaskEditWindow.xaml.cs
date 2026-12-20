@@ -23,7 +23,9 @@ public partial class ProjectTaskEditWindow : Window
         var others = otherTasks.Where(t => t != task).ToList();
 
         NameBox.Text = task.Name;
-        DurationBox.Text = task.DurationDays.ToString();
+        DurationBox.Text = task.IsHourly ? task.DurationLabel : task.DurationDays.ToString();
+        StartTimeBox.Text = (task.IsHourly ? task.StartMoment.TimeOfDay : ShopCalendar.Open).ToString(@"h\:mm");
+        DurationBox.TextChanged += (_, _) => UpdateEnabled();
         HoursBox.Text = task.EstimatedHours == 0 ? "" : task.EstimatedHours.ToString("0.##");
         StartDateBox.SelectedDate = task.StartDate;
         PercentBox.Text = task.PercentComplete.ToString();
@@ -78,6 +80,8 @@ public partial class ProjectTaskEditWindow : Window
         bool phase = KindBox.SelectedIndex == 1, milestone = KindBox.SelectedIndex == 2;
         var hasDependency = _depRows.Any(r => r.Use);
         StartDateBox.IsEnabled = !hasDependency && !phase;
+        var hourly = ShopCalendar.TryParseLength(DurationBox.Text, out _, out var hh) && hh > 0;
+        StartTimeBox.IsEnabled = !hasDependency && !phase && hourly;
         DependsOnBox.IsEnabled = !phase;
         PhaseBox.IsEnabled = !phase;
         DurationBox.IsEnabled = !phase && !milestone;
@@ -94,10 +98,21 @@ public partial class ProjectTaskEditWindow : Window
         }
         bool phase = KindBox.SelectedIndex == 1, milestone = KindBox.SelectedIndex == 2;
         int duration = 1;
-        if (!phase && !milestone && (!int.TryParse(DurationBox.Text, out duration) || duration < 1))
+        decimal durHours = 0;
+        if (!phase && !milestone && !ShopCalendar.TryParseLength(DurationBox.Text, out duration, out durHours))
         {
-            MessageBox.Show("Duration must be a whole number of days (1 or more).", "Invalid duration", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Enter a length like 3 (days), 3d, 4h, 1.5h or 90m.", "Invalid length", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
+        }
+        TimeSpan startTime = ShopCalendar.Open;
+        if (durHours > 0 && !string.IsNullOrWhiteSpace(StartTimeBox.Text))
+        {
+            if (DateTime.TryParse(StartTimeBox.Text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var tt)) startTime = tt.TimeOfDay;
+            else if (!TimeSpan.TryParse(StartTimeBox.Text, out startTime))
+            {
+                MessageBox.Show("Enter a start time like 8:00 or 1:30 PM.", "Invalid time", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
         }
         // A task can't (directly or through others) wait on itself: that loop makes the schedule
         // impossible to work out and stops the project from saving.
@@ -116,7 +131,11 @@ public partial class ProjectTaskEditWindow : Window
         Result.Name = NameBox.Text.Trim();
         Result.IsPhase = phase;
         Result.IsMilestone = milestone;
-        if (!phase) Result.DurationDays = milestone ? 1 : duration;
+        if (!phase)
+        {
+            Result.DurationHours = milestone ? 0 : durHours;
+            Result.DurationDays = milestone ? 1 : durHours > 0 ? ProjectTask.DaysFor((StartDateBox.SelectedDate ?? Result.StartDate).Date + startTime, durHours) : duration;
+        }
         Result.EstimatedHours = Math.Max(0, hours);
         Result.Status = StatusBox.SelectedItem as string ?? "Not started";
         Result.PercentComplete = Result.Status == "Done" ? 100 : pct;
@@ -128,7 +147,9 @@ public partial class ProjectTaskEditWindow : Window
         Result.SetDeps(links);
         Result.Phase = phase ? null : PhaseBox.SelectedItem as ProjectTaskViewModel;
         if (Result.DependsOn == null && !phase && StartDateBox.SelectedDate.HasValue)
-            Result.StartDate = StartDateBox.SelectedDate.Value;
+            Result.StartDate = StartDateBox.SelectedDate.Value.Date + (durHours > 0 ? startTime : TimeSpan.Zero);
+        else if (!phase && durHours <= 0)
+            Result.StartDate = Result.StartDate.Date;
 
         DialogResult = true;
     }

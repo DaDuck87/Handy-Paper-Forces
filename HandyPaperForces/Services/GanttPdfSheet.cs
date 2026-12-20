@@ -30,7 +30,14 @@ namespace HandyPaperForces.Views
         /// <summary>Rows this one depends on (row index, link type FS/SS/FF/SF) -- drawn as links on the printout.</summary>
         public List<(int Row, string Type)> Preds { get; } = new();
         public object? Source { get; set; }
+        /// <summary>Exact start/end (date and time) for tasks measured in hours; null = whole days.</summary>
+        public DateTime? StartAt { get; set; }
+        public DateTime? EndAt { get; set; }
+        /// <summary>Several bars on one row (all-projects view: the same task in different projects).</summary>
+        public List<GanttSegment> Segments { get; } = new();
     }
+
+    public record GanttSegment(DateTime Start, DateTime End, string Color, string Tip);
 }
 
 namespace HandyPaperForces.Services

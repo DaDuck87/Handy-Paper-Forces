@@ -179,7 +179,7 @@ public class HousePartEditViewModel : ViewModelBase
         {
             var wo = PurchaseOrderService.MakeWorkOrder(db, hid, MakeQty);
             db.SaveChanges();
-            MessageBox.Show($"Work order #{wo.Number} was created. Complete it to add the parts to stock.", "Make more",
+            MessageBox.Show($"Work order WO:{wo.Number} was created. Complete it to add the parts to stock.", "Make more",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         MakeQty = 0;

@@ -16,7 +16,7 @@ public partial class RfqEditWindow : Window
         DataContext = _vm;
         VendorStatusColumn.ItemsSource = _vm.VendorStatusOptions;
         _vm.CommitGridEdits = () => { VendorGrid.CommitEdit(DataGridEditingUnit.Row, true); };
-        Title = id == null ? "New RFQ" : $"RFQ #{_vm.Number}";
+        Title = id == null ? "New RFQ" : $"RFQ:{_vm.Number}";
     }
 
     private void VendorGrid_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
@@ -50,8 +50,8 @@ public partial class RfqEditWindow : Window
                 var co = db.Companies.Find(1);
                 var to = string.Join(",", _vm.Vendors.Select(v => v.Email).Where(x => !string.IsNullOrWhiteSpace(x)));
                 var proj = _vm.SelectedProject?.Name;
-                HandyPaperForces.Services.RfqRfiPdfBuilder.Email(to, $"{co?.Name} Request for Quotation #{_vm.Number}",
-                    $"Hello,\n\nAttached is request for quotation #{_vm.Number}{(string.IsNullOrWhiteSpace(proj) ? "" : $" for {proj}")}.\n\nThank you,\n{co?.Name}\n{co?.Phone}", path);
+                HandyPaperForces.Services.RfqRfiPdfBuilder.Email(to, $"{co?.Name} Request for Quotation RFQ:{_vm.Number}",
+                    $"Hello,\n\nAttached is Request for Quotation RFQ:{_vm.Number}{(string.IsNullOrWhiteSpace(proj) ? "" : $" for {proj}")}.\n\nThank you,\n{co?.Name}\n{co?.Phone}", path);
             }
             else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
         }

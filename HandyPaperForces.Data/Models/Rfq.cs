@@ -7,6 +7,9 @@ namespace HandyPaperForces.Models;
 // Request for Quotation: ask vendors to price a scope, compare quotes, award, make a PO.
 public class Rfq
 {
+    /// <summary>Number as the old program showed it.</summary>
+    public string NumberLabel => HandyPaperForces.Data.DocNumbers.Label("RFQ", Number);
+
     public int Id { get; set; }
     public int Number { get; set; }
     public string Subject { get; set; } = "";

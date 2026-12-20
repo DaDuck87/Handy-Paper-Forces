@@ -19,7 +19,7 @@
         <DataGrid Grid.Row="3" ItemsSource="{Binding Rfis}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="RFI" Binding="{Binding Number, StringFormat=#{0}}" Width="70"/>
+                <DataGridTextColumn Header="RFI" Binding="{Binding Number, StringFormat=RFI:{0}}" Width="70"/>
                 <DataGridTextColumn Header="SUBJECT" Binding="{Binding Subject}" Width="2*"/>
                 <DataGridTextColumn Header="PROJECT" Binding="{Binding Project.Name}" Width="1.2*"/>
                 <DataGridTextColumn Header="DIRECTED TO" Binding="{Binding DirectedTo}" Width="1.2*"/>

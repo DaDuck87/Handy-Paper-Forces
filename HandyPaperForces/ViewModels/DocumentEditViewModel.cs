@@ -424,10 +424,10 @@ public class DocumentEditViewModel : ViewModelBase
                 var co = db.Companies.Find(1);
                 te = new TimeEstimate
                 {
-                    Name = string.IsNullOrWhiteSpace(Job) ? $"Estimate #{Number}" : $"Estimate #{Number} – {Job.Trim()}",
+                    Name = string.IsNullOrWhiteSpace(Job) ? $"Estimate EST:{Number}" : $"Estimate EST:{Number} – {Job.Trim()}",
                     Date = DateTime.Today, DocumentId = docId, ClientId = SelectedClient?.Id, ProjectId = SelectedProject?.Id,
                     LaborRatePerHour = co?.LaborRate1 ?? 85, AdditionalLaborRatePerHour = co?.LaborRate2 ?? 50, CrewSize = 1,
-                    Notes = $"Time & parts estimate for Estimate #{Number}",
+                    Notes = $"Time & parts estimate for Estimate EST:{Number}",
                 };
                 db.TimeEstimates.Add(te);
                 db.SaveChanges();
@@ -447,9 +447,9 @@ public class DocumentEditViewModel : ViewModelBase
             Number = DocNumbers.Next(db.WorkOrders.Select(w => w.Number).ToList()),
             Date = DateTime.Today, ClientId = est.ClientId, ProjectId = est.ProjectId,
             Job = est.Job,
-            Description = $"Work per Estimate #{est.Number}.",
+            Description = $"Work per Estimate EST:{est.Number}.",
             Materials = string.Join(Environment.NewLine, mats.Select(i => $"{i.Qty:0.##} × {i.Description}")),
-            Notes = $"From estimate #{est.Number}",
+            Notes = $"From estimate EST:{est.Number}",
             SourceEstimateId = est.Id,
         };
         int n = 0;
@@ -485,7 +485,7 @@ public class DocumentEditViewModel : ViewModelBase
                 db.Documents.Add(inv);
                 est.Status = "Converted";
                 db.SaveChanges();
-                message = $"Invoice #{inv.Number} was created from this estimate.";
+                message = $"Invoice {inv.Number} was created from this estimate.";
                 Status = "Converted";
                 new DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
                 break;
@@ -503,7 +503,7 @@ public class DocumentEditViewModel : ViewModelBase
                 est.Status = "Converted";
                 db.SaveChanges();
                 Status = "Converted";
-                message = $"Work order #{wo.Number} was created from this estimate.";
+                message = $"Work order WO:{wo.Number} was created from this estimate.";
                 new WorkOrderEditWindow(wo.Id, null) { Owner = Application.Current.MainWindow }.ShowDialog();
                 break;
             }
@@ -522,7 +522,7 @@ public class DocumentEditViewModel : ViewModelBase
                     Location = est.Job.Trim(),
                     ClientId = est.ClientId, StartDate = DateTime.Today, Status = "Planning",
                     // Old app: the contract value is the estimate's subtotal (before tax).
-                    ContractValue = Math.Round(est.Subtotal, 2), Notes = $"Converted from Estimate #{est.Number}",
+                    ContractValue = Math.Round(est.Subtotal, 2), Notes = $"Converted from Estimate EST:{est.Number}",
                     SheetContingency = 0, SheetMarkup = 0,
                 };
                 int order = 0;
@@ -684,7 +684,7 @@ public class DocumentEditViewModel : ViewModelBase
         if (Type == DocType.Estimate && Status == "Approved" && !db.WorkOrders.Any(w => w.SourceEstimateId == entity.Id))
         {
             var wo = WorkOrderFromEstimate(db, entity);
-            MessageBox.Show($"Estimate approved: work order #{wo.Number} was created for it.", "Work order created",
+            MessageBox.Show($"Estimate approved: work order WO:{wo.Number} was created for it.", "Work order created",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
@@ -833,8 +833,8 @@ public class DocumentEditViewModel : ViewModelBase
             var path = DocumentPdfBuilder.Generate(doc, company);
             // Show the PDF in its folder so it can be dragged into the email, then open the email.
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
-            var subject = $"{company.Name} {doc.Type} #{doc.Number}";
-            var body = $"Hello {doc.CustomerName},\n\nAttached is {doc.Type} #{doc.Number} for {doc.Total:C}" +
+            var subject = $"{company.Name} {HandyPaperForces.Data.DocNumbers.Title(doc.Type, doc.Number)}";
+            var body = $"Hello {doc.CustomerName},\n\nAttached is {HandyPaperForces.Data.DocNumbers.Title(doc.Type, doc.Number)} for {doc.Total:C}" +
                        (doc.Type == DocType.Invoice ? $" (balance due {doc.Balance:C})" : "") +
                        $".\n\nThank you,\n{company.Name}\n{company.Phone}";
             var mailto = $"mailto:{Uri.EscapeDataString(doc.CustomerEmail ?? "")}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";

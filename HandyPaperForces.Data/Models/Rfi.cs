@@ -5,6 +5,9 @@ namespace HandyPaperForces.Models;
 // Request for Information: a question to the owner/designer/inspector and their answer.
 public class Rfi
 {
+    /// <summary>Number as the old program showed it.</summary>
+    public string NumberLabel => HandyPaperForces.Data.DocNumbers.Label("RFI", Number);
+
     public int Id { get; set; }
     public int Number { get; set; }
     public string Subject { get; set; } = "";

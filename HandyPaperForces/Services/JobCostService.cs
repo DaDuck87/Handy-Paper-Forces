@@ -126,7 +126,7 @@ public class JobCostData
             if (invByWo.ContainsKey(g.Key) || !woById.TryGetValue(g.Key, out var wo)) continue;
             r.UnbilledWorkOrders.Add(new UnbilledWoRow
             {
-                WorkOrder = $"#{wo.Number} {wo.Job}", Customer = wo.Client?.Name ?? "",
+                WorkOrder = $"WO:{wo.Number} {wo.Job}", Customer = wo.Client?.Name ?? "",
                 Hours = Math.Round(g.Sum(t => t.Hours), 2), Labor = Math.Round(g.Sum(Cost), 2),
             });
         }

@@ -20,6 +20,9 @@ public partial class ProjectEditWindow : Window
         UpdateTitle();
 
         _vm.TasksChanged += () => { Gantt.Render(_vm.Tasks); Summarize(); };
+        Gantt.AllowEditing = true;
+        _vm.UserEdited += () => HandyPaperForces.Services.UnsavedChangesGuard.MarkDirty(this);
+        Gantt.TasksEdited += () => _vm.AfterGanttEdit();
         _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ProjectEditViewModel.Finance)) RefreshMoney(); };
         Gantt.Render(_vm.Tasks);
         Summarize();
@@ -39,7 +42,7 @@ public partial class ProjectEditWindow : Window
 
     private void UpdateTitle()
     {
-        var label = _vm.IsSaved ? $"#{_vm.Number} {_vm.Name}" : "New project";
+        var label = _vm.IsSaved ? $"PRJ:{_vm.Number} {_vm.Name}" : "New project";
         HeaderText.Text = label;
         Title = _vm.IsSaved ? $"Project: {label}" : "New project";
     }
@@ -91,7 +94,7 @@ public partial class ProjectEditWindow : Window
     {
         try
         {
-            var path = Gantt.ExportPdf(string.IsNullOrWhiteSpace(_vm.Name) ? "Project schedule" : $"#{_vm.Number} {_vm.Name}",
+            var path = Gantt.ExportPdf(string.IsNullOrWhiteSpace(_vm.Name) ? "Project schedule" : $"PRJ:{_vm.Number} {_vm.Name}",
                 $"Schedule as of {DateTime.Today:MM/dd/yyyy}" + (_vm.SelectedClient != null ? $" · {_vm.SelectedClient.Name}" : ""));
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }

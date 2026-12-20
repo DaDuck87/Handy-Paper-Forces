@@ -81,7 +81,7 @@ public partial class RecurringInvoicesView : UserControl
     private void Stop_Click(object sender, RoutedEventArgs e)
     {
         if (Selected is not Row r) return;
-        if (MessageBox.Show($"Stop repeating invoice #{r.Number}? The invoice itself and the drafts already made stay.", "Recurring invoices",
+        if (MessageBox.Show($"Stop repeating invoice {r.Number}? The invoice itself and the drafts already made stay.", "Recurring invoices",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         using var db = new AppDbContext();
         var d = db.Documents.Find(r.Id);

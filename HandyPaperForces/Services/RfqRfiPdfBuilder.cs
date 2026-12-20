@@ -90,7 +90,7 @@ public static class RfqRfiPdfBuilder
             Paper.Setup(page);
             page.Content().Column(col =>
             {
-                Paper.Head(col.Item(), co, false, title, $"#{number}", new[] { $"Date: {date:MM/dd/yyyy}", dueLine });
+                Paper.Head(col.Item(), co, false, title, (title.Contains("Quotation") ? "RFQ:" : "RFI:") + number, new[] { $"Date: {date:MM/dd/yyyy}", dueLine });
                 body(col);
             });
             Paper.Footer(page, co);

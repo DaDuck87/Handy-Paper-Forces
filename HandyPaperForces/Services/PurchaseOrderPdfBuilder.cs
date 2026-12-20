@@ -27,7 +27,7 @@ public static class PurchaseOrderPdfBuilder
             Paper.Setup(page);
             page.Content().Column(col =>
             {
-                Paper.Head(col.Item(), co, false, "Purchase Order", $"#{po.Number}", new[]
+                Paper.Head(col.Item(), co, false, "Purchase Order", po.NumberLabel, new[]
                 {
                     $"Date: {po.Date:MM/dd/yyyy}",
                     po.DeliveryDate is DateTime dd ? $"Delivery needed by: {dd:MM/dd/yyyy}" : null,

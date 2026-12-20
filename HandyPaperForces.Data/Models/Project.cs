@@ -5,6 +5,9 @@ namespace HandyPaperForces.Models;
 
 public class Project
 {
+    /// <summary>Number as the old program showed it.</summary>
+    public string NumberLabel => HandyPaperForces.Data.DocNumbers.Label("PRJ", Number);
+
     public int Id { get; set; }
     public int Number { get; set; }
     public string Name { get; set; } = "";

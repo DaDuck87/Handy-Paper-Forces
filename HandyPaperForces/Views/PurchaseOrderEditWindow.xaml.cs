@@ -16,8 +16,8 @@ public partial class PurchaseOrderEditWindow : Window
         InitializeComponent();
         _vm = new PurchaseOrderEditViewModel(id, presetVendorId, presetProjectId);
         DataContext = _vm;
-        Title = $"Purchase Order #{_vm.Number}";
-        HeaderText.Text = $"Purchase Order #{_vm.Number}";
+        Title = $"Purchase Order PO:{_vm.Number}";
+        HeaderText.Text = $"Purchase Order PO:{_vm.Number}";
     }
 
     private void Save_Click(object sender, RoutedEventArgs e) => _vm.Save();
@@ -41,9 +41,9 @@ public partial class PurchaseOrderEditWindow : Window
             var path = PurchaseOrderPdfBuilder.Generate(_vm.SavedId!.Value);
             using var db = new AppDbContext();
             var co = db.Companies.Find(1) ?? new Models.Company();
-            var body = $"Hello,\n\nPlease see purchase order #{_vm.Number}" + (_vm.SelectedProject != null ? $" for {_vm.SelectedProject.Name}" : "") +
+            var body = $"Hello,\n\nPlease see purchase order PO:{_vm.Number}" + (_vm.SelectedProject != null ? $" for {_vm.SelectedProject.Name}" : "") +
                        $". The PDF is saved at:\n{path}\n(attach it to this email).\n\nThank you,\n{co.Name}\n{co.Phone}";
-            var url = $"mailto:{Uri.EscapeDataString(_vm.SelectedVendor?.Email ?? "")}?subject={Uri.EscapeDataString($"{co.Name} Purchase Order #{_vm.Number}")}&body={Uri.EscapeDataString(body)}";
+            var url = $"mailto:{Uri.EscapeDataString(_vm.SelectedVendor?.Email ?? "")}?subject={Uri.EscapeDataString($"{co.Name} Purchase Order PO:{_vm.Number}")}&body={Uri.EscapeDataString(body)}";
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
         }

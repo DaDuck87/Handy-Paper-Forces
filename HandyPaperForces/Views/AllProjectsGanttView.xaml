@@ -18,11 +18,19 @@
                       Checked="Refresh" Unchecked="Refresh"/>
             <CheckBox x:Name="PhasesOnlyBox" Content="Phases and milestones only" VerticalAlignment="Center" Margin="0,0,14,8"
                       Checked="Refresh" Unchecked="Refresh"/>
+            <TextBlock Text="Layout" VerticalAlignment="Center" Margin="0,0,6,8"/>
+            <ComboBox x:Name="LayoutBox" Width="230" Margin="0,0,14,8" SelectionChanged="Refresh">
+                <ComboBoxItem Content="One block per project" IsSelected="True"/>
+                <ComboBoxItem Content="Same tasks on one row (project colors)"/>
+            </ComboBox>
             <Button Content="Refresh" Click="Refresh"/>
             <Button Content="Save PDF" Click="Pdf_Click"/>
             <Button Content="Print" Click="Print_Click"/>
         </WrapPanel>
-        <local:GanttChartControl Grid.Row="2" x:Name="Gantt"/>
+        <DockPanel Grid.Row="2">
+            <WrapPanel x:Name="ProjectToggles" DockPanel.Dock="Top" Margin="0,0,0,6"/>
+            <local:GanttChartControl x:Name="Gantt"/>
+        </DockPanel>
         <TextBlock Grid.Row="3" x:Name="Footer" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" TextWrapping="Wrap"
                    Text="Orange outline = critical path · red outline = late · dashed orange line = today · grey line = baseline. Double-click a project in Projects to change its tasks."/>
     </Grid>

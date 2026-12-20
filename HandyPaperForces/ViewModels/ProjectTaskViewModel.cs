@@ -16,8 +16,23 @@ public class ProjectTaskViewModel : ViewModelBase
     private int _durationDays = 1;
     public int DurationDays { get => _durationDays; set { if (Set(ref _durationDays, value)) DatesChanged(); } }
 
+    private decimal _durationHours;
+    /// <summary>Shop hours for tasks measured in hours/minutes (0 = whole-day task).</summary>
+    public decimal DurationHours { get => _durationHours; set { if (Set(ref _durationHours, value)) DatesChanged(); } }
+    public bool IsHourly => DurationHours > 0;
+    public string DurationLabel => HandyPaperForces.Models.ShopCalendar.FormatLength(DurationDays, DurationHours);
+    public DateTime StartMoment => HandyPaperForces.Models.ProjectTask.Moments(StartDate, DurationDays, DurationHours).start;
+    public DateTime EndMoment => HandyPaperForces.Models.ProjectTask.Moments(StartDate, DurationDays, DurationHours).end;
+    public string StartLabel => IsHourly ? StartMoment.ToString("MM/dd/yyyy h:mm tt") : StartDate.ToString("MM/dd/yyyy");
+    public string EndLabel => IsHourly ? EndMoment.ToString("MM/dd/yyyy h:mm tt") : EndDate.ToString("MM/dd/yyyy");
+    private int _sortOrder;
+    public int SortOrder { get => _sortOrder; set => Set(ref _sortOrder, value); }
+
     private void DatesChanged()
     {
+        OnPropertyChanged(nameof(DurationLabel));
+        OnPropertyChanged(nameof(StartLabel));
+        OnPropertyChanged(nameof(EndLabel));
         OnPropertyChanged(nameof(EndDate));
         OnPropertyChanged(nameof(IsLate));
         OnPropertyChanged(nameof(BaselineLabel));
@@ -42,7 +57,7 @@ public class ProjectTaskViewModel : ViewModelBase
     public void RemovePredecessor(ProjectTaskViewModel p) { Deps.RemoveAll(d => d.Task == p); NotifyDeps(); }
     private void NotifyDeps() { OnPropertyChanged(nameof(DependsOn)); OnPropertyChanged(nameof(DependsOnLabel)); }
 
-    public DateTime EndDate => HandyPaperForces.Models.ShopCalendar.EndDate(StartDate, DurationDays);
+    public DateTime EndDate => IsHourly ? EndMoment.Date : HandyPaperForces.Models.ShopCalendar.EndDate(StartDate, DurationDays);
 
     /// <summary>Set when the task came from an assembly added to the project.</summary>
     public ProjectAssemblyItem? FromAssembly { get; set; }

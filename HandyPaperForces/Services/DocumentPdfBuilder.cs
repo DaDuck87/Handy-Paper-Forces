@@ -90,7 +90,7 @@ public static class DocumentPdfBuilder
                 Paper.Setup(page);
                 page.Content().Column(col =>
                 {
-                    Paper.Head(col.Item(), company, true, typeLabel, $"#{doc.Number}", new[]
+                    Paper.Head(col.Item(), company, true, typeLabel, doc.Type == DocType.Invoice ? $"#{doc.Number}" : doc.NumberLabel, new[]
                     {
                         $"Date: {doc.Date:MM/dd/yyyy}",
                         doc.Due is DateTime due ? $"{(isInv ? "Due" : "Valid until")}: {due:MM/dd/yyyy}" : null,

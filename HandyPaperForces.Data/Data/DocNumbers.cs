@@ -11,6 +11,21 @@ namespace HandyPaperForces.Data;
 /// </summary>
 public static class DocNumbers
 {
+    /// <summary>How the old program showed numbers: EST:2612001, WO:2612001, PRJ:, PO:, RFQ:, RFI:; invoices plain.</summary>
+    public static string Label(string kind, int number) => kind switch
+    {
+        "Estimate" or "EST" => "EST:" + number,
+        "WorkOrder" or "WO" => "WO:" + number,
+        "Project" or "PRJ" => "PRJ:" + number,
+        "PurchaseOrder" or "PO" => "PO:" + number,
+        "Rfq" or "RFQ" => "RFQ:" + number,
+        "Rfi" or "RFI" => "RFI:" + number,
+        _ => number.ToString(),
+    };
+
+    /// <summary>"Invoice 2612001" / "Estimate EST:2612001".</summary>
+    public static string Title(object docType, int number) => $"{docType} {Label(docType.ToString() ?? "", number)}";
+
     /// <summary>The first number of the month, minus one (2612000 for December 2026).</summary>
     public static int MonthBase(DateTime? when = null)
     {

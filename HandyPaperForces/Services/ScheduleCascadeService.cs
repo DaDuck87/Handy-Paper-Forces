@@ -38,7 +38,8 @@ public static class ScheduleCascadeService
                 // Starts the next working day after the LAST of its predecessors finishes.
                 if (preds[t.Id].All(d => resolved.Contains(d.TaskId)))
                 {
-                    t.StartDate = preds[t.Id].Max(d => ProjectTask.Bound(byId[d.TaskId].StartDate, byId[d.TaskId].EndDate, d.Type, d.LagDays, t.DurationDays));
+                    t.StartDate = preds[t.Id].Max(d => ProjectTask.Bound(byId[d.TaskId].StartMoment, byId[d.TaskId].EndMoment, d.Type, d.LagDays, t.DurationDays, t.DurationHours));
+                    if (t.IsHourly) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
                     resolved.Add(t.Id);
                 }
             }

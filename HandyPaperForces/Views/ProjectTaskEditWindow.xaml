@@ -31,8 +31,8 @@
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,8,0">
-                    <Label Content="Duration (working days)" x:Name="DurationLabel"/>
-                    <TextBox x:Name="DurationBox"/>
+                    <Label Content="Length (3 or 3d = days, 4h = hours, 90m = minutes)" x:Name="DurationLabel"/>
+                    <TextBox x:Name="DurationBox" ToolTip="Whole days (3 or 3d), or shop hours/minutes (4h, 1.5h, 90m). Hour tasks run during shop hours and carry over to the next working day."/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
                     <Label Content="Estimated labor hours"/>
@@ -49,8 +49,11 @@
                     <DataGridTextColumn Header="LAG" Binding="{Binding Lag}" Width="50"/>
                 </DataGrid.Columns>
             </DataGrid>
-            <Label Content="Start date" x:Name="StartDateLabel"/>
-            <DatePicker x:Name="StartDateBox"/>
+            <Label Content="Start date (and start time for tasks measured in hours)" x:Name="StartDateLabel"/>
+            <StackPanel Orientation="Horizontal">
+                <DatePicker x:Name="StartDateBox" Width="160"/>
+                <TextBox x:Name="StartTimeBox" Width="80" Margin="8,0,0,0" ToolTip="Start time, e.g. 8:00 or 1:30 PM (hour tasks only)"/>
+            </StackPanel>
             <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
                        Text="Start date is computed automatically from the task it depends on, once saved."/>
             <TextBlock x:Name="PhaseNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"

@@ -43,7 +43,7 @@ public class RfisViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
-        if (MessageBox.Show($"Delete RFI #{Selected.Number}? It goes to the trash for 30 days.", "Delete RFI",
+        if (MessageBox.Show($"Delete RFI:{Selected.Number}? It goes to the trash for 30 days.", "Delete RFI",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         using var db = new AppDbContext();
         var e = db.Rfis.Find(Selected.Id);

@@ -31,7 +31,7 @@
                 <Run Text="{Binding Status, Mode=OneWay}"/><Run Text=" WORK ORDER  "/><Run Text="{Binding SourceText, Mode=OneWay}"/>
             </TextBlock>
             <TextBlock FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}">
-                <Run Text="Work Order #"/><Run Text="{Binding Number, Mode=OneWay}" Foreground="{StaticResource AccentBrush}"/>
+                <Run Text="Work Order WO:"/><Run Text="{Binding Number, Mode=OneWay}" Foreground="{StaticResource AccentBrush}"/>
             </TextBlock>
             <Border Background="{StaticResource ChipBrush}" CornerRadius="6" Padding="10,6" Margin="0,6,0,0"
                     Visibility="{Binding HasMakeNote, Converter={StaticResource BoolToVisibility}}">

@@ -14,7 +14,7 @@ public class ReminderEmailViewModel : ViewModelBase
     public ReminderEmailViewModel(AROverdueRow row)
     {
         ToAddress = row.CustomerEmail;
-        Subject = $"Payment reminder - Invoice #{row.Number}";
+        Subject = $"Payment reminder - Invoice {row.Number}";
 
         string dueText = row.Due.HasValue ? row.Due.Value.ToString("MM/dd/yyyy") : "on receipt";
         string overdueText = row.DaysOverdue > 0 ? $" It is now {row.DaysOverdue} day(s) past due." : "";
@@ -22,7 +22,7 @@ public class ReminderEmailViewModel : ViewModelBase
         Body =
 $@"Hi {row.CustomerName},
 
-This is a friendly reminder that Invoice #{row.Number} for {row.Balance:C} was due {dueText}.{overdueText}
+This is a friendly reminder that Invoice {row.Number} for {row.Balance:C} was due {dueText}.{overdueText}
 
 Please let us know if you have any questions, or if a payment is already on its way.
 
