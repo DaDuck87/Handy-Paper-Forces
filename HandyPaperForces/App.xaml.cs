@@ -143,6 +143,9 @@ public partial class App : Application
             // (we started as OnExplicitShutdown so that the login window closing first
             // didn't shut the whole application down before the main window ever opened).
             ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+            // Look for a newer release on GitHub in the background (silent if offline or up to date).
+            _ = CheckForUpdateOnLaunchAsync();
         }
         catch (Exception ex)
         {
@@ -150,6 +153,27 @@ public partial class App : Application
                 "Handy Paper Forces couldn't start up:\n\n" + ex,
                 "Startup error", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
+        }
+    }
+
+    private async System.Threading.Tasks.Task CheckForUpdateOnLaunchAsync()
+    {
+        try
+        {
+            await System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(3));
+            var info = await UpdateService.CheckForUpdateAsync();
+            if (info == null || MainWindow == null) return;
+            var answer = MessageBox.Show(MainWindow,
+                $"Handy Paper Forces v{info.Version} is available (you have v{UpdateService.CurrentVersion}).\n\n" +
+                "Install it now? The program closes, updates and reopens by itself. Save anything you have open first.",
+                "Update available", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (answer == MessageBoxResult.Yes)
+                await UpdateService.DownloadAndInstallAsync(info);
+        }
+        catch (Exception ex)
+        {
+            // No internet, GitHub busy, etc.: never bother the user at startup, just note it.
+            LogError("Update check on launch: " + ex.Message);
         }
     }
 

@@ -180,7 +180,7 @@ public class DataSettingsViewModel : ViewModelBase
     /// Restores from a backup file of any kind this program understands:
     /// this version's backup zip, a bare database file, or a .json backup from the earlier version.
     /// </summary>
-    private void ImportData()
+    public void ImportData()
     {
         var dlg = new OpenFileDialog
         {

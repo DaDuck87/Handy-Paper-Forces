@@ -197,6 +197,18 @@
             <TabItem Header="Data &amp; backups" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisibility}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="0,0,12,0">
+                        <Border Style="{StaticResource Card}" DataContext="{Binding Data}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2">
+                            <StackPanel>
+                                <TextBlock Text="Import a database or backup" Style="{StaticResource H2}"/>
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Text="Load your data from a file: a backup .zip from this program, a database file (.db / .sqlite), or a .json backup from the earlier version of Handy Paper Forces (for example handy-paper-forces-2026-12-02.json or handy-paper-forces-data.json). Your current data is backed up first and user accounts are kept."/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Import database / backup file..." Style="{StaticResource AccentButton}" Command="{Binding ImportDataCommand}"/>
+                                    <Button Content="Export everything to a file..." Command="{Binding ExportDataCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Text="App updates" Style="{StaticResource H2}"/>
@@ -248,14 +260,7 @@
 
                         <Border Style="{StaticResource Card}" DataContext="{Binding Data}">
                             <StackPanel>
-                                <TextBlock Text="Data backup file" Style="{StaticResource H2}"/>
-                                <TextBlock Style="{StaticResource Caption}" Text="Export everything (database and attached files) to a single file you can keep elsewhere, or restore from one. Restore accepts this version's .zip backups, a database file (.db), and .json backups from the earlier version of the program."/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="Back up data..." Command="{Binding ExportDataCommand}"/>
-                                    <Button Content="Restore backup file..." Command="{Binding ImportDataCommand}"/>
-                                </StackPanel>
-
-                                <TextBlock Text="Delete database" Style="{StaticResource H2}" Margin="0,18,0,6"/>
+                                <TextBlock Text="Delete database" Style="{StaticResource H2}" Margin="0,0,0,6"/>
                                 <TextBlock Style="{StaticResource Caption}" Text="Permanently deletes all invoices, estimates, work orders, clients, expenses, payroll, projects and inventory records. User accounts, company information and the price list are kept. A backup is saved first."/>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBox Text="{Binding DeleteConfirmText, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,8,0"

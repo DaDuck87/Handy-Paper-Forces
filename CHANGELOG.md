@@ -4,6 +4,15 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.18.1-beta — 2026-12-20
+**Added**
+- **Automatic update check:** a few seconds after the program opens, it checks GitHub for a newer version. If there is one, it asks whether to install it now. It says nothing when you're up to date or offline.
+- **Easier to find "Import a database or backup":**
+  - It's now the first box on Settings → Data & backups, with an **Import database / backup file...** button.
+  - It's also a tile on the Settings page in the sidebar.
+  - It accepts this program's `.zip` backups, `.db` / `.sqlite` database files, and `.json` backups from the earlier version.
+- The "Export everything to a file..." button sits next to it.
+
 ## v0.18.0-beta — 2026-12-20
 Fixes the known issues from v0.17.2 and adds what was still missing from the old program.
 
