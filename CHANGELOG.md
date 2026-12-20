@@ -57,6 +57,7 @@ Line-by-line comparison against the last Electron build, with the missing featur
 - **Payroll page:** this month's gross, withheld and net; a 6-month gross vs. net chart; gross by employee.
 - **Print / PDF buttons:** Job Profit, AR Aging and 1099.
 - **Backups:** the backup folder can be changed.
+- **Settings page:** removed the redundant "Import database / backup" tile. Import stays at the top of Settings → Data & backups.
 - **Old .json imports** now also bring in Time & Parts estimates, recurring frequency, BOM revisions, phase colors and task templates.
 
 **Still to come**

@@ -124,8 +124,6 @@ public class MainViewModel : ViewModelBase
             "settings" => ("Settings", "Company setup, backups and maintenance.", new[]
             {
                 new HubItem("Settings", "Company info, rates, shop hours, theme, price list, activity log.", ShowSettingsCommand),
-                new HubItem("Import database / backup", "Load data from a .zip, .db or old-version .json backup.",
-                    new RelayCommand(() => new DataSettingsViewModel().ImportData()), AdminOnly: true),
                 new HubItem("Data & Backup", "Back up, restore and trash.", ShowDataSettingsCommand, AdminOnly: true),
                 new HubItem("Generate due recurring", "Create any repeating invoices that are due.", RunRecurringCommand),
                 new HubItem("About", "Version, data folder and backup folder.", new RelayCommand(() => DiagnosticsService.About(Application.Current.MainWindow))),
