@@ -35,6 +35,7 @@ public class UsersViewModel : ViewModelBase
     public void Reload()
     {
         Users.Clear();
+        if (!CurrentSession.RequireAdmin("see user accounts", quiet: true)) return;
         using var db = new AppDbContext();
         foreach (var u in db.Users.Include(u => u.Employee).OrderBy(u => u.Username))
             Users.Add(u);
@@ -42,20 +43,21 @@ public class UsersViewModel : ViewModelBase
 
     private void New()
     {
+        if (!CurrentSession.RequireAdmin("add users")) return;
         var win = new UserEditWindow(new User());
         if (win.ShowDialog() == true) Reload();
     }
 
     private void Edit()
     {
-        if (Selected == null) return;
+        if (Selected == null || !CurrentSession.RequireAdmin("edit users")) return;
         var win = new UserEditWindow(Selected);
         if (win.ShowDialog() == true) Reload();
     }
 
     private void Delete()
     {
-        if (Selected == null) return;
+        if (Selected == null || !CurrentSession.RequireAdmin("delete users")) return;
         if (Selected.Id == CurrentSession.CurrentUser?.Id)
         {
             MessageBox.Show("You can't delete the account you're currently logged in as.", "Can't delete",

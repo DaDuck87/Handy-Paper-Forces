@@ -53,8 +53,11 @@ public class UserEditViewModel : ViewModelBase
         if (!string.IsNullOrEmpty(password) && password != confirmPassword)
             return "Passwords don't match.";
 
-        if (!string.IsNullOrEmpty(password) && password.Length < 4)
-            return "Password must be at least 4 characters.";
+        if (!string.IsNullOrEmpty(password) && AuthService.PasswordProblem(password) is string bad)
+            return bad;
+
+        if (!CurrentSession.RequireAdmin("change user accounts", quiet: true))
+            return "Only an Admin can change user accounts.";
 
         using var db = new AppDbContext();
 
@@ -79,6 +82,10 @@ public class UserEditViewModel : ViewModelBase
 
         if (!string.IsNullOrEmpty(password))
             entity.PasswordHash = AuthService.HashPassword(password);
+
+        // An Admin saving the account also clears any lockout from wrong passwords.
+        entity.FailedLogins = 0;
+        entity.LockedUntil = null;
 
         if (_id == 0) db.Users.Add(entity);
         db.SaveChanges();

@@ -77,6 +77,7 @@ public class DataSettingsViewModel : ViewModelBase
     /// <summary>Old app: "Change backup folder" -- point backups at another drive or a cloud-synced folder.</summary>
     private void ChangeBackupFolder()
     {
+        if (!CurrentSession.RequireAdmin("change the backup folder")) return;
         var dlg = new OpenFolderDialog { Title = "Choose the folder for automatic backups" };
         if (dlg.ShowDialog() != true) return;
         var chosen = dlg.FolderName;
@@ -91,6 +92,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void ChangeFolder()
     {
+        if (!CurrentSession.RequireAdmin("move the data folder")) return;
         var dlg = new OpenFolderDialog { Title = "Choose a new folder for Handy Paper Forces data" };
         if (dlg.ShowDialog() != true) return;
 
@@ -155,6 +157,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void ExportData()
     {
+        if (!CurrentSession.RequireAdmin("export the data")) return;
         var dlg = new SaveFileDialog
         {
             Title = "Export data",
@@ -200,6 +203,7 @@ public class DataSettingsViewModel : ViewModelBase
     /// </summary>
     public void ImportData()
     {
+        if (!CurrentSession.RequireAdmin("import a database or backup")) return;
         var dlg = new OpenFileDialog
         {
             Title = "Restore backup file",
@@ -246,6 +250,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void BackupNow()
     {
+        if (!CurrentSession.RequireAdmin("make a backup")) return;
         try
         {
             var path = BackupService.BackupNow();
@@ -299,6 +304,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void RestoreBackup()
     {
+        if (!CurrentSession.RequireAdmin("restore a backup")) return;
         if (SelectedBackup == null) return;
         var r = MessageBox.Show(
             $"Replace ALL current invoices, clients, expenses, projects and other records with the backup from {SelectedBackup.Saved:g}?\n\n" +
@@ -335,6 +341,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void DeleteDatabase()
     {
+        if (!CurrentSession.RequireAdmin("delete the database")) return;
         var r = MessageBox.Show(
             "Permanently delete all invoices, estimates, work orders, clients, expenses, payroll, projects and inventory records?\n\n" +
             "User accounts, company information and the price list are kept. A backup is saved first.",
@@ -358,6 +365,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void RestoreTrash()
     {
+        if (!CurrentSession.RequireAdmin("restore from the trash")) return;
         if (SelectedTrash == null) return;
         var err = AppDbContext.RestoreFromTrash(SelectedTrash.Id);
         if (err != null)
@@ -370,6 +378,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void DeleteTrashForever()
     {
+        if (!CurrentSession.RequireAdmin("delete records for good")) return;
         if (SelectedTrash == null) return;
         if (MessageBox.Show($"Permanently delete \"{SelectedTrash.Label}\"? This cannot be undone.", "Delete forever",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
@@ -381,6 +390,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void EmptyTrash()
     {
+        if (!CurrentSession.RequireAdmin("empty the trash")) return;
         if (MessageBox.Show("Permanently delete everything in the trash?", "Empty trash",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         using var db = new AppDbContext { SuppressTracking = true };

@@ -15,7 +15,7 @@ namespace HandyPaperForces.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("HandyPaperForces.Models.ActivityLogEntry", b =>
                 {
@@ -299,8 +299,14 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("RecoveryFailures")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("RecoveryKeyHash")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RecoveryLockedUntil")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ShopClose")
@@ -1949,7 +1955,13 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int?>("EmployeeId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("FailedLogins")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PasswordHash")

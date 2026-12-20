@@ -21,7 +21,7 @@ public static class TimeEstimatePdfBuilder
     public static string Generate(string name, DateTime date, string? system, string? inputs, IEnumerable<EstimatePrintLine> lines,
         decimal shopHours, decimal workers, decimal? laborCost = null)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        Paper.Setup();
         var list = lines.ToList();
         var total = list.Sum(l => l.Minutes) / 60m;
         var shopDays = shopHours > 0 ? total / shopHours : 0;

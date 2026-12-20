@@ -4,6 +4,47 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.21.0-beta — 2026-12-20
+Platform upgrade and security fixes (Phases 2 and 3 of the debug checklist).
+
+**Platform**
+- Moved from .NET 8 to **.NET 10** (LTS, supported to November 2028).
+- Updated the database library to EF Core 10, the printout library to QuestPDF 2026.9 and the QR code library to QRCoder 1.10.
+- Your database updates itself the first time this version opens. No data changes except the new sign-in columns below.
+
+**Security**
+- **Passwords need at least 8 characters** (was 4). This applies to new accounts, password changes and recovery-key resets.
+- **Short passwords are replaced at next sign-in.** If an existing password is under 8 characters, you sign in as usual and then the program asks for a new one before letting you in.
+- **Sign-in lockout:**
+  - After 5 wrong passwords in a row the account locks for 5 minutes.
+  - Each further miss doubles the lock, up to 1 hour.
+  - Usernames that don't exist get the same treatment, so the login screen doesn't reveal which usernames are real.
+  - An Admin can clear a lock by opening the user in Settings > Users and saving.
+  - A successful recovery-key reset also clears the lock.
+  - Lockouts are written to the Activity log.
+- **Recovery-key lockout:** the "Forgot password" screen uses the same rule (5 wrong keys, then a growing lock).
+- **Admin checks inside every Admin action**, not just hidden buttons. Each action re-checks your role against the database before it runs. This covers:
+  - Users: add, edit, delete.
+  - Data & backups: backup, restore, import, export, change folders, delete database, trash.
+  - Company settings, price list, recovery key and Activity log.
+- **Stronger password storage:** the hashing work factor went from 100,000 to 600,000 rounds (current OWASP guidance). Existing passwords upgrade silently the next time each person signs in.
+- **Log clean-up:**
+  - error-log.txt rolls over to error-log.old.txt at 1 MB, so it can't grow forever.
+  - Log entries and "Export diagnostics" now hide:
+    - Windows user names in paths.
+    - Email addresses.
+    - Passwords, tokens and keys.
+    - Long card or account-style numbers.
+
+**Fixed**
+- The new QuestPDF version ignores installed fonts by default, which would have stopped every printout. The program now turns installed fonts back on (printouts still use Segoe UI). A missing font falls back to another font instead of failing.
+
+**Notes**
+- Sign-in bookkeeping (wrong-password counts, lock times) no longer adds "Updated user" lines to the Activity log.
+- "Keep me logged in" still skips the login screen. Users with short passwords are asked to change them the next time they sign in by hand.
+
+---
+
 ## v0.20.0-beta — 2026-12-20
 Adds the last five features from the original program that were still missing.
 

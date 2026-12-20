@@ -37,6 +37,18 @@ public partial class LoginWindow : Window
 
         if (user == null) return;
 
+        // Older accounts may still have a short password from before the 8-character rule.
+        if (!_vm.IsFirstRun && _vm.MustChangePassword)
+        {
+            var change = new ChangePasswordWindow(user, PasswordBox.Password) { Owner = this };
+            if (change.ShowDialog() != true)
+            {
+                PasswordBox.Clear();
+                _vm.ErrorText = "Set a new password to sign in.";
+                return;
+            }
+        }
+
         if (RememberMeBox.IsChecked == true)
             AppConfig.SetRememberedUserId(user.Id);
         else

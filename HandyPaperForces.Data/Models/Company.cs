@@ -39,6 +39,9 @@ public class Company
 
     // Owner recovery key (PBKDF2 hash, same format as passwords). Empty = none set.
     public string RecoveryKeyHash { get; set; } = "";
+    // Wrong recovery keys in a row and the lockout they caused.
+    public int RecoveryFailures { get; set; }
+    public System.DateTime? RecoveryLockedUntil { get; set; }
 
     // Set once the original app's system types + component list have been preloaded.
     public bool SystemsSeeded { get; set; }

@@ -19,7 +19,7 @@ public static class AccountantReportPdfBuilder
         var fileName = $"AccountantReport-{from:yyyyMMdd}-{to:yyyyMMdd}.pdf";
         var path = DocumentPdfBuilder.WritablePath(Path.Combine(AppDbContext.PdfFolder, fileName));
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        Paper.Setup();
 
         // Same print style as the old program's report previews.
         PdfDocument.Create(container =>

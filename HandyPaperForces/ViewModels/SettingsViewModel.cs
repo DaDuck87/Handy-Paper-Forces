@@ -251,6 +251,8 @@ public class SettingsViewModel : ViewModelBase
         AppConfig.SetAutoLockMinutes(AutoLock?.Minutes ?? 0);
 
         if (!IsAdmin) return null;
+        if (!CurrentSession.RequireAdmin("change company settings", quiet: true))
+            return "Only an Admin can change company settings.";
 
         if (ShopHoursEnabled && (!IsTime(ShopOpen) || !IsTime(ShopClose)))
             return "Shop open/close times must look like 07:00 or 15:30.";
@@ -345,6 +347,7 @@ public class SettingsViewModel : ViewModelBase
 
     private void CreateRecoveryKey()
     {
+        if (!CurrentSession.RequireAdmin("make a recovery key")) return;
         if (HasRecoveryKey && MessageBox.Show("This replaces the old recovery key. Continue?", "Recovery key",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
@@ -369,6 +372,7 @@ public class SettingsViewModel : ViewModelBase
 
     private void SavePriceList()
     {
+        if (!CurrentSession.RequireAdmin("change the price list")) return;
         if (PriceList.Any(p => string.IsNullOrWhiteSpace(p.Description)))
         {
             MessageBox.Show("Every price list item needs a description.", "Price list", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -404,6 +408,7 @@ public class SettingsViewModel : ViewModelBase
     private void LoadActivity()
     {
         Activity.Clear();
+        if (!CurrentSession.RequireAdmin("see the activity log", quiet: true)) return;
         try
         {
             using var db = new AppDbContext();

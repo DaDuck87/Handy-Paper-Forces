@@ -468,14 +468,30 @@ public class AppDbContext : DbContext
         }
     }
 
+    private static readonly HashSet<string> SignInFields = new()
+        { "LastLoginAt", "FailedLogins", "LockedUntil", "RecoveryFailures", "RecoveryLockedUntil" };
+
+    /// <summary>Adds a line to the activity log without touching anything else.</summary>
+    public static void LogActivity(string who, string text)
+    {
+        try
+        {
+            using var db = new AppDbContext { SuppressTracking = true };
+            db.ActivityLog.Add(new ActivityLogEntry { At = DateTime.Now, User = who, Text = text });
+            db.SaveChanges();
+        }
+        catch { }
+    }
+
     private void TrackChanges()
     {
         ChangeTracker.DetectChanges();
         var entries = ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .Where(e => LoggedKinds.ContainsKey(e.Entity.GetType()))
-            // A sign-in only stamps LastLoginAt -- not worth a log line.
-            .Where(e => !(e.State == EntityState.Modified && e.Properties.Where(p => p.IsModified).All(p => p.Metadata.Name == "LastLoginAt")))
+            // Sign-in bookkeeping (last login, wrong-password counts, lockouts) is not worth a log line;
+            // lockouts get their own line from the login screen.
+            .Where(e => !(e.State == EntityState.Modified && e.Properties.Where(p => p.IsModified).All(p => SignInFields.Contains(p.Metadata.Name))))
             .ToList();
         if (entries.Count == 0) return;
 

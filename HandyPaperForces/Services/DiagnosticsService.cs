@@ -17,7 +17,9 @@ public static class DiagnosticsService
 {
     public static string LogFile => Path.Combine(AppDbContext.DataFolder, "error-log.txt");
 
-    public static string Build()
+    public static string Build() => ErrorLog.Scrub(BuildRaw());
+
+    private static string BuildRaw()
     {
         var sb = new StringBuilder();
         sb.AppendLine($"Handy Paper Forces v{UpdateService.CurrentVersion}");
@@ -48,6 +50,7 @@ public static class DiagnosticsService
         try
         {
             sb.AppendLine(File.Exists(LogFile) ? string.Join(Environment.NewLine, File.ReadAllLines(LogFile).TakeLast(200)) : "(no log yet)");
+            sb.AppendLine("(names, emails, paths, keys and long numbers are hidden in this file)");
         }
         catch { sb.AppendLine("(log unreadable)"); }
         return sb.ToString();

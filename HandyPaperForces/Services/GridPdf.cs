@@ -24,7 +24,7 @@ public static class GridPdf
     {
         try
         {
-            QuestPDF.Settings.License = LicenseType.Community;
+            Paper.Setup();
             var tables = sections.Select(s => (s.Heading, Read(s.Grid))).ToList();
             var wide = tables.Any(t => t.Item2.Head.Length > 6);
             var safe = string.Concat(title.Select(c => char.IsLetterOrDigit(c) ? c : '-'));

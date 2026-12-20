@@ -73,7 +73,7 @@ namespace HandyPaperForces.Services
 
         public static void Generate(string path, string title, IList<GanttRow> rows)
         {
-            QuestPDF.Settings.License = LicenseType.Community;
+            Paper.Setup();
             var pages = Pages(title, rows);
             QuestPDF.Fluent.Document.Create(doc =>
             {

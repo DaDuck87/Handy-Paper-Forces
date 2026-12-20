@@ -79,7 +79,7 @@ public static class DocumentPdfBuilder
             }
         }
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        Paper.Setup();
 
         // Old app's Preview (the printed invoice / estimate "paper").
         var isInv = doc.Type == DocType.Invoice;

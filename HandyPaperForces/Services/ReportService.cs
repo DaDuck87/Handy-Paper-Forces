@@ -179,7 +179,7 @@ public static class ReportService
 
     public static string ExportPdf(ReportDef r, int year, Company co)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        Paper.Setup();
         var path = Path.Combine(AppDbContext.PdfFolder, $"{Safe(r.Title)}-{year}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
         var totals = r.Totals();
         // Old Reports print preview (.rview): "Title · year" heading over the report table, total row in bold.

@@ -22,21 +22,81 @@ public class LoginViewModel : ViewModelBase
         IsFirstRun = !db.Users.Any();
     }
 
-    /// <summary>Returns the logged-in user, or null if the credentials didn't match.</summary>
+    /// <summary>Set by <see cref="TryLogin"/> when the password that was just used is shorter than
+    /// the current minimum; the login window then asks for a new one before letting them in.</summary>
+    public bool MustChangePassword { get; private set; }
+
+    /// <summary>Returns the logged-in user, or null if the credentials didn't match or the
+    /// account is locked after too many wrong tries.</summary>
     public User? TryLogin(string password)
     {
+        MustChangePassword = false;
+        var now = System.DateTime.Now;
         using var db = new AppDbContext();
         var name = Username.Trim().ToLower();
         var user = db.Users.FirstOrDefault(u => u.Username.ToLower() == name && u.Active);
-        if (user == null || !AuthService.VerifyPassword(password, user.PasswordHash))
+
+        if (user == null)
         {
-            ErrorText = "Incorrect username or password.";
+            if (AuthService.UnknownUserLockedUntil(name, now) is System.DateTime u0)
+            {
+                ErrorText = AuthService.LockedMessage(u0, now);
+                return null;
+            }
+            AuthService.UnknownUserFailed(name, now);
+            ErrorText = AuthService.UnknownUserLockedUntil(name, now) is System.DateTime u1
+                ? AuthService.LockedMessage(u1, now)
+                : "Incorrect username or password.";
             return null;
         }
 
-        user.LastLoginAt = System.DateTime.Now;
+        if (user.LockedUntil is System.DateTime until && until > now)
+        {
+            ErrorText = AuthService.LockedMessage(until, now);
+            return null;
+        }
+
+        if (!AuthService.VerifyPassword(password, user.PasswordHash))
+        {
+            user.FailedLogins++;
+            var span = AuthService.LockoutFor(user.FailedLogins);
+            user.LockedUntil = span > System.TimeSpan.Zero ? now + span : null;
+            db.SaveChanges();
+            if (user.FailedLogins == AuthService.MaxFailures)
+                AppDbContext.LogActivity(user.Username, $"Account locked after {AuthService.MaxFailures} wrong passwords");
+            ErrorText = user.LockedUntil is System.DateTime lu
+                ? AuthService.LockedMessage(lu, now)
+                : "Incorrect username or password.";
+            return null;
+        }
+
+        user.FailedLogins = 0;
+        user.LockedUntil = null;
+        if (AuthService.NeedsRehash(user.PasswordHash))
+        {
+            user.PasswordHash = AuthService.HashPassword(password); // upgrade to the stronger hash
+            db.SuppressTracking = true; // same password, just stored more strongly -- no log line
+        }
+        user.LastLoginAt = now;
         db.SaveChanges();
+        MustChangePassword = AuthService.IsWeak(password);
         return user;
+    }
+
+    /// <summary>Sets a new password for a signed-in user. Returns an error message or null.</summary>
+    public static string? ChangePassword(int userId, string currentPassword, string password, string confirmPassword)
+    {
+        if (AuthService.PasswordProblem(password) is string bad) return bad;
+        if (password != confirmPassword) return "Passwords don't match.";
+        if (password == currentPassword) return "Pick a password different from the old one.";
+        using var db = new AppDbContext();
+        var user = db.Users.Find(userId);
+        if (user == null) return "That account no longer exists.";
+        user.PasswordHash = AuthService.HashPassword(password);
+        user.FailedLogins = 0;
+        user.LockedUntil = null;
+        db.SaveChanges();
+        return null;
     }
 
     /// <summary>First-run only: creates the initial Admin account.</summary>
@@ -47,9 +107,9 @@ public class LoginViewModel : ViewModelBase
             ErrorText = "Please choose a username.";
             return null;
         }
-        if (string.IsNullOrEmpty(password) || password.Length < 4)
+        if (AuthService.PasswordProblem(password) is string bad)
         {
-            ErrorText = "Password must be at least 4 characters.";
+            ErrorText = bad;
             return null;
         }
         if (password != confirmPassword)

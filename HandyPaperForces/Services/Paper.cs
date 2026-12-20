@@ -18,6 +18,17 @@ namespace HandyPaperForces.Services;
 /// </summary>
 public static class Paper
 {
+    /// <summary>QuestPDF set-up, called before any printout is made. Since QuestPDF 2026.9 the
+    /// library ignores installed fonts unless told otherwise; our printouts use Segoe UI (Windows),
+    /// so system fonts are switched back on, and a missing font falls back to another one instead
+    /// of stopping the printout.</summary>
+    public static void Setup()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPDF.Settings.UseSystemFonts = true;
+        QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
+    }
+
     public const string Orange = "#FF5910";
     public const string Blue = "#0038A8";
     public const string Ink = "#0F2A5E";

@@ -21,4 +21,8 @@ public class User
 
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? LastLoginAt { get; set; }
+
+    // Wrong passwords in a row and the lockout they caused (see AuthService.LockoutFor).
+    public int FailedLogins { get; set; }
+    public DateTime? LockedUntil { get; set; }
 }

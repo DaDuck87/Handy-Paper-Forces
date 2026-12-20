@@ -15,7 +15,7 @@ public static class PurchaseOrderPdfBuilder
 {
     public static string Generate(int purchaseOrderId)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        Paper.Setup();
         using var db = new AppDbContext();
         var co = db.Companies.Find(1) ?? new Company();
         var po = db.PurchaseOrders.Include(o => o.Items).Include(o => o.Vendor).Include(o => o.Project).First(o => o.Id == purchaseOrderId);

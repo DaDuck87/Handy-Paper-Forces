@@ -33,13 +33,13 @@ This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 Automatic app updates are intentionally not built (parked for now). Everything else from the original checklist is now covered.
 
 The project is split into two parts on purpose:
-- **`HandyPaperForces.Data`** — a plain .NET 8 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF-specific code lives here.
+- **`HandyPaperForces.Data`** — a plain .NET 10 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF-specific code lives here.
 - **`HandyPaperForces`** — the WPF desktop app, which references the Data library.
 
 This split exists because `dotnet-ef`'s migration tooling can't run directly against a WPF project in every build environment; keeping the data layer in its own plain library sidesteps that.
 
 ## Requirements
-- .NET 8 SDK (or just the runtime, if running a self-contained published build)
+- .NET 10 SDK (or just the runtime, if running a self-contained published build)
 - Windows 10/11 to run the WPF app (WPF is Windows-only)
 
 ## Running in development

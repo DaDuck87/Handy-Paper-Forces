@@ -19,7 +19,7 @@ public static class WorkOrderPdfBuilder
         var wo = db.WorkOrders.Include(w => w.Client).Include(w => w.Project).Include(w => w.Tasks).Include(w => w.Photos)
             .First(w => w.Id == workOrderId);
         var co = db.Companies.Find(1) ?? new Company();
-        QuestPDF.Settings.License = LicenseType.Community;
+        Paper.Setup();
         var path = Path.Combine(wo.MakeHousePartId != null ? AppDbContext.JobFolder("Shop", "In-house production", "Manufacturing")
             : AppDbContext.JobFolder(wo.Client?.Name ?? "(no client)", wo.Project?.Name), $"WorkOrder-{wo.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
 

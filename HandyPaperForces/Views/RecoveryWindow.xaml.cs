@@ -21,7 +21,7 @@ public partial class RecoveryWindow : Window
         var username = UsernameBox.Text.Trim();
         var pw = NewPasswordBox.Password;
 
-        if (pw.Length < 4) { ErrorText.Text = "Password must be at least 4 characters."; return; }
+        if (AuthService.PasswordProblem(pw) is string bad) { ErrorText.Text = bad; return; }
         if (pw != ConfirmBox.Password) { ErrorText.Text = "Passwords don't match."; return; }
 
         using var db = new AppDbContext();
@@ -31,9 +31,25 @@ public partial class RecoveryWindow : Window
             ErrorText.Text = "No recovery key has been set up for this company.";
             return;
         }
+        var now = System.DateTime.Now;
+        if (company.RecoveryLockedUntil is System.DateTime until && until > now)
+        {
+            ErrorText.Text = AuthService.LockedMessage(until, now);
+            return;
+        }
         if (!AuthService.VerifyPassword(SettingsViewModel.NormalizeRecoveryKey(KeyBox.Text), company.RecoveryKeyHash))
         {
-            ErrorText.Text = "That recovery key isn't right.";
+            company.RecoveryFailures++;
+            var span = AuthService.LockoutFor(company.RecoveryFailures);
+            company.RecoveryLockedUntil = span > System.TimeSpan.Zero ? now + span : null;
+            AppDbContext.CurrentUserName = "(recovery key)";
+            db.SaveChanges();
+            AppDbContext.CurrentUserName = "";
+            if (company.RecoveryFailures == AuthService.MaxFailures)
+                AppDbContext.LogActivity("(recovery key)", $"Password reset locked after {AuthService.MaxFailures} wrong recovery keys");
+            ErrorText.Text = company.RecoveryLockedUntil is System.DateTime lu
+                ? AuthService.LockedMessage(lu, now)
+                : "That recovery key isn't right.";
             return;
         }
         var lowered = username.ToLower();
@@ -47,6 +63,10 @@ public partial class RecoveryWindow : Window
         AppDbContext.CurrentUserName = "(recovery key)";
         user.PasswordHash = AuthService.HashPassword(pw);
         user.Active = true;
+        user.FailedLogins = 0;
+        user.LockedUntil = null;
+        company.RecoveryFailures = 0;
+        company.RecoveryLockedUntil = null;
         db.SaveChanges();
         AppDbContext.CurrentUserName = "";
 

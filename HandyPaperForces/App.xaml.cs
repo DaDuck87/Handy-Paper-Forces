@@ -57,7 +57,7 @@ public partial class App : Application
 
         try
         {
-            QuestPDF.Settings.License = LicenseType.Community;
+            HandyPaperForces.Services.Paper.Setup();
 
             // Light/dark theme must be applied before any window is created.
             try { ThemeService.Apply(this); } catch { /* fall back to the light palette */ }
@@ -182,15 +182,9 @@ public partial class App : Application
         }
     }
 
-    private static void LogError(object error)
-    {
-        try
-        {
-            File.AppendAllText(Path.Combine(AppDbContext.DataFolder, "error-log.txt"),
-                $"---- {DateTime.Now:yyyy-MM-dd HH:mm:ss} (v{UpdateService.CurrentVersion}) ----{Environment.NewLine}{error}{Environment.NewLine}");
-        }
-        catch { /* logging must never throw */ }
-    }
+    private static void LogError(object error) =>
+        ErrorLog.Append(AppDbContext.DataFolder,
+            $"---- {DateTime.Now:yyyy-MM-dd HH:mm:ss} (v{UpdateService.CurrentVersion}) ----{Environment.NewLine}{error}");
 
     private static bool HasMigrationsHistory(string dbPath)
     {

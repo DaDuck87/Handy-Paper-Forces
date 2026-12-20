@@ -16,7 +16,7 @@ public static class RfqRfiPdfBuilder
 {
     public static string GenerateRfq(int rfqId)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        Paper.Setup();
         using var db = new AppDbContext();
         var co = db.Companies.Find(1) ?? new Company();
         var r = db.Rfqs.Include(x => x.Items).Include(x => x.Vendors).Include(x => x.Project).First(x => x.Id == rfqId);
@@ -48,7 +48,7 @@ public static class RfqRfiPdfBuilder
 
     public static string GenerateRfi(int rfiId)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        Paper.Setup();
         using var db = new AppDbContext();
         var co = db.Companies.Find(1) ?? new Company();
         var r = db.Rfis.Include(x => x.Project).First(x => x.Id == rfiId);

@@ -1,3 +1,6 @@
+using System.Linq;
+using System.Windows;
+using HandyPaperForces.Data;
 using HandyPaperForces.Models;
 
 namespace HandyPaperForces.Services;
@@ -7,4 +10,33 @@ public static class CurrentSession
 {
     public static User? CurrentUser { get; set; }
     public static bool IsAdmin => CurrentUser?.Role == "Admin";
+
+    /// <summary>Checks, against the database (not just the cached login), that the signed-in
+    /// person is still an active Admin before an Admin-only action runs. Hidden buttons are not
+    /// the only gate: every Admin action calls this. Shows a message and returns false if not.</summary>
+    public static bool RequireAdmin(string action, bool quiet = false)
+    {
+        bool ok = false;
+        try
+        {
+            if (CurrentUser is User me)
+            {
+                using var db = new AppDbContext();
+                var row = db.Users.Where(u => u.Id == me.Id).Select(u => new { u.Role, u.Active }).FirstOrDefault();
+                ok = row != null && row.Active && row.Role == "Admin";
+                if (row != null) me.Role = row.Role;
+            }
+        }
+        catch { ok = false; }
+
+        if (!ok && !quiet)
+        {
+            try
+            {
+                MessageBox.Show($"Only an Admin can {action}.", "Admin only", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            catch { }
+        }
+        return ok;
+    }
 }
