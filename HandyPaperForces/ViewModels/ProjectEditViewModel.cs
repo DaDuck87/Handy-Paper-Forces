@@ -24,7 +24,7 @@ public class ProjectEditViewModel : ViewModelBase
     public ObservableCollection<Client> Clients { get; } = new();
 
     private Client? _selectedClient;
-    public Client? SelectedClient { get => _selectedClient; set => Set(ref _selectedClient, value); }
+    public Client? SelectedClient { get => _selectedClient; set { Set(ref _selectedClient, value); OnPropertyChanged(nameof(ClientDetails)); } }
 
     private string _location = "";
     public string Location { get => _location; set => Set(ref _location, value); }
@@ -32,7 +32,66 @@ public class ProjectEditViewModel : ViewModelBase
     private DateTime _startDate = DateTime.Today;
     public DateTime StartDate { get => _startDate; set => Set(ref _startDate, value); }
 
-    public string[] StatusOptions { get; } = { "Planning", "Active", "On Hold", "Completed", "Cancelled" };
+    public string[] StatusOptions { get; } = Project.Statuses;
+
+    private int _number;
+    public int Number { get => _number; set => Set(ref _number, value); }
+
+    private DateTime? _endDate;
+    public DateTime? EndDate { get => _endDate; set => Set(ref _endDate, value); }
+
+    private decimal _contractValue;
+    public decimal ContractValue { get => _contractValue; set { Set(ref _contractValue, value); RecalcSheet(); } }
+
+    public string ClientDetails => SelectedClient == null ? "" :
+        string.Join("  ·  ", new[] { SelectedClient.Contact, SelectedClient.Phone, SelectedClient.Email, SelectedClient.Address }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    // ---- Estimate sheet ----
+    public ObservableCollection<SheetLineItem> SheetLines { get; } = new();
+    public string[] SheetCategories { get; } = ProjectSheetLine.Categories;
+    private decimal _sheetContingency = 5m;
+    public decimal SheetContingency { get => _sheetContingency; set { Set(ref _sheetContingency, value); RecalcSheet(); } }
+    private decimal _sheetMarkup = 20m;
+    public decimal SheetMarkup { get => _sheetMarkup; set { Set(ref _sheetMarkup, value); RecalcSheet(); } }
+    public decimal SheetDirect => SheetLines.Sum(l => l.Amount);
+    public decimal SheetContAmount => SheetDirect * SheetContingency / 100m;
+    public decimal SheetCost => SheetDirect + SheetContAmount;
+    public decimal SheetMarkupAmount => SheetCost * SheetMarkup / 100m;
+    public decimal SheetPrice => SheetCost + SheetMarkupAmount;
+    public decimal PriceForForecast => SheetPrice > 0 ? SheetPrice : ContractValue;
+    public string SheetPriceLabel => SheetPrice > 0 ? "Estimated price to customer" : "Contract value";
+    public RelayCommand AddSheetLineCommand { get; }
+    public RelayCommand RemoveSheetLineCommand { get; }
+
+    // Estimate vs actual (needs the money figures)
+    public ObservableCollection<SheetCompareRow> Compare { get; } = new();
+    private ProjectFinance? _finance;
+    public ProjectFinance? Finance { get => _finance; private set => Set(ref _finance, value); }
+    public decimal ForecastCost => ProjectFinance.ForecastCost(Compare);
+    public decimal ForecastProfit => Math.Max(PriceForForecast, Finance?.Billed ?? 0) - ForecastCost;
+    public decimal CompareEstimated => Compare.Sum(c => c.Estimated);
+    public decimal CompareCommitted => Compare.Sum(c => c.Committed);
+    public decimal CompareActual => Compare.Sum(c => c.Actual);
+    public decimal CompareRemaining => Compare.Sum(c => c.Remaining);
+
+    public void RefreshFinance()
+    {
+        if (_id is not int pid) { Finance = null; Compare.Clear(); RecalcSheet(); return; }
+        try { Finance = ProjectFinance.Build(pid); } catch { Finance = null; }
+        RecalcSheet();
+    }
+
+    private void RecalcSheet()
+    {
+        if (Compare == null) return;
+        Compare.Clear();
+        if (Finance != null)
+            foreach (var r in Finance.Compare(SheetLines.Select(l => l.ToModel(0)))) Compare.Add(r);
+        foreach (var n in new[] { nameof(SheetDirect), nameof(SheetContAmount), nameof(SheetCost), nameof(SheetMarkupAmount), nameof(SheetPrice),
+                     nameof(PriceForForecast), nameof(SheetPriceLabel), nameof(ForecastCost), nameof(ForecastProfit),
+                     nameof(CompareEstimated), nameof(CompareCommitted), nameof(CompareActual), nameof(CompareRemaining) })
+            OnPropertyChanged(n);
+    }
 
     private string _status = "Planning";
     public string Status { get => _status; set => Set(ref _status, value); }
@@ -101,7 +160,16 @@ public class ProjectEditViewModel : ViewModelBase
                 .Include(p => p.Attachments)
                 .Include(p => p.Assemblies)
                 .Include(p => p.Components)
+                .Include(p => p.SheetLines)
                 .First(p => p.Id == projectId);
+
+            Number = p.Number;
+            _endDate = p.EndDate;
+            _contractValue = p.ContractValue;
+            _sheetContingency = p.SheetContingency;
+            _sheetMarkup = p.SheetMarkup;
+            foreach (var l in p.SheetLines.OrderBy(l => l.SortOrder).ThenBy(l => l.Id))
+                AddSheetItem(new SheetLineItem { Category = l.Category, Description = l.Description, Qty = l.Qty, Unit = l.Unit, UnitCost = l.UnitCost });
 
             var paById = new Dictionary<int, ProjectAssemblyItem>();
             foreach (var pa in p.Assemblies.OrderBy(a => a.AddedAt))
@@ -128,7 +196,13 @@ public class ProjectEditViewModel : ViewModelBase
             var vmById = new Dictionary<int, ProjectTaskViewModel>();
             foreach (var t in p.Tasks)
             {
-                var vm = new ProjectTaskViewModel { Id = t.Id, Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays };
+                var vm = new ProjectTaskViewModel
+                {
+                    Id = t.Id, Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays,
+                    IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner,
+                    Status = string.IsNullOrWhiteSpace(t.Status) ? "Not started" : t.Status, Notes = t.Notes, EstimatedHours = t.EstimatedHours,
+                    BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride,
+                };
                 if (t.ProjectAssemblyId is int tpa && paById.TryGetValue(tpa, out var tfa)) vm.FromAssembly = tfa;
                 Tasks.Add(vm);
                 vmById[t.Id] = vm;
@@ -137,13 +211,24 @@ public class ProjectEditViewModel : ViewModelBase
             {
                 if (t.DependsOnTaskId is int depId && vmById.TryGetValue(depId, out var depVm))
                     vmById[t.Id].DependsOn = depVm;
+                if (t.ParentTaskId is int parId && vmById.TryGetValue(parId, out var parVm) && parVm.IsPhase)
+                    vmById[t.Id].Phase = parVm;
             }
 
             foreach (var a in p.Attachments.OrderBy(a => a.AddedAt))
                 Attachments.Add(new AttachmentViewModel { Id = a.Id, FileName = a.FileName, RelativePath = a.RelativePath, AddedAt = a.AddedAt });
         }
 
+        if (id == null)
+            Number = (db.Projects.Select(p => (int?)p.Number).Max() ?? 0) + 1;
+
         RefreshAssemblyStats();
+        AddSheetLineCommand = new RelayCommand(() => AddSheetItem(new SheetLineItem()));
+        RemoveSheetLineCommand = new RelayCommand(o => { if (o is SheetLineItem l) { SheetLines.Remove(l); RecalcSheet(); } });
+        CreateInvoiceCommand = new RelayCommand(CreateInvoice, () => IsSaved);
+        CreateEstimateCommand = new RelayCommand(CreateEstimate, () => IsSaved);
+        SetBaselineCommand = new RelayCommand(SetBaseline, () => Tasks.Count > 0);
+        RefreshFinance();
         AddAssemblyCommand = new RelayCommand(AddAssembly, () => PickedAssembly != null);
         RemoveAssemblyCommand = new RelayCommand(RemoveAssembly, () => SelectedAssembly != null);
 
@@ -245,7 +330,119 @@ public class ProjectEditViewModel : ViewModelBase
         if (SelectedTask == null) return;
         var win = new Views.ProjectTaskEditWindow(SelectedTask, Tasks) { Owner = Application.Current.MainWindow };
         if (win.ShowDialog() == true)
+        {
+            FixTaskLinks();
             TasksChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Nothing may depend on a phase, and only phases can hold tasks.</summary>
+    private void FixTaskLinks()
+    {
+        foreach (var t in Tasks)
+        {
+            if (t.DependsOn != null && (t.DependsOn.IsPhase || !Tasks.Contains(t.DependsOn))) t.DependsOn = null;
+            if (t.Phase != null && (!t.Phase.IsPhase || t.IsPhase || !Tasks.Contains(t.Phase))) t.Phase = null;
+        }
+    }
+
+    /// <summary>Phases stretch over the tasks in them.</summary>
+    private void FitPhases()
+    {
+        foreach (var ph in Tasks.Where(t => t.IsPhase))
+        {
+            var kids = Tasks.Where(t => t.Phase == ph).ToList();
+            if (kids.Count == 0) continue;
+            var start = kids.Min(k => k.StartDate);
+            var end = kids.Max(k => k.EndDate);
+            ph.StartDate = start;
+            int days = 1;
+            while (ShopCalendar.EndDate(start, days) < end && days < 2000) days++;
+            ph.DurationDays = days;
+            ph.PercentComplete = kids.Sum(k => k.DurationDays) is int total && total > 0
+                ? (int)Math.Round(kids.Sum(k => (double)k.PercentComplete * k.DurationDays) / total) : 0;
+        }
+    }
+
+    private void SetBaseline()
+    {
+        if (MessageBox.Show("Save today's schedule as the baseline? Later changes will show against it on the Gantt chart.", "Set baseline",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        foreach (var t in Tasks) { t.BaselineStart = t.StartDate; t.BaselineEnd = t.EndDate; }
+        TasksChanged?.Invoke();
+    }
+
+    public RelayCommand SetBaselineCommand { get; }
+    public RelayCommand CreateInvoiceCommand { get; }
+    public RelayCommand CreateEstimateCommand { get; }
+
+    private void AddSheetItem(SheetLineItem item)
+    {
+        item.Changed += RecalcSheet;
+        SheetLines.Add(item);
+        RecalcSheet();
+    }
+
+    private Document NewDoc(AppDbContext db, DocType type)
+    {
+        var p = db.Projects.Include(x => x.Client).First(x => x.Id == _id!.Value);
+        var c = p.Client;
+        return new Document
+        {
+            Type = type,
+            Number = (db.Documents.Where(d => d.Type == type).Select(d => (int?)d.Number).Max() ?? 1000) + 1,
+            Date = DateTime.Today,
+            ClientId = c?.Id, CustomerName = c?.Name ?? "", CustomerCompany = c?.Company ?? "", CustomerContact = c?.Contact ?? "",
+            CustomerAddress = c?.Address ?? "", CustomerPhone = c?.Phone ?? "", CustomerEmail = c?.Email ?? "",
+            Job = string.IsNullOrWhiteSpace(p.Location) ? p.Name : p.Location, ProjectId = p.Id,
+        };
+    }
+
+    private static string DocCategory(string sheetCat) => sheetCat switch
+    {
+        "Labor" => "Labor / Service",
+        "Materials" => "Material",
+        _ => "Expense",
+    };
+
+    /// <summary>Old app's projectToInvoice: first invoice bills the priced sheet lines (with contingency and markup);
+    /// after that it bills whatever is left of the contract value.</summary>
+    private void CreateInvoice()
+    {
+        Save();
+        using var db = new AppDbContext();
+        var inv = NewDoc(db, DocType.Invoice);
+        var billed = db.Documents.Include(d => d.Items).Where(d => d.Type == DocType.Invoice && d.ProjectId == _id).ToList().Sum(d => d.Subtotal);
+        var factor = (1 + SheetContingency / 100m) * (1 + SheetMarkup / 100m);
+        var priced = SheetLines.Where(l => !string.IsNullOrWhiteSpace(l.Description) && l.UnitCost > 0).ToList();
+        if (billed == 0 && priced.Count > 0)
+            foreach (var l in priced)
+                inv.Items.Add(new DocItem { Category = DocCategory(l.Category), Description = l.Description, Qty = l.Qty, Rate = Math.Round(l.UnitCost * factor, 2) });
+        else if (ContractValue - billed > 0.005m)
+            inv.Items.Add(new DocItem { Category = "Labor / Service", Description = billed > 0 ? $"Balance of contract: {Name}" : $"Contract: {Name}", Qty = 1, Rate = ContractValue - billed });
+        db.Documents.Add(inv);
+        db.SaveChanges();
+        new Views.DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+        RefreshFinance();
+    }
+
+    /// <summary>Customer estimate from the sheet: each line priced with contingency and markup built in.</summary>
+    private void CreateEstimate()
+    {
+        Save();
+        using var db = new AppDbContext();
+        var est = NewDoc(db, DocType.Estimate);
+        var factor = (1 + SheetContingency / 100m) * (1 + SheetMarkup / 100m);
+        foreach (var l in SheetLines.Where(l => !string.IsNullOrWhiteSpace(l.Description)))
+            est.Items.Add(new DocItem { Category = DocCategory(l.Category), Description = l.Description, Qty = l.Qty, Rate = Math.Round(l.UnitCost * factor, 2) });
+        if (est.Items.Count == 0)
+        {
+            MessageBox.Show("Add some lines with a description to the estimate sheet first.", "Create estimate", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        db.Documents.Add(est);
+        db.SaveChanges();
+        new Views.DocumentEditWindow(DocType.Estimate, est.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
     }
 
     private void RemoveTask()
@@ -254,6 +451,8 @@ public class ProjectEditViewModel : ViewModelBase
         // Clear anything that depended on this task so we don't leave a dangling reference.
         foreach (var t in Tasks.Where(t => t.DependsOn == SelectedTask))
             t.DependsOn = null;
+        foreach (var t in Tasks.Where(t => t.Phase == SelectedTask))
+            t.Phase = null;
         Tasks.Remove(SelectedTask);
         TasksChanged?.Invoke();
     }
@@ -262,7 +461,7 @@ public class ProjectEditViewModel : ViewModelBase
     {
         using var db = new AppDbContext();
         Project entity = _id is int id
-            ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).First(p => p.Id == id)
+            ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).Include(p => p.SheetLines).First(p => p.Id == id)
             : new Project();
 
         entity.Name = Name.Trim();
@@ -271,6 +470,18 @@ public class ProjectEditViewModel : ViewModelBase
         entity.StartDate = StartDate;
         entity.Status = Status;
         entity.Notes = Notes.Trim();
+        entity.Number = Number;
+        entity.EndDate = EndDate;
+        entity.ContractValue = ContractValue;
+        entity.SheetContingency = SheetContingency;
+        entity.SheetMarkup = SheetMarkup;
+        db.ProjectSheetLines.RemoveRange(entity.SheetLines);
+        entity.SheetLines.Clear();
+        int order = 0;
+        foreach (var l in SheetLines) entity.SheetLines.Add(l.ToModel(order++));
+
+        FixTaskLinks();
+        FitPhases();
 
         // Replace tasks, assemblies and components wholesale, same pattern used for document line items.
         entity.Tasks.Clear();
@@ -294,7 +505,13 @@ public class ProjectEditViewModel : ViewModelBase
         var vmToEntity = new Dictionary<ProjectTaskViewModel, ProjectTask>();
         foreach (var t in Tasks)
         {
-            var taskEntity = new ProjectTask { Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays };
+            var taskEntity = new ProjectTask
+            {
+                Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays,
+                IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner, Status = t.Status,
+                Notes = t.Notes, EstimatedHours = t.EstimatedHours, BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd,
+                CriticalOverride = t.CriticalOverride,
+            };
             if (t.FromAssembly != null && paToEntity.TryGetValue(t.FromAssembly, out var tpa)) taskEntity.ProjectAssembly = tpa;
             entity.Tasks.Add(taskEntity);
             vmToEntity[t] = taskEntity;
@@ -309,6 +526,8 @@ public class ProjectEditViewModel : ViewModelBase
         {
             if (t.DependsOn != null && vmToEntity.TryGetValue(t.DependsOn, out var predEntity))
                 vmToEntity[t].DependsOnTaskId = predEntity.Id;
+            if (t.Phase != null && vmToEntity.TryGetValue(t.Phase, out var phEntity))
+                vmToEntity[t].ParentTaskId = phEntity.Id;
         }
         db.SaveChanges();
 
@@ -326,6 +545,14 @@ public class ProjectEditViewModel : ViewModelBase
                 t.StartDate = fresh.StartDate;
             }
         }
+        // Cascade may have moved tasks; stretch phases again and store that.
+        FitPhases();
+        foreach (var t in Tasks.Where(t => t.IsPhase))
+            if (refreshed.TryGetValue(t.Id, out var ph)) { ph.StartDate = t.StartDate; ph.DurationDays = t.DurationDays; ph.PercentComplete = t.PercentComplete; }
+        db.SaveChanges();
+        CreateInvoiceCommand.RaiseCanExecuteChanged();
+        CreateEstimateCommand.RaiseCanExecuteChanged();
+        RefreshFinance();
 
         AddAttachmentCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsSaved));
@@ -395,4 +622,25 @@ public class ProjectEditViewModel : ViewModelBase
     }
 
     public int? SavedProjectId => _id;
+}
+
+public class SheetLineItem : ViewModelBase
+{
+    public event Action? Changed;
+    private string _category = "Materials";
+    public string Category { get => _category; set { Set(ref _category, value); Changed?.Invoke(); } }
+    private string _description = "";
+    public string Description { get => _description; set => Set(ref _description, value); }
+    private decimal _qty = 1;
+    public decimal Qty { get => _qty; set { Set(ref _qty, value); OnPropertyChanged(nameof(Amount)); Changed?.Invoke(); } }
+    private string _unit = "ea";
+    public string Unit { get => _unit; set => Set(ref _unit, value); }
+    private decimal _unitCost;
+    public decimal UnitCost { get => _unitCost; set { Set(ref _unitCost, value); OnPropertyChanged(nameof(Amount)); Changed?.Invoke(); } }
+    public decimal Amount => Qty * UnitCost;
+
+    public ProjectSheetLine ToModel(int order) => new()
+    {
+        SortOrder = order, Category = Category, Description = Description.Trim(), Qty = Qty, Unit = Unit.Trim(), UnitCost = UnitCost,
+    };
 }

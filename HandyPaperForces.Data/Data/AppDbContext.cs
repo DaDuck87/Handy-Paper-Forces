@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
+    public DbSet<ProjectSheetLine> ProjectSheetLines => Set<ProjectSheetLine>();
     public DbSet<ProjectAttachment> ProjectAttachments => Set<ProjectAttachment>();
     public DbSet<Vendor> Vendors => Set<Vendor>();
     public DbSet<Part> Parts => Set<Part>();
@@ -341,6 +342,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ProjectAssembly>().HasOne<Assembly>().WithMany().HasForeignKey(a => a.AssemblyId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectComponent>().HasOne(c => c.ProjectAssembly).WithMany().HasForeignKey(c => c.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectComponent>().HasOne<FabricationComponent>().WithMany().HasForeignKey(c => c.ComponentId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<PurchaseOrder>().HasOne(o => o.Project).WithMany().HasForeignKey(o => o.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectAssembly).WithMany().HasForeignKey(t => t.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
     }
 

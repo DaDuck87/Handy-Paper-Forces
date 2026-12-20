@@ -54,6 +54,7 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowSettingsCommand { get; }
     public RelayCommand RunRecurringCommand { get; }
     public RelayCommand ShowCalendarCommand { get; }
+    public RelayCommand ShowScheduleCommand { get; }
     public RelayCommand ShowFinanceOverviewCommand { get; }
     public RelayCommand ShowReportsCommand { get; }
     public RelayCommand ShowAssembliesCommand { get; }
@@ -103,6 +104,7 @@ public class MainViewModel : ViewModelBase
         ShowAssembliesCommand = new RelayCommand(() => { ActiveNav = "assemblies"; CurrentView = new AssembliesView(); });
         ShowFinanceOverviewCommand = new RelayCommand(() => { ActiveNav = "financeoverview"; CurrentView = new FinancialOverviewView(); });
         ShowReportsCommand = new RelayCommand(() => { ActiveNav = "reports"; CurrentView = new ReportsView(); });
+        ShowScheduleCommand = new RelayCommand(() => { ActiveNav = "schedule"; CurrentView = new AllProjectsGanttView(); });
         ShowCalendarCommand = new RelayCommand(() => { ActiveNav = "calendar"; CurrentView = new CalendarView(); });
         ShowRfqsCommand = new RelayCommand(() => { ActiveNav = "rfqs"; CurrentView = new RfqsView(); });
         ShowRfisCommand = new RelayCommand(() => { ActiveNav = "rfis"; CurrentView = new RfisView(); });

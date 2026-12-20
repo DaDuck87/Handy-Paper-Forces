@@ -24,5 +24,33 @@ public class ProjectTaskViewModel : ViewModelBase
     public ProjectAssemblyItem? FromAssembly { get; set; }
     public string AssemblyLabel => FromAssembly?.ToString() ?? "";
 
+    private bool _isPhase;
+    public bool IsPhase { get => _isPhase; set { Set(ref _isPhase, value); OnPropertyChanged(nameof(KindLabel)); } }
+    private bool _isMilestone;
+    public bool IsMilestone { get => _isMilestone; set { Set(ref _isMilestone, value); OnPropertyChanged(nameof(KindLabel)); } }
+    private ProjectTaskViewModel? _phase;
+    public ProjectTaskViewModel? Phase { get => _phase; set { Set(ref _phase, value); OnPropertyChanged(nameof(PhaseLabel)); } }
+    private int _percent;
+    public int PercentComplete { get => _percent; set { Set(ref _percent, Math.Clamp(value, 0, 100)); OnPropertyChanged(nameof(IsLate)); } }
+    private string _owner = "";
+    public string Owner { get => _owner; set => Set(ref _owner, value); }
+    private string _status = "Not started";
+    public string Status { get => _status; set => Set(ref _status, value); }
+    private string _notes = "";
+    public string Notes { get => _notes; set => Set(ref _notes, value); }
+    private decimal _hours;
+    public decimal EstimatedHours { get => _hours; set => Set(ref _hours, value); }
+    public DateTime? BaselineStart { get; set; }
+    public DateTime? BaselineEnd { get; set; }
+    public bool? CriticalOverride { get; set; }
+
+    public bool IsLate => !IsPhase && PercentComplete < 100 && Status != "Done" && EndDate < DateTime.Today;
+    public string KindLabel => IsPhase ? "Phase" : IsMilestone ? "Milestone" : "Task";
+    public string PhaseLabel => Phase?.Name ?? "";
+    public string BaselineLabel => BaselineStart is DateTime b && BaselineEnd is DateTime e
+        ? (b.Date == StartDate.Date && e.Date == EndDate.Date ? "On plan" : $"{(EndDate - e).Days:+#;-#;0}d vs plan") : "";
+
+    public override string ToString() => Name;
+
     public string DependsOnLabel => DependsOn == null ? "" : $"After: {DependsOn.Name}";
 }

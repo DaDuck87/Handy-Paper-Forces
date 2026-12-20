@@ -19,6 +19,12 @@ public class ProjectsViewModel : ViewModelBase
         set => Set(ref _selected, value);
     }
 
+    public string[] StatusFilters { get; } = new[] { "All statuses", "Open (not done)" }.Concat(Project.Statuses).ToArray();
+    private string _statusFilter = "Open (not done)";
+    public string StatusFilter { get => _statusFilter; set { Set(ref _statusFilter, value); Reload(); } }
+    private string _search = "";
+    public string Search { get => _search; set { Set(ref _search, value); Reload(); } }
+
     public RelayCommand NewCommand { get; }
     public RelayCommand EditCommand { get; }
     public RelayCommand DeleteCommand { get; }
@@ -35,8 +41,14 @@ public class ProjectsViewModel : ViewModelBase
     {
         Projects.Clear();
         using var db = new AppDbContext();
-        foreach (var p in db.Projects.Include(p => p.Client).OrderByDescending(p => p.StartDate))
+        var q = (Search ?? "").Trim().ToLowerInvariant();
+        foreach (var p in db.Projects.Include(p => p.Client).OrderByDescending(p => p.StartDate).ToList())
+        {
+            if (StatusFilter == "Open (not done)" && (p.Status == "Completed" || p.Status == "Cancelled")) continue;
+            if (StatusFilter != "All statuses" && StatusFilter != "Open (not done)" && p.Status != StatusFilter) continue;
+            if (q.Length > 0 && !($"{p.Number} {p.Name} {p.Location} {p.Client?.Name} {p.Notes}").ToLowerInvariant().Contains(q)) continue;
             Projects.Add(p);
+        }
     }
 
     private void New()

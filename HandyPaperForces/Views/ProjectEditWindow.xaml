@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:HandyPaperForces.Views"
-        Title="Project" Height="860" Width="900" WindowStartupLocation="CenterOwner"
+        Title="Project" Height="900" Width="1060" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -14,8 +14,10 @@
         <TextBlock Grid.Row="0" x:Name="HeaderText" FontSize="20" FontWeight="Bold"
                    Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+        <TabControl Grid.Row="1" x:Name="Tabs" SelectionChanged="Tabs_SelectionChanged">
+        <TabItem Header="Details &amp; schedule">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,8,8,0">
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -24,19 +26,47 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <Label Content="Project name"/>
-                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <Label Content="Project #"/>
+                                <TextBox Text="{Binding Number}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <Label Content="Project name"/>
+                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </Grid>
                         <Label Content="Client (optional)"/>
                         <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}" DisplayMemberPath="Name"/>
-                        <Label Content="Location"/>
+                        <TextBlock Text="{Binding ClientDetails}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <Label Content="Job site address"/>
                         <TextBox Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                        <Label Content="Start date"/>
-                        <DatePicker SelectedDate="{Binding StartDate}"/>
-                        <Label Content="Status"/>
-                        <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding Status}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <Label Content="Start date"/>
+                                <DatePicker SelectedDate="{Binding StartDate}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                <Label Content="Target finish"/>
+                                <DatePicker SelectedDate="{Binding EndDate}"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <Label Content="Status"/>
+                                <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding Status}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                <Label Content="Contract value"/>
+                                <TextBox Text="{Binding ContractValue, StringFormat={}{0:0.00}}"/>
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
                 </Grid>
 
@@ -96,23 +126,34 @@
                         <Button Content="+ Add task" Command="{Binding AddTaskCommand}"/>
                         <Button Content="Edit task" Command="{Binding EditTaskCommand}"/>
                         <Button Content="Remove task" Command="{Binding RemoveTaskCommand}" Background="#B4232D" Foreground="White"/>
+                        <Button Content="Set baseline" Command="{Binding SetBaselineCommand}" ToolTip="Saves the current dates so later changes show against them"/>
+                        <Button Content="Gantt PDF" Click="GanttPdf_Click"/>
+                        <Button Content="Print Gantt" Click="GanttPrint_Click"/>
                     </StackPanel>
 
                     <DataGrid ItemsSource="{Binding Tasks}" SelectedItem="{Binding SelectedTask}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
-                              GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="200" Margin="0,0,0,10">
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="240" Margin="0,0,0,10" MouseDoubleClick="Tasks_DoubleClick">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Task" Binding="{Binding Name}" Width="2*"/>
-                            <DataGridTextColumn Header="Start" Binding="{Binding StartDate, StringFormat=d}" Width="1*"/>
-                            <DataGridTextColumn Header="End" Binding="{Binding EndDate, StringFormat=d}" Width="1*"/>
-                            <DataGridTextColumn Header="Days" Binding="{Binding DurationDays}" Width="0.6*"/>
-                            <DataGridTextColumn Header="Depends on" Binding="{Binding DependsOnLabel}" Width="1.5*"/>
-                            <DataGridTextColumn Header="Assembly" Binding="{Binding AssemblyLabel}" Width="1.1*"/>
+                            <DataGridTextColumn Header="Kind" Binding="{Binding KindLabel}" Width="0.7*"/>
+                            <DataGridTextColumn Header="Phase" Binding="{Binding PhaseLabel}" Width="1*"/>
+                            <DataGridTextColumn Header="Start" Binding="{Binding StartDate, StringFormat=d}" Width="0.9*"/>
+                            <DataGridTextColumn Header="End" Binding="{Binding EndDate, StringFormat=d}" Width="0.9*"/>
+                            <DataGridTextColumn Header="Days" Binding="{Binding DurationDays}" Width="0.5*"/>
+                            <DataGridTextColumn Header="%" Binding="{Binding PercentComplete}" Width="0.45*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.9*"/>
+                            <DataGridTextColumn Header="Owner" Binding="{Binding Owner}" Width="0.9*"/>
+                            <DataGridTextColumn Header="Hours" Binding="{Binding EstimatedHours, StringFormat={}{0:0.#}}" Width="0.55*"/>
+                            <DataGridTextColumn Header="Depends on" Binding="{Binding DependsOnLabel}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Baseline" Binding="{Binding BaselineLabel}" Width="0.8*"/>
+                            <DataGridTextColumn Header="Assembly" Binding="{Binding AssemblyLabel}" Width="1*"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <local:GanttChartControl x:Name="Gantt" Height="220"/>
-                    <TextBlock Text="Dependent tasks reschedule automatically whenever you save, after whatever they depend on."
+                    <local:GanttChartControl x:Name="Gantt" Height="300"/>
+                    <TextBlock Text="Dependent tasks reschedule automatically whenever you save. Orange outline = critical path · red outline = late · dashed orange line = today · grey line under a bar = baseline · green strip = % complete."
+                               TextWrapping="Wrap"
                                FontStyle="Italic" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
                 </StackPanel>
 
@@ -151,8 +192,139 @@
 
             </StackPanel>
         </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Estimate sheet">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,8,8,0">
+                    <WrapPanel>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding SheetDirect, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="Direct cost (lines)" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding SheetContAmount, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="{Binding SheetContingency, StringFormat=Contingency ({0:0.##}%)}" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding SheetCost, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="Total estimated cost" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding SheetMarkupAmount, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="{Binding SheetMarkup, StringFormat=Overhead &amp; profit ({0:0.##}%)}" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding PriceForForecast, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="{Binding SheetPriceLabel}" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                    </WrapPanel>
+
+                    <TextBlock Text="Estimate lines" FontSize="16" FontWeight="Bold" Margin="0,4,0,6"/>
+                    <WrapPanel Margin="0,0,0,6">
+                        <TextBlock Text="Contingency %" VerticalAlignment="Center" Margin="0,0,6,8"/>
+                        <TextBox Text="{Binding SheetContingency, UpdateSourceTrigger=PropertyChanged}" Width="60" ToolTip="Added to total cost for surprises"/>
+                        <TextBlock Text="Markup %" VerticalAlignment="Center" Margin="16,0,6,8"/>
+                        <TextBox Text="{Binding SheetMarkup, UpdateSourceTrigger=PropertyChanged}" Width="60" ToolTip="Overhead &amp; profit on top of cost plus contingency"/>
+                    </WrapPanel>
+                    <DataGrid ItemsSource="{Binding SheetLines}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column"
+                              Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" MinHeight="120" MaxHeight="340">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="CATEGORY" Width="1.1*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ComboBox ItemsSource="{Binding DataContext.SheetCategories, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                  SelectedItem="{Binding Category, UpdateSourceTrigger=PropertyChanged}" Margin="0"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="DESCRIPTION" Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="2.6*"/>
+                            <DataGridTextColumn Header="QTY" Binding="{Binding Qty, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                            <DataGridTextColumn Header="UNIT" Binding="{Binding Unit}" Width="0.6*"/>
+                            <DataGridTextColumn Header="UNIT COST" Binding="{Binding UnitCost, StringFormat={}{0:0.00}}" Width="0.8*"/>
+                            <DataGridTextColumn Header="AMOUNT" Binding="{Binding Amount, StringFormat=C, Mode=OneWay}" IsReadOnly="True" Width="0.9*"/>
+                            <DataGridTemplateColumn Width="40">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="&#x2715;" Padding="6,0" Margin="0" Command="{Binding DataContext.RemoveSheetLineCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="+ Line" Command="{Binding AddSheetLineCommand}"/>
+                        <Button Content="Save sheet" Style="{StaticResource AccentButton}" Click="Save_Click"/>
+                        <Button Content="Create customer estimate" Command="{Binding CreateEstimateCommand}"/>
+                    </WrapPanel>
+
+                    <TextBlock Text="Estimate vs. actual by category" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                    <TextBlock Text="Save the project once to compare against actual spending." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
+                               Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"/>
+                    <DataGrid ItemsSource="{Binding Compare}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                              Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Over}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="CATEGORY" Binding="{Binding Category}" Width="1.2*"/>
+                            <DataGridTextColumn Header="ESTIMATED COST" Binding="{Binding Estimated, StringFormat=C}" Width="*"/>
+                            <DataGridTextColumn Header="COMMITTED (OPEN POs)" Binding="{Binding Committed, StringFormat=C}" Width="*"/>
+                            <DataGridTextColumn Header="ACTUAL SPENT" Binding="{Binding Actual, StringFormat=C}" Width="*"/>
+                            <DataGridTextColumn Header="REMAINING" Binding="{Binding Remaining, StringFormat=C}" Width="*"/>
+                            <DataGridTextColumn Header="USED" Binding="{Binding Used}" Width="0.7*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0">
+                        <Run Text="Totals:"/> <Run Text="{Binding CompareEstimated, StringFormat=estimated {0:C}, Mode=OneWay}"/> <Run Text="·"/>
+                        <Run Text="{Binding CompareCommitted, StringFormat=committed {0:C}, Mode=OneWay}"/> <Run Text="·"/>
+                        <Run Text="{Binding CompareActual, StringFormat=spent {0:C}, Mode=OneWay}"/> <Run Text="·"/>
+                        <Run Text="{Binding CompareRemaining, StringFormat=remaining {0:C}, Mode=OneWay}"/>
+                        <LineBreak/><Run Text="Estimated cost is the sheet's direct cost before contingency. Labor actuals come from time-clock hours on this project and its work orders, at the job labor rates."/>
+                    </TextBlock>
+
+                    <WrapPanel Margin="0,12,0,0">
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding Finance.Billed, StringFormat=C, FallbackValue=$0.00}" Style="{StaticResource MetricNum}"/><TextBlock Text="Billed to customer" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding Finance.Received, StringFormat=C, FallbackValue=$0.00}" Style="{StaticResource MetricNum}"/><TextBlock Text="Received" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding Finance.Owed, StringFormat=C, FallbackValue=$0.00}" Style="{StaticResource MetricNum}"/><TextBlock Text="Still owed by customer" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding Finance.Spent, StringFormat=C, FallbackValue=$0.00}" Style="{StaticResource MetricNum}"/><TextBlock Text="Spent so far (incl. labor)" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding ForecastCost, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="Forecast final cost" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                        <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding ForecastProfit, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="Forecast profit" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Financials">
+            <Grid>
+                <TextBlock Text="Save the project once to see its money in, money out and cash flow." FontStyle="Italic" Margin="8"
+                           Foreground="{StaticResource MutedBrush}" Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"/>
+                <local:ProjectMoneyView x:Name="Money" Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}}"/>
+            </Grid>
+        </TabItem>
+
+        <TabItem Header="Crew time">
+            <Grid Margin="0,8,8,0">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock x:Name="CrewSummary" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="Time-clock hours on this project and its work orders, costed at the job labor rates (Settings &gt; General)."/>
+                <DataGrid Grid.Row="1" x:Name="CrewTotalsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                          Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" MaxHeight="180" Margin="0,0,0,10">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="EMPLOYEE" Binding="{Binding Employee}" Width="2*"/>
+                        <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="*"/>
+                        <DataGridTextColumn Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <DataGrid Grid.Row="2" x:Name="CrewGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                          Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="DATE" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>
+                        <DataGridTextColumn Header="EMPLOYEE" Binding="{Binding Employee}" Width="1.3*"/>
+                        <DataGridTextColumn Header="JOB" Binding="{Binding Job}" Width="0.8*"/>
+                        <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                        <DataGridTextColumn Header="RATE" Binding="{Binding Rate, StringFormat=C}" Width="0.6*"/>
+                        <DataGridTextColumn Header="COST" Binding="{Binding Cost, StringFormat=C}" Width="0.7*"/>
+                        <DataGridTextColumn Header="NOTES" Binding="{Binding Notes}" Width="1.6*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </TabItem>
+        </TabControl>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Create invoice" Command="{Binding CreateInvoiceCommand}" ToolTip="Bills the estimate sheet lines, or what's left of the contract value"/>
             <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>

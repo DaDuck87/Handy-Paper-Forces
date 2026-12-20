@@ -13,6 +13,9 @@ public class PurchaseOrder
     public int? VendorId { get; set; }
     public Vendor? Vendor { get; set; }
 
+    public int? ProjectId { get; set; }
+    public Project? Project { get; set; }
+
     public string Status { get; set; } = "Draft"; // Draft, Sent, Received
     public string Notes { get; set; } = "";
 

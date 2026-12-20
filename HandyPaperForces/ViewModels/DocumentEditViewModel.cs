@@ -443,6 +443,7 @@ public class DocumentEditViewModel : ViewModelBase
             {
                 var pr = new Project
                 {
+                    Number = (db.Projects.Select(p => (int?)p.Number).Max() ?? 0) + 1,
                     Name = string.IsNullOrWhiteSpace(est.Job) ? $"{est.CustomerName} - Estimate #{est.Number}".Trim(' ', '-') : est.Job,
                     ClientId = est.ClientId, StartDate = DateTime.Today, Status = "Planning",
                     ContractValue = est.Total, Notes = $"From estimate #{est.Number}",

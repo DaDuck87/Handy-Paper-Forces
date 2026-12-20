@@ -68,3 +68,15 @@ public static class CsvService
         DateTime.TryParse(s, CultureInfo.CurrentCulture, DateTimeStyles.None, out var d) ? d :
         DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out d) ? d : null;
 }
+
+public static class CsvWriter
+{
+    public static string Field(string? s)
+    {
+        s ??= "";
+        return s.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+    }
+
+    public static string Build(IEnumerable<IEnumerable<string>> rows)
+        => string.Join("\r\n", rows.Select(r => string.Join(",", r.Select(Field)))) + "\r\n";
+}

@@ -12,6 +12,7 @@ public class PurchaseOrderItem
 
     // Snapshot so the line still reads sensibly even if the Part is later renamed/deleted.
     public string Description { get; set; } = "";
+    public string Category { get; set; } = "Materials"; // sheet category, for project committed costs
     public decimal Qty { get; set; } = 1;
     public decimal UnitCost { get; set; }
 

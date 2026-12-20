@@ -6,6 +6,7 @@ namespace HandyPaperForces.Models;
 public class Project
 {
     public int Id { get; set; }
+    public int Number { get; set; }
     public string Name { get; set; } = "";
 
     public int? ClientId { get; set; }
@@ -13,12 +14,46 @@ public class Project
 
     public string Location { get; set; } = "";
     public DateTime StartDate { get; set; } = DateTime.Today;
-    public string Status { get; set; } = "Planning"; // Planning, Active, On Hold, Completed, Cancelled
+    public DateTime? EndDate { get; set; }           // target finish
+    public string Status { get; set; } = "Planning"; // Bidding, Planning, Active, On Hold, Completed, Cancelled
+    public static readonly string[] Statuses = { "Bidding", "Planning", "Active", "On Hold", "Completed", "Cancelled" };
     public string Notes { get; set; } = "";
     public decimal ContractValue { get; set; }
+
+    // Estimate sheet (old app's SheetTab)
+    public decimal SheetContingency { get; set; } = 5m;
+    public decimal SheetMarkup { get; set; } = 20m;
+    public List<ProjectSheetLine> SheetLines { get; set; } = new();
 
     public List<ProjectTask> Tasks { get; set; } = new();
     public List<ProjectAttachment> Attachments { get; set; } = new();
     public List<ProjectAssembly> Assemblies { get; set; } = new();
     public List<ProjectComponent> Components { get; set; } = new();
+}
+
+public class ProjectSheetLine
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public Project? Project { get; set; }
+    public int SortOrder { get; set; }
+    public string Category { get; set; } = "Materials";
+    public string Description { get; set; } = "";
+    public decimal Qty { get; set; } = 1;
+    public string Unit { get; set; } = "ea";
+    public decimal UnitCost { get; set; }
+    public decimal Amount => Qty * UnitCost;
+
+    public static readonly string[] Categories = { "Labor", "Materials", "Subcontractors", "Equipment", "Permits", "Other" };
+
+    /// <summary>Maps an expense or PO category onto a sheet category (old app's sheetCat).</summary>
+    public static string SheetCategory(string? c) => (c ?? "").Trim() switch
+    {
+        "Labor" => "Labor",
+        "Materials" or "Material" or "Supplies" => "Materials",
+        "Subcontractor" or "Subcontractors" => "Subcontractors",
+        "Tools" or "Tools & Equipment" or "Equipment" => "Equipment",
+        "Permits" or "Permit" => "Permits",
+        _ => "Other",
+    };
 }

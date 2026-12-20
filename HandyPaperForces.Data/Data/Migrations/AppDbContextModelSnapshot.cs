@@ -984,6 +984,9 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<decimal>("ContractValue")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -994,6 +997,15 @@ namespace HandyPaperForces.Data.Migrations
 
                     b.Property<string>("Notes")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("SheetContingency")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SheetMarkup")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("StartDate")
@@ -1112,10 +1124,56 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("ProjectComponents");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ProjectSheetLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectSheetLines");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.ProjectTask", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("BaselineEnd")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("BaselineStart")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool?>("CriticalOverride")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("DependsOnTaskId")
@@ -1124,9 +1182,32 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int>("DurationDays")
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal>("EstimatedHours")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsMilestone")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPhase")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Owner")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentTaskId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PercentComplete")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("ProjectAssemblyId")
                         .HasColumnType("INTEGER");
@@ -1135,6 +1216,10 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -1164,6 +1249,9 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int>("Number")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1172,6 +1260,8 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
 
                     b.HasIndex("VendorId");
 
@@ -1183,6 +1273,10 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -2162,6 +2256,17 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("ProjectAssembly");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ProjectSheetLine", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Project", "Project")
+                        .WithMany("SheetLines")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.ProjectTask", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.ProjectTask", "DependsOnTask")
@@ -2189,10 +2294,17 @@ namespace HandyPaperForces.Data.Migrations
 
             modelBuilder.Entity("HandyPaperForces.Models.PurchaseOrder", b =>
                 {
+                    b.HasOne("HandyPaperForces.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("HandyPaperForces.Models.Vendor", "Vendor")
                         .WithMany()
                         .HasForeignKey("VendorId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Project");
 
                     b.Navigation("Vendor");
                 });
@@ -2413,6 +2525,8 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Attachments");
 
                     b.Navigation("Components");
+
+                    b.Navigation("SheetLines");
 
                     b.Navigation("Tasks");
                 });
