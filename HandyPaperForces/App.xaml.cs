@@ -77,16 +77,24 @@ public partial class App : Application
 
         try
         {
-            HandyPaperForces.Services.Paper.Setup();
+            // (The PDF library is set up when the first printout is made, not here: loading it,
+            // and its scan of the installed fonts, slowed every start.)
+            Mark("start");
 
             // Light/dark theme must be applied before any window is created.
             try { ThemeService.Apply(this); } catch { /* fall back to the light palette */ }
+            Mark("theme");
 
             // A restore chosen last session is finished here, before anything opens the database.
             var restoreMsg = DataMaintenanceService.ApplyPendingRestore();
             if (restoreMsg != null)
                 MessageBox.Show(restoreMsg, "Restore backup", MessageBoxButton.OK,
                     restoreMsg.StartsWith("Backup restored") ? MessageBoxImage.Information : MessageBoxImage.Warning);
+
+            // Rollback journal, not WAL: WAL can't be used safely on a network share. This has to
+            // happen before anything opens the database (it can't switch while a connection is open).
+            DatabaseHealth.UseRollbackJournal(AppDbContext.DbPath);
+            Mark("journal mode");
 
             using var db = new AppDbContext();
 
@@ -136,7 +144,10 @@ public partial class App : Application
                 }
             }
 
+            Mark("version check + pre-upgrade backup");
             db.Database.Migrate();
+            DatabaseHealth.UseRollbackJournal(AppDbContext.DbPath); // a brand-new database is created in WAL mode
+            Mark("database upgrade");
 
             // Integrity + foreign-key check, duplicate numbers, one-number-per-record indexes.
             try
@@ -149,6 +160,7 @@ public partial class App : Application
                 }
             }
             catch (Exception hex) { LogError("Database check failed: " + hex.Message); }
+            Mark("database check");
 
             // Working-day calendar for project scheduling (Settings > General > Shop hours).
             try
@@ -163,10 +175,12 @@ public partial class App : Application
 
             // Deleted records older than 30 days are removed from the trash.
             try { AppDbContext.PurgeOldTrash(); } catch { }
+            Mark("calendar, seed, trash purge");
 
             // Auto-generate any invoices whose recurring schedule has come due.
             int recurringMade = 0;
             try { recurringMade = RecurringInvoiceService.GenerateDueInvoices(); } catch { /* best-effort on startup */ }
+            Mark("recurring invoices");
 
             // Daily local backup. Never blocks start-up, but a failure is shown once the window is up.
             try { BackupService.RunDailyBackupIfNeeded(); }
@@ -178,6 +192,7 @@ public partial class App : Application
                     "\n\nLast good backup: " + (last is DateTime d ? d.ToString("g") : "none") +
                     ".\nCheck the backup folder in Settings > Data & backups.");
             }
+            Mark("daily backup");
 
             // "Keep me logged in": if a remembered user is on file and still a valid, active
             // account, skip the login screen entirely.
@@ -195,7 +210,12 @@ public partial class App : Application
                 if (rememberedId.HasValue) AppConfig.ClearRememberedUser(); // stale/deactivated -- stop trying it
 
                 var login = new Views.LoginWindow();
-                if (login.ShowDialog() != true || login.LoggedInUser == null)
+                Mark("before login screen");
+                _clock.Stop(); // time spent typing a password isn't start-up time
+                var shown = login.ShowDialog();
+                _clock.Start();
+                Mark("login (excluding typing)");
+                if (shown != true || login.LoggedInUser == null)
                 {
                     Shutdown();
                     return;
@@ -208,6 +228,7 @@ public partial class App : Application
             AutoLockService.Start();
 
             // Other PCs / copies using the same data folder right now.
+            Mark("sign-in");
             var others = SessionPresence.Others();
             SessionPresence.Start(AppDbContext.CurrentUserName);
             if (others.Count > 0)
@@ -219,8 +240,11 @@ public partial class App : Application
                         "Put the data folder on a network share or NAS (\\\\server\\share) instead, or only use it on one PC at a time."));
             }
 
+            Mark("other-PC check");
             var mainWindow = new MainWindow();
+            Mark("main window built");
             MainWindow = mainWindow;
+            mainWindow.ContentRendered += (_, _) => { Mark("main window on screen"); WriteStartupTimes(); };
             mainWindow.Show();
             foreach (var w in _startupWarnings)
                 MessageBox.Show(mainWindow, w, "Handy Paper Forces", MessageBoxButton.OK,
@@ -248,6 +272,33 @@ public partial class App : Application
     }
 
     private readonly System.Collections.Generic.List<string> _startupWarnings = new();
+
+    // ---- Start-up timing (written to startup-times.txt in the data folder, last start only) ----
+    private static readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+    private static readonly System.Collections.Generic.List<(string Step, long Ms)> _marks = new();
+    private static long _lastMark;
+    private static double _preAppMs = -1;
+    private static void Mark(string step)
+    {
+        if (_preAppMs < 0)
+            try { _preAppMs = (DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds - _clock.ElapsedMilliseconds; } catch { _preAppMs = 0; }
+        var now = _clock.ElapsedMilliseconds;
+        _marks.Add((step, now - _lastMark));
+        _lastMark = now;
+    }
+    private static void WriteStartupTimes()
+    {
+        try
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"Handy Paper Forces v{UpdateService.CurrentVersion} start-up, {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine($"Process start to first App code: {_preAppMs:0} ms (loading .NET and the program)");
+            foreach (var (step, ms) in _marks) sb.AppendLine($"{ms,7} ms  {step}");
+            sb.AppendLine($"{_clock.ElapsedMilliseconds,7} ms  total in App (login typing excluded)");
+            File.WriteAllText(Path.Combine(AppDbContext.DataFolder, "startup-times.txt"), sb.ToString());
+        }
+        catch { }
+    }
 
     protected override void OnExit(ExitEventArgs e)
     {

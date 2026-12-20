@@ -4,6 +4,21 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.22.2-beta — 2026-12-20
+Faster program launch, and a fix for sharing the data folder between PCs.
+
+**Faster launch**
+- The program is now compiled ahead of time, so Windows no longer compiles it every time it opens. This is the biggest gain. The download is a little larger because of it.
+- The PDF library (and its scan of every installed Windows font) is no longer loaded at launch. It loads the first time you print or make a PDF, so that first printout takes a moment longer.
+- Each launch writes **startup-times.txt** in the data folder: how long each step took, from double-click to the dashboard. Time spent typing a password isn't counted. If launching still feels slow, this shows exactly which step it is.
+
+**Fixed**
+- **Database mode for shared folders.** The database was in SQLite's "WAL" mode, which can't be used safely on a network share. New databases are created that way, and v0.22.0's switch to the safe mode ran too late to take effect.
+  - The switch now happens before the database is opened, and again right after a new database is created.
+  - The extra -wal and -shm files beside the database go away once every PC has closed the program and one has opened it again.
+
+---
+
 ## v0.22.1-beta — 2026-12-20
 Hotfix for v0.22.0.
 

@@ -23,6 +23,31 @@ public static class DatabaseHealth
         ("UX_Rfis_Number", "Rfis", "\"Number\"", "RFI"),
     };
 
+    /// <summary>
+    /// Puts the database in rollback-journal mode (SQLite's default) instead of WAL. WAL needs shared
+    /// memory between the programs using the file, which a network share can't provide, so two PCs
+    /// could damage it. Only possible while nobody has the file open; if another PC has it open in
+    /// WAL mode right now, it is left alone and switched on a later start.
+    /// </summary>
+    public static void UseRollbackJournal(string dbPath)
+    {
+        if (!System.IO.File.Exists(dbPath)) return;
+        try
+        {
+            SqliteConnection.ClearAllPools();
+            using var conn = new SqliteConnection($"Data Source={dbPath};Pooling=False;Default Timeout=5");
+            conn.Open();
+            using var c = conn.CreateCommand();
+            c.CommandText = "PRAGMA journal_mode;";
+            if (string.Equals(Convert.ToString(c.ExecuteScalar()), "wal", StringComparison.OrdinalIgnoreCase))
+            {
+                c.CommandText = "PRAGMA journal_mode = DELETE;";
+                c.ExecuteScalar();
+            }
+        }
+        catch { }
+    }
+
     /// <summary>Migrations this database has that this copy of the program doesn't know about
     /// (another PC sharing the data folder runs a newer version).</summary>
     public static List<string> UnknownMigrations(AppDbContext db)
