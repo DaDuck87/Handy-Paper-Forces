@@ -41,6 +41,12 @@ public partial class App : Application
             // Light/dark theme must be applied before any window is created.
             try { ThemeService.Apply(this); } catch { /* fall back to the light palette */ }
 
+            // A restore chosen last session is finished here, before anything opens the database.
+            var restoreMsg = DataMaintenanceService.ApplyPendingRestore();
+            if (restoreMsg != null)
+                MessageBox.Show(restoreMsg, "Restore backup", MessageBoxButton.OK,
+                    restoreMsg.StartsWith("Backup restored") ? MessageBoxImage.Information : MessageBoxImage.Warning);
+
             using var db = new AppDbContext();
 
             // Beta-transition safety net: earlier 0.1.0 builds created the db with

@@ -151,14 +151,14 @@ public class DataSettingsViewModel : ViewModelBase
             else if (ext == ".db" || ext == ".sqlite")
             {
                 DataMaintenanceService.RestoreDatabaseFile(dlg.FileName);
-                done = "Database restored.";
+                done = "The database file is ready to restore.";
             }
             else
             {
                 DataMaintenanceService.RestoreBackup(dlg.FileName);
-                done = "Backup restored.";
+                done = "The backup is ready to restore.";
             }
-            MessageBox.Show(done + "\n\nHandy Paper Forces will now restart.", "Restore backup", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(done + "\n\nHandy Paper Forces will now restart" + (ext == ".json" ? "." : " and finish restoring it."), "Restore backup", MessageBoxButton.OK, MessageBoxImage.Information);
             DataMaintenanceService.RestartApp();
         }
         catch (Exception ex)
@@ -229,7 +229,7 @@ public class DataSettingsViewModel : ViewModelBase
         try
         {
             DataMaintenanceService.RestoreBackup(SelectedBackup.Path);
-            MessageBox.Show("Backup restored. Handy Paper Forces will now restart.", "Restore backup",
+            MessageBox.Show("Handy Paper Forces will now restart and finish restoring the backup.", "Restore backup",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             DataMaintenanceService.RestartApp();
         }

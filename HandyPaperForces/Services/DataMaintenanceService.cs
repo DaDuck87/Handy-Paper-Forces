@@ -40,10 +40,43 @@ public static class DataMaintenanceService
     /// on this computer are kept (so nobody is locked out by restoring an older copy). A safety
     /// backup of the current data is taken first. The app must restart afterwards.
     /// </summary>
+    public static string PendingRestorePath => Path.Combine(AppDbContext.DataFolder, "pending-restore.zip");
+
+    /// <summary>
+    /// The database can't be swapped while the program has it open (Windows locks the file), so a
+    /// restore is staged: the backup is checked and copied next to the database, and the swap happens
+    /// at the next start, before anything opens the database. The caller restarts the app.
+    /// </summary>
     public static void RestoreBackup(string zipPath)
     {
-        // 1. Safety copy of what's there now.
+        using (var z = ZipFile.OpenRead(zipPath))
+            if (!z.Entries.Any(e => e.FullName.Equals("handypaperforces.db", StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("That file doesn't contain a Handy Paper Forces database.");
         BackupService.BackupNow();
+        File.Copy(zipPath, PendingRestorePath, overwrite: true);
+    }
+
+    /// <summary>Called first thing at startup: finishes a staged restore. Returns a message to show, or null.</summary>
+    public static string? ApplyPendingRestore()
+    {
+        if (!File.Exists(PendingRestorePath)) return null;
+        try
+        {
+            ApplyRestore(PendingRestorePath);
+            return "Backup restored.";
+        }
+        catch (Exception ex)
+        {
+            return "The backup could not be restored, so your data was left as it was:\n" + ex.Message;
+        }
+        finally
+        {
+            try { File.Delete(PendingRestorePath); } catch { }
+        }
+    }
+
+    private static void ApplyRestore(string zipPath)
+    {
 
         // 2. Remember current user accounts.
         List<User> users;
@@ -63,8 +96,17 @@ public static class DataMaintenanceService
             // 4. Swap the database file in (close pooled connections first).
             SqliteConnection.ClearAllPools();
             foreach (var ext in new[] { "-wal", "-shm" })
-                if (File.Exists(AppDbContext.DbPath + ext)) File.Delete(AppDbContext.DbPath + ext);
-            File.Copy(dbFile, AppDbContext.DbPath, overwrite: true);
+                for (int attempt = 0; File.Exists(AppDbContext.DbPath + ext); attempt++)
+                {
+                    try { File.Delete(AppDbContext.DbPath + ext); }
+                    catch (IOException) when (attempt < 40) { System.Threading.Thread.Sleep(250); }
+                }
+            // The previous copy of the program may still be closing; wait for it to let go of the file.
+            for (int attempt = 0; ; attempt++)
+            {
+                try { File.Copy(dbFile, AppDbContext.DbPath, overwrite: true); break; }
+                catch (IOException) when (attempt < 40) { System.Threading.Thread.Sleep(250); }
+            }
 
             // 5. Swap attached files in.
             var filesSrc = Path.Combine(temp, "files");
