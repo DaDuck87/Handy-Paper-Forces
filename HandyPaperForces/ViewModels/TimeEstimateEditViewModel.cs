@@ -89,6 +89,7 @@ public class TimeEstimateEditViewModel : ViewModelBase
     public TimeEstimateEditViewModel(int? id)
     {
         _id = id;
+        RememberVersion<TimeEstimate>(_id);
 
         using var db = new AppDbContext();
         foreach (var c in db.Clients.OrderBy(c => c.Company))
@@ -221,12 +222,13 @@ public class TimeEstimateEditViewModel : ViewModelBase
             ResultRows.Add(row);
     }
 
-    public void Save()
+    public bool Save()
     {
         using var db = new AppDbContext();
         TimeEstimate entity = _id is int id
             ? db.TimeEstimates.Include(e => e.Items).First(e => e.Id == id)
             : new TimeEstimate();
+        if (!VersionOk(db, entity, "time estimate")) return false;
 
         entity.Name = Name.Trim();
         entity.Date = Date;
@@ -252,9 +254,11 @@ public class TimeEstimateEditViewModel : ViewModelBase
 
         bool wasNew = _id == null;
         if (wasNew) db.TimeEstimates.Add(entity);
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
         if (wasNew) _id = entity.Id;
 
         OnPropertyChanged(nameof(IsSaved));
+        VersionSaved(entity);
+        return true;
     }
 }

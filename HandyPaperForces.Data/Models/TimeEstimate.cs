@@ -4,8 +4,14 @@ using System.Linq;
 
 namespace HandyPaperForces.Models;
 
-public class TimeEstimate
+public class TimeEstimate : IVersioned
 {
+    // Edit-conflict stamp (see IVersioned).
+    public int Version { get; set; }
+    public string ChangedBy { get; set; } = "";
+    public string ChangedSession { get; set; } = "";
+    public System.DateTime? ChangedAt { get; set; }
+
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public DateTime Date { get; set; } = DateTime.Today;

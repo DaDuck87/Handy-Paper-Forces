@@ -153,6 +153,7 @@ public class ProjectEditViewModel : ViewModelBase
     public ProjectEditViewModel(int? id)
     {
         _id = id;
+        RememberVersion<Project>(_id);
 
         using var db = new AppDbContext();
         foreach (var c in db.Clients.OrderBy(c => c.Company))
@@ -228,7 +229,7 @@ public class ProjectEditViewModel : ViewModelBase
         }
 
         if (id == null)
-            Number = DocNumbers.Next(db.Projects.Select(p => p.Number).ToList());
+            Number = DocNumbers.Next(db.UsedNumbers("Project"));
 
         RefreshAssemblyStats();
         AddSheetLineCommand = new RelayCommand(() => AddSheetItem(new SheetLineItem()));
@@ -450,7 +451,7 @@ public class ProjectEditViewModel : ViewModelBase
         return new Document
         {
             Type = type,
-            Number = DocNumbers.Next(db.Documents.Where(d => d.Type == type).Select(d => d.Number).ToList()),
+            Number = DocNumbers.Next(db.UsedNumbers(type)),
             Date = DateTime.Today,
             ClientId = c?.Id, CustomerName = c?.Name ?? "", CustomerCompany = c?.Company ?? "", CustomerContact = c?.Contact ?? "",
             CustomerAddress = c?.Address ?? "", CustomerPhone = c?.Phone ?? "", CustomerEmail = c?.Email ?? "",
@@ -469,7 +470,7 @@ public class ProjectEditViewModel : ViewModelBase
     /// after that it bills whatever is left of the contract value.</summary>
     private void CreateInvoice()
     {
-        Save();
+        if (!Save()) return;
         using var db = new AppDbContext();
         var inv = NewDoc(db, DocType.Invoice);
         var billed = db.Documents.Include(d => d.Items).Where(d => d.Type == DocType.Invoice && d.ProjectId == _id).ToList().Sum(d => d.Subtotal);
@@ -489,7 +490,7 @@ public class ProjectEditViewModel : ViewModelBase
     /// <summary>Customer estimate from the sheet: each line priced with contingency and markup built in.</summary>
     private void CreateEstimate()
     {
-        Save();
+        if (!Save()) return;
         using var db = new AppDbContext();
         var est = NewDoc(db, DocType.Estimate);
         var factor = (1 + SheetContingency / 100m) * (1 + SheetMarkup / 100m);
@@ -518,13 +519,14 @@ public class ProjectEditViewModel : ViewModelBase
         TasksChanged?.Invoke();
     }
 
-    public void Save()
+    public bool Save()
     {
         using var db = new AppDbContext();
         Project entity = _id is int id
             ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).Include(p => p.SheetLines).First(p => p.Id == id)
             : new Project();
-        if (_id == null) Number = NumberGuard.Free(Number, db.Projects.Select(p => p.Number).ToList(), "Project");
+        if (!VersionOk(db, entity, "project")) return false;
+        if (_id == null) Number = NumberGuard.Free(Number, db.UsedNumbers("Project"), "Project");
 
         entity.Name = Name.Trim();
         entity.ClientId = SelectedClient?.Id;
@@ -557,7 +559,7 @@ public class ProjectEditViewModel : ViewModelBase
         if (entity.Tasks.Any(t => t.DependsOnTaskId != null))
         {
             foreach (var t in entity.Tasks) t.DependsOnTaskId = null;
-            db.SaveChanges();
+            db.SaveChanges(); VersionSaved(entity);
         }
         entity.Tasks.Clear();
         entity.Components.Clear();
@@ -638,6 +640,8 @@ public class ProjectEditViewModel : ViewModelBase
         AddAttachmentCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsSaved));
         TasksChanged?.Invoke();
+        VersionSaved(entity);
+        return true;
     }
 
     private void AddAttachment()

@@ -23,7 +23,7 @@ public partial class PartEditWindow : Window
             MessageBox.Show(err, "Part", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         Docs.Bind(_vm.SavedId, null, _vm.Revision);
     }
 

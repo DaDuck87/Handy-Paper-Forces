@@ -83,7 +83,7 @@ namespace HandyPaperForces.Services
                         Paper.Setup(page, true, 0.4f);
                         page.Content().AlignTop().AlignLeft().Svg(svg).FitWidth();
                     });
-            }).GeneratePdf(path);
+            }).GeneratePdfSafely(path);
         }
 
         public static List<(string Svg, double W, double H)> Pages(string title, IList<GanttRow> rows)

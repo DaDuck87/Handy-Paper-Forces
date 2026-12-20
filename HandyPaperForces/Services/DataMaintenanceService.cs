@@ -210,7 +210,9 @@ public static class DataMaintenanceService
             db.SaveChanges();
         }
         var imp = new LegacyJsonImporter();
-        imp.Import(jsonPath, AppDbContext.FilesFolder);
+        // All the imported records go in together: a failure part-way leaves no half-import
+        // (and the backup taken just above holds the data from before).
+        AppDbContext.Batch(() => imp.Import(jsonPath, AppDbContext.FilesFolder));
         return imp;
     }
 

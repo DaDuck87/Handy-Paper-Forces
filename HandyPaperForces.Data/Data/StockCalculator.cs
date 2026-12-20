@@ -22,8 +22,10 @@ public class StockItem
     public decimal OnHand { get; set; }
     public Dictionary<string, decimal> Locations { get; } = new(StringComparer.OrdinalIgnoreCase);
     public decimal Allocated { get; set; }
+    /// <summary>Still owed on open backorders (an issue that ran out of stock).</summary>
+    public decimal Backordered { get; set; }
     public decimal OnOrder { get; set; }
-    public decimal Available => OnHand - Allocated;
+    public decimal Available => OnHand - Allocated - Backordered;
     public decimal StdCost { get; set; }
     public decimal AvgCost { get; set; }
     public decimal Value => OnHand * AvgCost;
@@ -132,6 +134,12 @@ public class StockCalculator
 
         foreach (var r in db.PartReservations.Where(r => r.Status == "Open").ToList())
             if (Items.TryGetValue("P" + r.PartId, out var s)) s.Allocated += r.Qty;
+
+        foreach (var b in db.Backorders.Where(b => b.Status == "Open").ToList())
+        {
+            var bk = b.PartId is int bp ? "P" + bp : b.HousePartId is int bh ? "H" + bh : null;
+            if (bk != null && Items.TryGetValue(bk, out var s)) s.Backordered += b.Qty;
+        }
 
         foreach (var o in db.PurchaseOrders.Include(o => o.Items).ToList().Where(o => o.IsOpen))
             foreach (var it in o.Items.Where(i => i.PartId != null))

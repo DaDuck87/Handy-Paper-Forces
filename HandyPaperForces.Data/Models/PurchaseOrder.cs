@@ -4,8 +4,14 @@ using System.Linq;
 
 namespace HandyPaperForces.Models;
 
-public class PurchaseOrder
+public class PurchaseOrder : IVersioned
 {
+    // Edit-conflict stamp (see IVersioned).
+    public int Version { get; set; }
+    public string ChangedBy { get; set; } = "";
+    public string ChangedSession { get; set; } = "";
+    public System.DateTime? ChangedAt { get; set; }
+
     /// <summary>Number as the old program showed it.</summary>
     public string NumberLabel => HandyPaperForces.Data.DocNumbers.Label("PO", Number);
 

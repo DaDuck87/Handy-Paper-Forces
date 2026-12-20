@@ -23,7 +23,7 @@ public partial class RfiEditWindow : Window
             MessageBox.Show("Subject is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         DialogResult = true;
     }
 
@@ -37,7 +37,7 @@ public partial class RfiEditWindow : Window
             MessageBox.Show("Subject is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         try
         {
             var path = HandyPaperForces.Services.RfqRfiPdfBuilder.GenerateRfi(_vm.Model.Id);

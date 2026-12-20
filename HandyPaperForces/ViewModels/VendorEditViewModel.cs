@@ -46,6 +46,7 @@ public class VendorEditViewModel : ViewModelBase
     public VendorEditViewModel(Vendor vendor)
     {
         _id = vendor.Id;
+        RememberVersion<Vendor>(_id);
         _name = vendor.Name;
         _contact = vendor.Contact;
         _email = vendor.Email;
@@ -70,10 +71,12 @@ public class VendorEditViewModel : ViewModelBase
         return db.Vendors.Any(v => v.Id != _id && v.Name.ToLower() == n) ? "A vendor with that name already exists." : null;
     }
 
-    public void Save()
+    public bool Save()
     {
+        if (!Services.InputCheck.Confirm(Email, Phone)) return false;
         using var db = new AppDbContext();
         Vendor entity = _id == 0 ? new Vendor() : db.Vendors.Find(_id) ?? new Vendor();
+        if (!VersionOk(db, entity, "vendor")) return false;
 
         entity.Name = Name.Trim();
         entity.Contact = Contact.Trim();
@@ -90,6 +93,8 @@ public class VendorEditViewModel : ViewModelBase
         entity.Approved = Approved;
 
         if (_id == 0) db.Vendors.Add(entity);
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
+        VersionSaved(entity);
+        return true;
     }
 }

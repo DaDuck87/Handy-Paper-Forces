@@ -68,21 +68,32 @@ public class RfiEditViewModel : ViewModelBase
         foreach (var p in db.Projects.OrderBy(p => p.Name).ToList()) Projects.Add(p);
 
         Model = source.Id == 0
-            ? new Rfi { Number = DocNumbers.Next(db.Rfis.Select(r => r.Number).ToList()) }
+            ? new Rfi { Number = DocNumbers.Next(db.UsedNumbers("Rfi")) }
             : db.Rfis.AsNoTracking().First(r => r.Id == source.Id);
         Model.Project = null;
         if (Model.ProjectId is int pid) _selectedProject = Projects.FirstOrDefault(p => p?.Id == pid);
     }
 
-    public void Save()
+    public bool Save()
     {
         using var db = new AppDbContext();
+        if (Model.Id != 0)
+        {
+            var now = db.Rfis.AsNoTracking().FirstOrDefault(r => r.Id == Model.Id);
+            if (now != null && now.Version != Model.Version)
+            {
+                LoadedVersion = Model.Version;
+                if (!VersionOk(db, now, "RFI")) return false;
+                Model.Version = now.Version; // overwrite: save against the newest version
+            }
+        }
         Model.ProjectId = SelectedProject?.Id;
-        if (Model.Id == 0) Model.Number = Services.NumberGuard.Free(Model.Number, db.Rfis.Select(r => r.Number).ToList(), "RFI");
+        if (Model.Id == 0) Model.Number = Services.NumberGuard.Free(Model.Number, db.UsedNumbers("Rfi"), "RFI");
         Model.Project = null;
         if (Model.Status == "Answered" && Model.ResponseDate == null && !string.IsNullOrWhiteSpace(Model.Response))
             Model.ResponseDate = DateTime.Today;
         if (Model.Id == 0) db.Rfis.Add(Model); else db.Rfis.Update(Model);
         db.SaveChanges();
+        return true;
     }
 }

@@ -77,7 +77,7 @@ public static class TimeEstimatePdfBuilder
                 });
                 if (laborCost is decimal lc) col.Item().PaddingTop(8).Text($"Estimated labor cost: {lc:C}").FontSize(10.5f);
             });
-        })).GeneratePdf(path);
+        })).GeneratePdfSafely(path);
         return path;
     }
 }

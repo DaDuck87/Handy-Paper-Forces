@@ -54,7 +54,7 @@ public class RfqsViewModel : ViewModelBase
 
 public class RfqEditViewModel : ViewModelBase
 {
-    private readonly int? _id;
+    private int? _id;
     public int Number { get; private set; }
 
     private string _subject = "";
@@ -114,6 +114,7 @@ public class RfqEditViewModel : ViewModelBase
     public RfqEditViewModel(int? id)
     {
         _id = id;
+        RememberVersion<Rfq>(_id);
         using var db = new AppDbContext();
         Projects.Add(null);
         foreach (var p in db.Projects.OrderBy(p => p.Name).ToList()) Projects.Add(p);
@@ -130,7 +131,7 @@ public class RfqEditViewModel : ViewModelBase
         }
         else
         {
-            Number = DocNumbers.Next(db.Rfqs.Select(r => r.Number).ToList());
+            Number = DocNumbers.Next(db.UsedNumbers("Rfq"));
             Items.Add(new RfqItem());
         }
 
@@ -173,7 +174,8 @@ public class RfqEditViewModel : ViewModelBase
     {
         using var db = new AppDbContext();
         Rfq e = _id is int id ? db.Rfqs.Include(r => r.Items).Include(r => r.Vendors).First(r => r.Id == id) : new Rfq();
-        if (_id == null) Number = Services.NumberGuard.Free(Number, db.Rfqs.Select(r => r.Number).ToList(), "RFQ");
+        if (!VersionOk(db, e, "RFQ")) return 0;
+        if (_id == null) Number = Services.NumberGuard.Free(Number, db.UsedNumbers("Rfq"), "RFQ");
         e.Number = Number; e.Subject = Subject.Trim(); e.Scope = Scope.Trim(); e.Date = Date; e.Due = Due;
         e.Status = Status; e.ProjectId = SelectedProject?.Id; e.PurchaseOrderNumber = PurchaseOrderNumber;
         e.Items.Clear();
@@ -184,6 +186,8 @@ public class RfqEditViewModel : ViewModelBase
             e.Vendors.Add(new RfqVendor { VendorId = v.VendorId, Name = v.Name.Trim(), Email = v.Email, Phone = v.Phone, Status = v.Status, Quote = v.Quote, Notes = v.Notes, Awarded = v.Awarded });
         if (_id == null) db.Rfqs.Add(e);
         db.SaveChanges();
+        VersionSaved(e);
+        _id = e.Id;
         return e.Id;
     }
 
@@ -206,7 +210,7 @@ public class RfqEditViewModel : ViewModelBase
         }
         var po = new PurchaseOrder
         {
-            Number = DocNumbers.Next(db.PurchaseOrders.Select(p => p.Number).ToList()),
+            Number = DocNumbers.Next(db.UsedNumbers("PurchaseOrder")),
             VendorId = vendorId,
             ProjectId = SelectedProject?.Id,   // old app's makePO keeps the RFQ's project
             Notes = $"From RFQ:{Number}: {Subject}",

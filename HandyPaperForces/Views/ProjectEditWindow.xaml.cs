@@ -83,7 +83,7 @@ public partial class ProjectEditWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (!Validate()) return;
-        _vm.Save();
+        if (!_vm.Save()) return;
         UpdateTitle();
 
         if (WorkOrdersHost.Content == null && _vm.IsSaved)

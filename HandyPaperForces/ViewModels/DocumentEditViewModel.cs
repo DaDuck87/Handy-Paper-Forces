@@ -166,6 +166,23 @@ public class DocumentEditViewModel : ViewModelBase
     public decimal AmountPaid => Payments.Sum(p => p.Amount);
     public decimal Balance => Math.Max(Total - AmountPaid, 0);   // old app: never below zero
 
+    // ---- Paid invoices are locked (Ryan's rule): only the payments can change until they no longer cover the total. ----
+    private bool _lockedAtLoad;
+    private bool FullyPaid => Type == DocType.Invoice && Payments.Count > 0 && Total > 0 && AmountPaid >= Total - 0.005m;
+    public bool IsLocked => _lockedAtLoad && FullyPaid;
+    public bool IsEditable => !IsLocked;
+
+    // ---- Overpayments become client credit ----
+    public decimal Overpaid => Type == DocType.Invoice ? Math.Max(0, AmountPaid - Total) : 0;
+    public bool IsOverpaid => Overpaid > 0.005m;
+    public string OverpaidText => $"Overpaid by {Overpaid:C}. The extra is kept as credit for this client and can be applied to their other invoices.";
+    private decimal _clientCreditBase;
+    public decimal ClientCredit => Math.Max(0, _clientCreditBase - Payments.Where(p => p.Method == CreditService.Method).Sum(p => p.Amount));
+    public bool CanApplyCredit => Type == DocType.Invoice && !IsLocked && ClientCredit > 0.005m && Balance > 0.005m;
+    public string ClientCreditText => $"This client has {ClientCredit:C} of credit from overpayments.";
+    public RelayCommand ApplyCreditCommand { get; }
+    private bool _paymentsTouched;
+
     public RelayCommand AddPaymentCommand { get; }
     public RelayCommand RemovePaymentCommand { get; }
 
@@ -253,6 +270,7 @@ public class DocumentEditViewModel : ViewModelBase
     {
         Type = type;
         _id = id;
+        RememberVersion<Document>(_id);
         StatusOptions = type == DocType.Invoice
             ? new[] { "Draft", "Sent", "Paid" }
             : new[] { "Draft", "Sent", "Approved", "Converted" };
@@ -334,7 +352,7 @@ public class DocumentEditViewModel : ViewModelBase
         }
         else
         {
-            Number = DocNumbers.Next(db.Documents.Where(d => d.Type == type).Select(d => d.Number).ToList());
+            Number = DocNumbers.Next(db.UsedNumbers(type));
             if (presetClientId is int pc) SelectedClient = Clients.FirstOrDefault(c => c.Id == pc);
             var co = db.Companies.Find(1);
             Notes = $"Thank you for choosing {(string.IsNullOrWhiteSpace(co?.Name) ? "Handy Force LLC" : co!.Name)}.";
@@ -372,8 +390,10 @@ public class DocumentEditViewModel : ViewModelBase
         // Editing an amount in the payments grid must update Paid / Balance too, not just add/remove.
         void PaymentsChanged()
         {
+            _paymentsTouched = true;
             OnPropertyChanged(nameof(AmountPaid));
             OnPropertyChanged(nameof(Balance));
+            RaiseLockAndCredit();
         }
         foreach (var p in Payments) p.PropertyChanged += (_, _) => PaymentsChanged();
         Payments.CollectionChanged += (_, e) =>
@@ -381,6 +401,19 @@ public class DocumentEditViewModel : ViewModelBase
             if (e.NewItems != null) foreach (PaymentEditViewModel p in e.NewItems) p.PropertyChanged += (_, _) => PaymentsChanged();
             PaymentsChanged();
         };
+
+        if (type == DocType.Invoice)
+        {
+            _lockedAtLoad = id != null && FullyPaid;
+            try { _clientCreditBase = CreditService.Available(_selectedClient?.Id, CustomerName, id); } catch { }
+        }
+        ApplyCreditCommand = new RelayCommand(() =>
+        {
+            var amt = Math.Min(ClientCredit, Balance);
+            if (amt <= 0) return;
+            Payments.Add(new PaymentEditViewModel { Date = DateTime.Today, Method = CreditService.Method, Amount = amt, Notes = "Credit from an earlier overpayment" });
+        });
+        _paymentsTouched = false;
 
         AddAttachmentCommand = new RelayCommand(AddAttachment, () => IsSaved);
         RemoveAttachmentCommand = new RelayCommand(RemoveAttachment, () => SelectedAttachment != null);
@@ -413,7 +446,7 @@ public class DocumentEditViewModel : ViewModelBase
 
     private void OpenTimeEstimate()
     {
-        Save();
+        if (!Save()) return;
         if (_id is not int docId) return;
         int teId;
         using (var db = new AppDbContext())
@@ -444,7 +477,7 @@ public class DocumentEditViewModel : ViewModelBase
         var mats = est.Items.Where(i => i.Category == "Material" && !string.IsNullOrWhiteSpace(i.Description)).ToList();
         var wo = new WorkOrder
         {
-            Number = DocNumbers.Next(db.WorkOrders.Select(w => w.Number).ToList()),
+            Number = DocNumbers.Next(db.UsedNumbers("WorkOrder")),
             Date = DateTime.Today, ClientId = est.ClientId, ProjectId = est.ProjectId,
             Job = est.Job,
             Description = $"Work per Estimate EST:{est.Number}.",
@@ -463,7 +496,7 @@ public class DocumentEditViewModel : ViewModelBase
     private void Convert(string target)
     {
         if (_id is not int estId) return;
-        Save();
+        if (!Save()) return;
         using var db = new AppDbContext();
         var est = db.Documents.Include(d => d.Items).First(d => d.Id == estId);
         string message;
@@ -474,7 +507,7 @@ public class DocumentEditViewModel : ViewModelBase
                 var inv = new Document
                 {
                     Type = DocType.Invoice,
-                    Number = DocNumbers.Next(db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => d.Number).ToList()),
+                    Number = DocNumbers.Next(db.UsedNumbers(DocType.Invoice)),
                     Date = DateTime.Today,
                     ClientId = est.ClientId, CustomerName = est.CustomerName, CustomerCompany = est.CustomerCompany,
                     CustomerContact = est.CustomerContact, CustomerAddress = est.CustomerAddress, CustomerPhone = est.CustomerPhone,
@@ -499,9 +532,14 @@ public class DocumentEditViewModel : ViewModelBase
                     new WorkOrderEditWindow(existingWo.Id, null) { Owner = Application.Current.MainWindow }.ShowDialog();
                     return;
                 }
-                var wo = WorkOrderFromEstimate(db, est);
-                est.Status = "Converted";
-                db.SaveChanges();
+                WorkOrder wo;
+                using (var tx = db.Database.BeginTransaction())   // work order + estimate status together
+                {
+                    wo = WorkOrderFromEstimate(db, est);
+                    est.Status = "Converted";
+                    db.SaveChanges();
+                    tx.Commit();
+                }
                 Status = "Converted";
                 message = $"Work order WO:{wo.Number} was created from this estimate.";
                 new WorkOrderEditWindow(wo.Id, null) { Owner = Application.Current.MainWindow }.ShowDialog();
@@ -517,7 +555,7 @@ public class DocumentEditViewModel : ViewModelBase
                 var custName = string.IsNullOrWhiteSpace(est.CustomerName) ? "Project" : est.CustomerName.Trim();
                 var pr = new Project
                 {
-                    Number = DocNumbers.Next(db.Projects.Select(p => p.Number).ToList()),
+                    Number = DocNumbers.Next(db.UsedNumbers("Project")),
                     Name = string.IsNullOrWhiteSpace(est.Job) ? custName : $"{custName} – {est.Job.Trim()}",
                     Location = est.Job.Trim(),
                     ClientId = est.ClientId, StartDate = DateTime.Today, Status = "Planning",
@@ -533,13 +571,17 @@ public class DocumentEditViewModel : ViewModelBase
                         Category = it.Category == "Material" ? "Materials" : it.Category == "Labor / Service" ? "Labor" : "Other",
                         Description = it.Description, Qty = it.Qty, Unit = "ea", UnitCost = 0,
                     });
-                db.Projects.Add(pr);
-                db.SaveChanges();
-                est.ProjectId = pr.Id;
-                est.Status = "Converted";
-                // Work orders made from this estimate move to the new project too.
-                foreach (var w in db.WorkOrders.Where(w => w.SourceEstimateId == est.Id && w.ProjectId == null)) w.ProjectId = pr.Id;
-                db.SaveChanges();
+                using (var tx = db.Database.BeginTransaction())   // project + links + estimate status together
+                {
+                    db.Projects.Add(pr);
+                    db.SaveChanges();
+                    est.ProjectId = pr.Id;
+                    est.Status = "Converted";
+                    // Work orders made from this estimate move to the new project too.
+                    foreach (var w in db.WorkOrders.Where(w => w.SourceEstimateId == est.Id && w.ProjectId == null)) w.ProjectId = pr.Id;
+                    db.SaveChanges();
+                    tx.Commit();
+                }
                 Status = "Converted";
                 _selectedProject = null;
                 Projects.Add(pr);
@@ -560,6 +602,7 @@ public class DocumentEditViewModel : ViewModelBase
         OnPropertyChanged(nameof(Total));
         OnPropertyChanged(nameof(DepositAmount));
         OnPropertyChanged(nameof(Balance));
+        RaiseLockAndCredit();
     }
 
     private void AddUnbilledExpenses()
@@ -588,14 +631,31 @@ public class DocumentEditViewModel : ViewModelBase
 
     private readonly System.Collections.Generic.Dictionary<PaymentEditViewModel, Payment> newPayments = new();
 
-    public void Save()
+    private void RaiseLockAndCredit()
+    {
+        foreach (var n in new[] { nameof(IsLocked), nameof(IsEditable), nameof(Overpaid), nameof(IsOverpaid), nameof(OverpaidText),
+                     nameof(ClientCredit), nameof(CanApplyCredit), nameof(ClientCreditText) })
+            OnPropertyChanged(n);
+    }
+
+    public bool Save()
     {
         using var db = new AppDbContext();
         Document entity = _id is int id
             ? db.Documents.Include(d => d.Items).Include(d => d.Payments).First(d => d.Id == id)
             : new Document { Type = Type, Number = Number = NumberGuard.Free(Number,
-                db.Documents.Where(d => d.Type == Type).Select(d => d.Number).ToList(), Type == DocType.Invoice ? "Invoice" : "Estimate") };
+                db.UsedNumbers(Type), Type == DocType.Invoice ? "Invoice" : "Estimate") };
+        if (!VersionOk(db, entity, "document")) return false;
 
+        if (Type == DocType.Invoice && IsOverpaid && _paymentsTouched &&
+            MessageBox.Show($"The payments are {Overpaid:C} more than this invoice's total.\n\n" +
+                            "Keep the extra as a credit for this client? It can be applied to their other invoices.\n\n" +
+                            "Yes: save and keep the credit.  No: go back and fix the payment.",
+                            "Overpayment", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return false;
+
+        var locked = IsLocked;
+        if (!locked) {
         entity.Date = Date;
         entity.Due = Due;
 
@@ -654,6 +714,8 @@ public class DocumentEditViewModel : ViewModelBase
                 Rate = it.Rate
             });
 
+        } // end of fields a locked (paid) invoice keeps
+
         if (Type == DocType.Invoice)
         {
             // Update payments in place (matched by Id) so saving an invoice doesn't delete and
@@ -674,11 +736,21 @@ public class DocumentEditViewModel : ViewModelBase
             }
         }
 
+        // Fully paid by its payments: marked Paid (and locked from now on).
+        if (Type == DocType.Invoice && FullyPaid && entity.Status != "Paid") { entity.Status = "Paid"; Status = "Paid"; }
+
         bool wasNew = _id == null;
         if (wasNew) db.Documents.Add(entity);
         db.SaveChanges();
 
         if (wasNew) _id = entity.Id;
+        if (Type == DocType.Invoice)
+        {
+            _lockedAtLoad = FullyPaid;
+            _paymentsTouched = false;
+            try { _clientCreditBase = CreditService.Available(SelectedClient?.Id, CustomerName, _id); } catch { }
+            RaiseLockAndCredit();
+        }
 
         // Old app: saving an estimate as Approved creates its work order automatically (once).
         if (Type == DocType.Estimate && Status == "Approved" && !db.WorkOrders.Any(w => w.SourceEstimateId == entity.Id))
@@ -711,6 +783,8 @@ public class DocumentEditViewModel : ViewModelBase
         ClearSignatureCommand.RaiseCanExecuteChanged();
         PrintCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsSaved));
+        VersionSaved(entity);
+        return true;
     }
 
     private void AddAttachment()
@@ -824,7 +898,7 @@ public class DocumentEditViewModel : ViewModelBase
     private void SavePdfAndEmail()
     {
         if (_id is not int docId) return;
-        Save();
+        if (!Save()) return;
         using var db = new AppDbContext();
         var doc = db.Documents.Include(d => d.Items).Include(d => d.Payments).First(d => d.Id == docId);
         var company = db.Companies.Find(1) ?? new Company();

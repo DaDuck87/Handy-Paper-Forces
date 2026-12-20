@@ -179,7 +179,7 @@ public class PartsViewModel : ViewModelBase
             p.ReorderPoint.ToString("0.###"), p.ReorderQuantity.ToString("0.###"), p.SafetyStock.ToString("0.###"), p.Vendor?.Name ?? "",
             p.QuantityOnHand.ToString("0.###"), p.Active ? "Yes" : "No",
         }));
-        File.WriteAllText(dlg.FileName, CsvWriter.Build(rows));
+        Services.SafeFile.WriteText(dlg.FileName, CsvWriter.Build(rows));
         MessageBox.Show("Saved. It opens in Excel.", "Export parts", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 }

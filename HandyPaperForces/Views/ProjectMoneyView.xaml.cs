@@ -111,7 +111,7 @@ public partial class ProjectMoneyView : UserControl
             r.Date?.ToString("yyyy-MM-dd") ?? "", r.Type, r.What, r.Party,
             r.In != 0 ? r.In.ToString("0.00") : "", r.Out != 0 ? r.Out.ToString("0.00") : "", r.Balance.ToString("0.00"),
         }));
-        File.WriteAllText(dlg.FileName, CsvWriter.Build(rows));
+        Services.SafeFile.WriteText(dlg.FileName, CsvWriter.Build(rows));
         MessageBox.Show("Saved. It opens in Excel.", "Export CSV", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

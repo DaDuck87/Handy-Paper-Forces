@@ -87,6 +87,7 @@ public class HousePartEditViewModel : ViewModelBase
     public HousePartEditViewModel(int? id)
     {
         _id = id;
+        RememberVersion<HousePart>(_id);
 
         using var db = new AppDbContext();
 
@@ -209,12 +210,13 @@ public class HousePartEditViewModel : ViewModelBase
         RefreshStock();
     }
 
-    public void Save()
+    public bool Save()
     {
         using var db = new AppDbContext();
         HousePart entity = _id is int id
             ? db.HouseParts.Include(h => h.BomItems).First(h => h.Id == id)
             : new HousePart();
+        if (!VersionOk(db, entity, "house part")) return false;
 
         entity.PartNumber = PartNumber.Trim();
         entity.Name = Name.Trim();
@@ -245,11 +247,13 @@ public class HousePartEditViewModel : ViewModelBase
             db.HouseParts.Add(entity);
         }
 
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
         if (wasNew) _id = entity.Id;
 
         AdjustStockCommand.RaiseCanExecuteChanged();
         RefreshStock();
         OnPropertyChanged(nameof(IsSaved));
+        VersionSaved(entity);
+        return true;
     }
 }

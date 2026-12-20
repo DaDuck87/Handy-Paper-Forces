@@ -44,7 +44,7 @@ public static class GridPdf
                         Paper.ReportTable(col, head, rows, null, right);
                     }
                 });
-            })).GeneratePdf(path);
+            })).GeneratePdfSafely(path);
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch (Exception ex)

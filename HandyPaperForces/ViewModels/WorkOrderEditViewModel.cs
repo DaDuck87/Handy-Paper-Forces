@@ -181,6 +181,7 @@ public class WorkOrderEditViewModel : ViewModelBase
     public WorkOrderEditViewModel(int? id, int? presetProjectId)
     {
         _id = id;
+        RememberVersion<WorkOrder>(_id);
         using var db = new AppDbContext();
         Clients.Add(null);
         foreach (var c in db.Clients.ToList().OrderBy(c => c.Name)) Clients.Add(c);
@@ -215,7 +216,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         }
         else
         {
-            Number = DocNumbers.Next(db.WorkOrders.Select(w => w.Number).ToList());
+            Number = DocNumbers.Next(db.UsedNumbers("WorkOrder"));
             _selectedProject = Projects.FirstOrDefault(p => p != null && p.Id == presetProjectId);
         }
 
@@ -326,8 +327,9 @@ public class WorkOrderEditViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(Job)) return "Job location / title is required.";
         using var db = new AppDbContext();
         var entity = _id is int id ? db.WorkOrders.Include(w => w.Tasks).Include(w => w.Photos).First(w => w.Id == id) : new WorkOrder();
+        if (!VersionOk(db, entity, "work order")) return Services.EditConflict.NotSaved;
         var wasCompleted = entity.Status == "Completed";
-        if (_id == null) Number = NumberGuard.Free(Number, db.WorkOrders.Select(w => w.Number).ToList(), "Work order");
+        if (_id == null) Number = NumberGuard.Free(Number, db.UsedNumbers("WorkOrder"), "Work order");
 
         entity.Number = Number;
         entity.Date = Date;
@@ -356,17 +358,33 @@ public class WorkOrderEditViewModel : ViewModelBase
         }
 
         if (_id == null) db.WorkOrders.Add(entity);
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
         _id = entity.Id;
 
-        // Completing a "make parts" work order adds the finished parts to stock (once).
+        // Completing a "make parts" work order adds the finished parts to stock (once). Issuing the
+        // components, receiving the parts and marking the order received happen all together or not at all.
         if (Status == "Completed" && entity.MakeHousePartId is int hp && !entity.MakeReceived && entity.MakeQty > 0)
         {
-            var msg = ReceiveMadeParts(entity.Number, hp, entity.MakeQty);
-            using var db2 = new AppDbContext();
-            var w2 = db2.WorkOrders.Find(entity.Id);
-            if (w2 != null) { w2.MakeReceived = true; db2.SaveChanges(); }
-            _makeReceived = true;
+            string msg;
+            try
+            {
+                msg = AppDbContext.Batch(() =>
+                {
+                    using var db2 = new AppDbContext();
+                    var w2 = db2.WorkOrders.Find(entity.Id);
+                    if (w2 == null || w2.MakeReceived) return "These parts were already added to stock.";
+                    var m = ReceiveMadeParts(entity.Number, hp, entity.MakeQty);
+                    w2.MakeReceived = true;
+                    db2.SaveChanges();
+                    return m;
+                });
+                _makeReceived = true;
+            }
+            catch (Exception ex)
+            {
+                msg = "The work order was saved, but the parts were NOT added to stock (nothing in stock changed):\n\n" + ex.Message +
+                      "\n\nSave the work order again to retry.";
+            }
             MessageBox.Show(msg, "Parts added to stock", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
@@ -392,23 +410,14 @@ public class WorkOrderEditViewModel : ViewModelBase
             var need = qty * b.QuantityWithScrap;
             int? pid = b.ComponentPart?.Id, hid = b.ComponentPart == null ? b.ComponentHousePart?.Id : null;
             var label = b.ComponentPart?.ToString() ?? b.ComponentHousePart?.PartNumber;
-            var item = stock.Get(pid, hid);
-            if (item == null) continue;
-            if (item.OnHand < need - 0.000000001m)
-            {
-                notes.Add($"Not enough {label} on hand (need {need:0.###}, have {item.OnHand:0.###}), so it was not issued.");
-                continue;
-            }
-            var left = need;
-            foreach (var (loc, have) in item.Locations.OrderByDescending(l => l.Value).ToList())
-            {
-                if (left <= 0.000000001m || have <= 0) continue;
-                var take = Math.Min(have, left);
-                InventoryTransactionService.Post(pid, hid, "Issue", -take, $"WO WO:{woNumber}", $"Used to make {hp.PartNumber}", loc);
-                left -= take;
-            }
+            if (stock.Get(pid, hid) == null) continue;
+            // Whatever is on hand is used now (largest locations first); the rest goes on backorder.
+            var (_, back) = InventoryTransactionService.IssueOrBackorder(pid, hid, need, null, $"WO WO:{woNumber}", $"Used to make {hp.PartNumber}");
+            if (back > 0)
+                notes.Add($"Only part of {label} was on hand: {back:0.###} put on backorder (need {need:0.###}).");
         }
-        InventoryTransactionService.Post(null, hp.Id, "Receipt", qty, $"WO WO:{woNumber}", "Made in-house", "MAIN", stock.RollCost(hp.Id));
+        if (InventoryTransactionService.Post(null, hp.Id, "Receipt", qty, $"WO WO:{woNumber}", "Made in-house", "MAIN", stock.RollCost(hp.Id)) is string filled)
+            notes.Add("Backorders filled from these parts:\n" + filled);
         return $"Added {qty:0.##} x {hp.PartNumber} {hp.Name} to stock." + (notes.Count > 0 ? "\n\n" + string.Join("\n", notes) : "");
     }
 
@@ -437,7 +446,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         var inv = new Document
         {
             Type = DocType.Invoice,
-            Number = DocNumbers.Next(db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => d.Number).ToList()),
+            Number = DocNumbers.Next(db.UsedNumbers(DocType.Invoice)),
             Date = DateTime.Today, ClientId = client?.Id,
             CustomerName = client?.Name ?? "", CustomerCompany = client?.Company ?? "", CustomerContact = client?.Contact ?? "",
             CustomerAddress = client?.Address ?? "", CustomerPhone = client?.Phone ?? "", CustomerEmail = client?.Email ?? "",

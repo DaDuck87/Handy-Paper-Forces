@@ -72,7 +72,7 @@ public static class PurchaseOrderPdfBuilder
                 Paper.SignatureLines(col.Item(), ("Authorized by / date", null), ("Vendor acknowledgement / date", null));
             });
             Paper.Footer(page, co);
-        })).GeneratePdf(path);
+        })).GeneratePdfSafely(path);
         return path;
     }
 }

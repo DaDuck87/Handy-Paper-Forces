@@ -51,6 +51,7 @@ public class EmployeeEditViewModel : ViewModelBase
     public EmployeeEditViewModel(Employee employee)
     {
         _id = employee.Id;
+        RememberVersion<Employee>(_id);
         _name = employee.Name;
         _hourlyRate = employee.HourlyRate;
         _mileageRatePerMile = employee.MileageRatePerMile;
@@ -68,10 +69,12 @@ public class EmployeeEditViewModel : ViewModelBase
         _emergencyPhone = employee.EmergencyContactPhone;
     }
 
-    public void Save()
+    public bool Save()
     {
+        if (!Services.InputCheck.Confirm(Email, Phone)) return false;
         using var db = new AppDbContext();
         Employee entity = _id == 0 ? new Employee() : db.Employees.Find(_id) ?? new Employee();
+        if (!VersionOk(db, entity, "employee")) return false;
 
         entity.Name = Name.Trim();
         entity.HourlyRate = HourlyRate;
@@ -90,6 +93,8 @@ public class EmployeeEditViewModel : ViewModelBase
         entity.EmergencyContactPhone = EmergencyPhone.Trim();
 
         if (_id == 0) db.Employees.Add(entity);
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
+        VersionSaved(entity);
+        return true;
     }
 }

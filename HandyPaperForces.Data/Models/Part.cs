@@ -2,8 +2,14 @@ namespace HandyPaperForces.Models;
 
 // A purchased / raw-stock inventory item (bought from a vendor), as opposed to a
 // HousePart, which is something fabricated/assembled in-house from a BOM.
-public class Part
+public class Part : IVersioned
 {
+    // Edit-conflict stamp (see IVersioned).
+    public int Version { get; set; }
+    public string ChangedBy { get; set; } = "";
+    public string ChangedSession { get; set; } = "";
+    public System.DateTime? ChangedAt { get; set; }
+
     public int Id { get; set; }
     public string PartNumber { get; set; } = "";
     public string Name { get; set; } = "";

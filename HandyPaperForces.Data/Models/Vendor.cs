@@ -1,7 +1,13 @@
 namespace HandyPaperForces.Models;
 
-public class Vendor
+public class Vendor : IVersioned
 {
+    // Edit-conflict stamp (see IVersioned).
+    public int Version { get; set; }
+    public string ChangedBy { get; set; } = "";
+    public string ChangedSession { get; set; } = "";
+    public System.DateTime? ChangedAt { get; set; }
+
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public string Contact { get; set; } = "";

@@ -94,7 +94,7 @@ public static class RfqRfiPdfBuilder
                 body(col);
             });
             Paper.Footer(page, co);
-        })).GeneratePdf(path);
+        })).GeneratePdfSafely(path);
     }
 
     /// <summary>Opens an email draft (old app's "Save PDF &amp; email") and shows the PDF in its folder to attach.</summary>

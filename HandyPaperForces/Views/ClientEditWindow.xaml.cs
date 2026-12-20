@@ -32,7 +32,7 @@ public partial class ClientEditWindow : Window
             MessageBox.Show(_vm.DuplicateWarning, "Duplicate client", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         DialogResult = true;
     }
 

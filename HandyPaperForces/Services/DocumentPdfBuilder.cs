@@ -195,7 +195,7 @@ public static class DocumentPdfBuilder
                 });
                 Paper.Footer(page, company);
             });
-        }).GeneratePdf(path);
+        }).GeneratePdfSafely(path);
 
         return path;
     }

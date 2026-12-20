@@ -51,6 +51,27 @@ public static class UnsavedChangesGuard
         st.ReadyAt = DateTime.Now.AddMilliseconds(700);
         if (st.Hooked) return;
         st.Hooked = true;
+        if (w is MainWindow)
+        {
+            // Closing the program while editor windows still have unsaved changes asks once for all of them.
+            w.Closing += (_, ce) =>
+            {
+                if (ce.Cancel) return;
+                var dirty = Application.Current.Windows.OfType<Window>()
+                    .Where(x => x != w && x.IsVisible && States.TryGetValue(x, out var xs) && xs.Dirty && !xs.Bypass && IsEditor(x)).ToList();
+                if (dirty.Count == 0) return;
+                var names = string.Join("\n", dirty.Select(x => "  - " + x.Title));
+                if (MessageBox.Show(w, "These windows have changes that haven't been saved:\n\n" + names + "\n\nClose the program and lose those changes?",
+                        "Unsaved changes", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                {
+                    ce.Cancel = true;
+                    dirty[0].Activate();
+                    return;
+                }
+                foreach (var x in dirty) States.GetOrCreateValue(x).Bypass = true;
+            };
+            return;
+        }
         w.Closing += (_, ce) =>
         {
             if (ce.Cancel || st.Bypass || !st.Dirty || !IsEditor(w)) return;

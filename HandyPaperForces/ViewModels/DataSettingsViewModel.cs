@@ -371,7 +371,8 @@ public class DataSettingsViewModel : ViewModelBase
         if (err != null)
             MessageBox.Show(err, "Can't restore", MessageBoxButton.OK, MessageBoxImage.Warning);
         else
-            MessageBox.Show($"{SelectedTrash.KindLabel} \"{SelectedTrash.Label}\" was restored.", "Restored",
+            MessageBox.Show($"{SelectedTrash.KindLabel} \"{SelectedTrash.Label}\" was restored." +
+                (AppDbContext.LastRestoreNote is string note ? "\n\n" + note : ""), "Restored",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         LoadTrash();
     }

@@ -40,15 +40,17 @@ public static class BackupService
         BackupNow();
     }
 
-    public static string BackupNow()
+    /// <param name="label">Optional tag added to the file name, e.g. "before-v0.22.0".</param>
+    public static string BackupNow(string? label = null)
     {
         var folder = BackupsFolder;
-        var fileName = $"backup-{DateTime.Now:yyyy-MM-dd_HHmmss}.zip";
+        var tag = string.IsNullOrWhiteSpace(label) ? "" : "-" + label.Trim();
+        var fileName = $"backup-{DateTime.Now:yyyy-MM-dd_HHmmss}{tag}.zip";
         var path = Path.Combine(folder, fileName);
         // Two backups in the same second (e.g. "Back up now" then a restore's safety backup)
         // must not collide -- and must never overwrite or delete an existing backup.
         for (int n = 2; File.Exists(path); n++)
-            path = Path.Combine(folder, $"backup-{DateTime.Now:yyyy-MM-dd_HHmmss}-{n}.zip");
+            path = Path.Combine(folder, $"backup-{DateTime.Now:yyyy-MM-dd_HHmmss}{tag}-{n}.zip");
 
         // The live database can't be zipped directly: on Windows the open connection pool holds
         // it with write access (copying it fails with "being used by another process"), and in
@@ -80,7 +82,7 @@ public static class BackupService
             if (snapshot != null) try { File.Delete(snapshot); } catch { }
         }
 
-        File.WriteAllText(MarkerFile, DateTime.Now.ToString("o"));
+        SafeFile.WriteText(MarkerFile, DateTime.Now.ToString("o"), bom: false);
 
         // Prune backups older than 30 days.
         foreach (var f in Directory.GetFiles(folder, "backup-*.zip"))

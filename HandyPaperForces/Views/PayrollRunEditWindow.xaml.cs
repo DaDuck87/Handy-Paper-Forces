@@ -18,7 +18,7 @@ public partial class PayrollRunEditWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        _vm.Save();
+        if (!_vm.Save()) return;
         HeaderText.Text = "Edit payroll run";
     }
 

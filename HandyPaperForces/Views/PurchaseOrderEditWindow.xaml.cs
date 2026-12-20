@@ -26,7 +26,7 @@ public partial class PurchaseOrderEditWindow : Window
     {
         try
         {
-            _vm.Save();
+            if (!_vm.Save()) return;
             var path = PurchaseOrderPdfBuilder.Generate(_vm.SavedId!.Value);
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
@@ -37,7 +37,7 @@ public partial class PurchaseOrderEditWindow : Window
     {
         try
         {
-            _vm.Save();
+            if (!_vm.Save()) return;
             var path = PurchaseOrderPdfBuilder.Generate(_vm.SavedId!.Value);
             using var db = new AppDbContext();
             var co = db.Companies.Find(1) ?? new Models.Company();

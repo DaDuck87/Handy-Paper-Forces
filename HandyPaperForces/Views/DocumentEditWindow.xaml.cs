@@ -43,7 +43,7 @@ public partial class DocumentEditWindow : Window
             MessageBox.Show("Customer name is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         // Intentionally does not close the window: saving first is what unlocks
         // payments, attachments, signature capture and printing on a brand-new document.
     }

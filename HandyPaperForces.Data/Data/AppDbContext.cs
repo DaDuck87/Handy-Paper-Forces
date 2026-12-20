@@ -49,6 +49,7 @@ public class AppDbContext : DbContext
     public DbSet<RfqVendor> RfqVendors => Set<RfqVendor>();
     public DbSet<Rfi> Rfis => Set<Rfi>();
     public DbSet<PartReservation> PartReservations => Set<PartReservation>();
+    public DbSet<Backorder> Backorders => Set<Backorder>();
     public DbSet<Assembly> Assemblies => Set<Assembly>();
     public DbSet<SystemType> SystemTypes => Set<SystemType>();
     public DbSet<WorkOrderTask> WorkOrderTasks => Set<WorkOrderTask>();
@@ -118,13 +119,145 @@ public class AppDbContext : DbContext
 
     public static string DbPath => Path.Combine(DataFolder, "handypaperforces.db");
 
+    // ---- All-or-nothing batches ----
+    // Inside AppDbContext.Batch(...), every "new AppDbContext()" (in any class) shares one
+    // connection and one transaction, so a multi-step action (receive a PO, complete a make
+    // order, a recurring invoice run...) is saved completely or not at all.
+    [ThreadStatic] private static Microsoft.Data.Sqlite.SqliteConnection? _batchConnection;
+    [ThreadStatic] private static Microsoft.Data.Sqlite.SqliteTransaction? _batchTransaction;
+
+    public static bool InBatch => _batchTransaction != null;
+
+    public AppDbContext()
+    {
+        if (_batchTransaction != null) Database.UseTransaction(_batchTransaction);
+    }
+
+    /// <summary>Runs <paramref name="work"/> as one transaction. Any exception rolls everything back and is re-thrown.
+    /// Nested calls simply join the outer batch.</summary>
+    public static T Batch<T>(Func<T> work)
+    {
+        if (_batchTransaction != null) return work();
+        using var conn = new Microsoft.Data.Sqlite.SqliteConnection(ConnectionString);
+        conn.Open();
+        using var tx = conn.BeginTransaction(deferred: false); // take the write lock up front
+        _batchConnection = conn;
+        _batchTransaction = tx;
+        try
+        {
+            var result = work();
+            tx.Commit();
+            return result;
+        }
+        catch
+        {
+            try { tx.Rollback(); } catch { }
+            throw;
+        }
+        finally
+        {
+            _batchTransaction = null;
+            _batchConnection = null;
+        }
+    }
+
+    public static void Batch(Action work) => Batch<bool>(() => { work(); return true; });
+
+    /// <summary>Default Timeout: how long a save waits (seconds) when another PC is writing at that moment.</summary>
+    public static string ConnectionString => $"Data Source={DbPath};Default Timeout=30";
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite($"Data Source={DbPath}");
+        if (_batchConnection != null) options.UseSqlite(_batchConnection);
+        else options.UseSqlite(ConnectionString);
+    }
+
+    // ---- Edit-conflict stamps ----
+    /// <summary>Identifies this running copy of the program (stamped on records it saves).</summary>
+    public static string SessionId { get; } = Guid.NewGuid().ToString("N")[..12];
+    public static string MachineName { get; } = SafeMachineName();
+    private static string SafeMachineName() { try { return Environment.MachineName; } catch { return "this PC"; } }
+
+    private static readonly HashSet<string> NotAnEdit = new() { "QuantityOnHand", "MakeReceived" };
+
+    private void StampVersions()
+    {
+        var who = string.IsNullOrWhiteSpace(CurrentUserName) ? MachineName : $"{CurrentUserName} on {MachineName}";
+        foreach (var e in ChangeTracker.Entries<IVersioned>())
+        {
+            if (e.State == EntityState.Modified &&
+                e.Properties.Where(p => p.IsModified).All(p => NotAnEdit.Contains(p.Metadata.Name)))
+                continue; // stock counts moving is not someone editing the record
+            if (e.State == EntityState.Added || e.State == EntityState.Modified)
+            {
+                if (e.State == EntityState.Modified) e.Entity.Version++;
+                e.Entity.ChangedBy = who;
+                e.Entity.ChangedSession = SessionId;
+                e.Entity.ChangedAt = DateTime.Now;
+            }
+        }
+    }
+
+    // ---- Numbers ----
+    /// <summary>Numbers already used in a series, including records sitting in the trash, so a deleted
+    /// record's number is never handed out again (restoring it would otherwise make a duplicate).
+    /// Series: "WorkOrder", "Project", "PurchaseOrder", "Rfq", "Rfi".</summary>
+    public HashSet<int> UsedNumbers(string series)
+    {
+        var live = series switch
+        {
+            "WorkOrder" => WorkOrders.Select(x => x.Number).ToList(),
+            "Project" => Projects.Select(x => x.Number).ToList(),
+            "PurchaseOrder" => PurchaseOrders.Select(x => x.Number).ToList(),
+            "Rfq" => Rfqs.Select(x => x.Number).ToList(),
+            "Rfi" => Rfis.Select(x => x.Number).ToList(),
+            _ => throw new ArgumentException("Unknown number series " + series),
+        };
+        var set = live.ToHashSet();
+        foreach (var n in TrashedNumbers(series, null)) set.Add(n);
+        return set;
+    }
+
+    /// <summary>Invoice or estimate numbers in use (live + trash).</summary>
+    public HashSet<int> UsedNumbers(DocType type)
+    {
+        var set = Documents.Where(d => d.Type == type).Select(d => d.Number).ToList().ToHashSet();
+        foreach (var n in TrashedNumbers("Document", type)) set.Add(n);
+        return set;
+    }
+
+    private IEnumerable<int> TrashedNumbers(string kind, DocType? type)
+    {
+        var list = new List<int>();
+        List<string> jsons;
+        try { jsons = Trash.Where(t => t.Kind == kind).Select(t => t.Json).ToList(); }
+        catch { return list; }
+        foreach (var j in jsons)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(j);
+                var root = doc.RootElement;
+                if (!root.TryGetProperty("Number", out var num) || !num.TryGetInt32(out var n)) continue;
+                if (type is DocType want)
+                {
+                    if (!root.TryGetProperty("Type", out var t)) continue;
+                    var isType = t.ValueKind == JsonValueKind.Number ? t.GetInt32() == (int)want
+                        : string.Equals(t.GetString(), want.ToString(), StringComparison.OrdinalIgnoreCase);
+                    if (!isType) continue;
+                }
+                list.Add(n);
+            }
+            catch { }
+        }
+        return list;
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        foreach (var et in modelBuilder.Model.GetEntityTypes().Where(t => typeof(IVersioned).IsAssignableFrom(t.ClrType)).ToList())
+            modelBuilder.Entity(et.ClrType).Property(nameof(IVersioned.Version)).IsConcurrencyToken();
+
         modelBuilder.Entity<Document>()
             .HasMany(d => d.Items)
             .WithOne(i => i.Document!)
@@ -401,6 +534,7 @@ public class AppDbContext : DbContext
         [typeof(MileageEntry)] = "Mileage entry",
         [typeof(TimeClockEntry)] = "Time clock entry",
         [typeof(PartReservation)] = "Reservation",
+        [typeof(Backorder)] = "Backorder",
         [typeof(FabricationComponent)] = "Component",
         [typeof(SystemType)] = "System type",
     };
@@ -434,12 +568,15 @@ public class AppDbContext : DbContext
         PayrollRun pr => $"Payroll run {pr.Id}",
         MileageEntry m => $"{m.Date:d} {m.Miles} mi",
         PartReservation pr2 => $"{pr2.Qty} reserved",
+        Backorder bo => $"{bo.OriginalQty:0.###} backordered ({bo.Reference})",
         FabricationComponent fc => fc.Name,
         _ => e.GetType().Name,
     };
 
     public override int SaveChanges()
     {
+        ChangeTracker.DetectChanges();
+        StampVersions();
         if (!SuppressTracking)
         {
             try { TrackChanges(); } catch { /* logging/trash must never block a save */ }
@@ -528,6 +665,13 @@ public class AppDbContext : DbContext
 
             var text = type == typeof(Company) ? $"{verb} company information" : $"{verb} {Lower(kind)}: {label}";
             if (e.Entity is Document d2) text = $"{verb} {d2.Type.ToString().ToLowerInvariant()}: {label}";
+            // Status changes are spelled out (e.g. estimate Draft -> Sent -> Approved).
+            if (e.State == EntityState.Modified && e.Metadata.FindProperty("Status") != null)
+            {
+                var st = e.Property("Status");
+                if (st.IsModified && !Equals(st.OriginalValue, st.CurrentValue))
+                    text += $" (status {st.OriginalValue} -> {st.CurrentValue})";
+            }
             ActivityLog.Add(new ActivityLogEntry { At = DateTime.Now, User = user, Text = text });
         }
     }
@@ -550,8 +694,12 @@ public class AppDbContext : DbContext
     }
 
     /// <summary>Puts a trashed record (and its child rows) back. Returns an error message, or null on success.</summary>
+    /// <summary>Set by <see cref="RestoreFromTrash"/> when the restored record had to take a new number.</summary>
+    public static string? LastRestoreNote { get; private set; }
+
     public static string? RestoreFromTrash(int trashId)
     {
+        LastRestoreNote = null;
         using var db = new AppDbContext { SuppressTracking = true };
         var t = db.Trash.Find(trashId);
         if (t == null) return "That item is no longer in the trash.";
@@ -612,6 +760,29 @@ public class AppDbContext : DbContext
                     if (c == task.Id) { task.DependsOnTaskId = null; break; }
                     if (!seen.Add(c)) break;
                 }
+            }
+        }
+
+        // Records trashed before numbers were reserved may find their number given out since.
+        if (type.GetProperty("Number") is { } numProp && numProp.PropertyType == typeof(int) && numProp.CanWrite)
+        {
+            var num = (int)numProp.GetValue(entity)!;
+            HashSet<int>? used = entity switch
+            {
+                Document d => db.Documents.Where(x => x.Type == d.Type).Select(x => x.Number).ToList().ToHashSet(),
+                WorkOrder => db.WorkOrders.Select(x => x.Number).ToList().ToHashSet(),
+                Project => db.Projects.Select(x => x.Number).ToList().ToHashSet(),
+                PurchaseOrder => db.PurchaseOrders.Select(x => x.Number).ToList().ToHashSet(),
+                Rfq => db.Rfqs.Select(x => x.Number).ToList().ToHashSet(),
+                Rfi => db.Rfis.Select(x => x.Number).ToList().ToHashSet(),
+                _ => null,
+            };
+            if (used != null && used.Contains(num))
+            {
+                var next = num + 1;
+                while (used.Contains(next)) next++;
+                numProp.SetValue(entity, next);
+                LastRestoreNote = $"Its number {num} had been used by another record since, so it came back as {next}.";
             }
         }
 

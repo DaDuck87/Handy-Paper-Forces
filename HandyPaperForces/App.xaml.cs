@@ -25,6 +25,7 @@ public partial class App : Application
         base.OnStartup(e);
         Services.KeyboardShortcuts.Register();
         Services.UnsavedChangesGuard.Register();
+        Services.DoubleClickGuard.Register();
 
         // Make sure that *any* unhandled exception, anywhere in the app, shows a message
         // box instead of the app silently vanishing with no explanation.
@@ -36,6 +37,25 @@ public partial class App : Application
             ex.Handled = true;
             if (Current?.MainWindow is HandyPaperForces.MainWindow { IsLoaded: true })
             {
+                if (ex.Exception is DbUpdateConcurrencyException)
+                {
+                    MessageBox.Show("Someone else saved this same record at the same moment, so your save was stopped (nothing was overwritten).\n\n" +
+                        "Close the window, open the record again to see their changes, then redo yours.",
+                        "Changed by someone else", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                if (ex.Exception is DbUpdateException { InnerException: Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 19 } sq } && sq.Message.Contains("UNIQUE"))
+                {
+                    MessageBox.Show("Another PC used this number at the same moment. Save again and this record takes the next free number.",
+                        "Number already used", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                if (ex.Exception.GetBaseException() is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 5 or 6 })
+                {
+                    MessageBox.Show("The database is busy (another PC is saving). Wait a moment and try again.",
+                        "Database busy", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
                 MessageBox.Show(
                     "Something went wrong, and that action didn't finish:\n\n" + ex.Exception.Message +
                     "\n\nThe details were saved to error-log.txt in the data folder.",
@@ -86,7 +106,49 @@ public partial class App : Application
                     if (File.Exists(AppDbContext.DbPath + ext)) File.Delete(AppDbContext.DbPath + ext);
             }
 
+            // Another PC sharing this data folder may already run a newer version that upgraded
+            // the database. An older copy must not write to it.
+            var unknown = DatabaseHealth.UnknownMigrations(db);
+            if (unknown.Count > 0)
+            {
+                MessageBox.Show(
+                    "This data was upgraded by a newer version of Handy Paper Forces (probably on another PC that shares the data folder).\n\n" +
+                    $"This PC has v{UpdateService.CurrentVersion}. Update this PC first (download the latest release), then open the program again.",
+                    "Newer data", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Shutdown();
+                return;
+            }
+
+            // Back up before upgrading the database, so a failed or interrupted upgrade can be undone.
+            if (File.Exists(AppDbContext.DbPath) && db.Database.GetPendingMigrations().Any())
+            {
+                try { BackupService.BackupNow($"before-v{UpdateService.CurrentVersion}"); }
+                catch (Exception bex)
+                {
+                    LogError("Pre-upgrade backup: " + bex);
+                    if (MessageBox.Show(
+                            "Before updating your database to this version the program makes a backup, but the backup failed:\n\n" + bex.Message +
+                            "\n\nContinue without a backup?", "Backup before upgrade", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                    {
+                        Shutdown();
+                        return;
+                    }
+                }
+            }
+
             db.Database.Migrate();
+
+            // Integrity + foreign-key check, duplicate numbers, one-number-per-record indexes.
+            try
+            {
+                var problems = DatabaseHealth.Check();
+                if (problems.Count > 0)
+                {
+                    LogError("Database check: " + string.Join(" | ", problems));
+                    _startupWarnings.Add("The start-up database check found:\n\n- " + string.Join("\n- ", problems));
+                }
+            }
+            catch (Exception hex) { LogError("Database check failed: " + hex.Message); }
 
             // Working-day calendar for project scheduling (Settings > General > Shop hours).
             try
@@ -106,8 +168,16 @@ public partial class App : Application
             int recurringMade = 0;
             try { recurringMade = RecurringInvoiceService.GenerateDueInvoices(); } catch { /* best-effort on startup */ }
 
-            // Best-effort local backup -- never blocks startup on failure.
-            try { BackupService.RunDailyBackupIfNeeded(); } catch { /* best-effort on startup */ }
+            // Daily local backup. Never blocks start-up, but a failure is shown once the window is up.
+            try { BackupService.RunDailyBackupIfNeeded(); }
+            catch (Exception bex)
+            {
+                LogError("Daily backup: " + bex);
+                var last = BackupService.GetLastBackupDate();
+                _startupWarnings.Add("Today's automatic backup failed:\n" + bex.Message +
+                    "\n\nLast good backup: " + (last is DateTime d ? d.ToString("g") : "none") +
+                    ".\nCheck the backup folder in Settings > Data & backups.");
+            }
 
             // "Keep me logged in": if a remembered user is on file and still a valid, active
             // account, skip the login screen entirely.
@@ -137,9 +207,25 @@ public partial class App : Application
             AppDbContext.CurrentUserName = Services.CurrentSession.CurrentUser?.Username ?? "";
             AutoLockService.Start();
 
+            // Other PCs / copies using the same data folder right now.
+            var others = SessionPresence.Others();
+            SessionPresence.Start(AppDbContext.CurrentUserName);
+            if (others.Count > 0)
+            {
+                var cloud = SessionPresence.CloudSyncName(AppDbContext.DataFolder);
+                _startupWarnings.Add("Handy Paper Forces is also open on: " + string.Join(", ", others) + ".\n\n" +
+                    "You can both work at the same time. If you both change the same record, the second person to save is warned before anything is overwritten." +
+                    (cloud == null ? "" : $"\n\nCaution: the data folder is inside {cloud}. Cloud sync copies whole files and can damage a database that two PCs use at once. " +
+                        "Put the data folder on a network share or NAS (\\\\server\\share) instead, or only use it on one PC at a time."));
+            }
+
             var mainWindow = new MainWindow();
             MainWindow = mainWindow;
             mainWindow.Show();
+            foreach (var w in _startupWarnings)
+                MessageBox.Show(mainWindow, w, "Handy Paper Forces", MessageBoxButton.OK,
+                    w.StartsWith("Handy Paper Forces is also open") ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            _startupWarnings.Clear();
             if (recurringMade > 0)
                 MessageBox.Show(mainWindow, $"{recurringMade} recurring invoice(s) were created as drafts.", "Recurring invoices",
                     MessageBoxButton.OK, MessageBoxImage.Information);
@@ -159,6 +245,14 @@ public partial class App : Application
                 "Startup error", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
+    }
+
+    private readonly System.Collections.Generic.List<string> _startupWarnings = new();
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        SessionPresence.Stop();
+        base.OnExit(e);
     }
 
     private async System.Threading.Tasks.Task CheckForUpdateOnLaunchAsync()

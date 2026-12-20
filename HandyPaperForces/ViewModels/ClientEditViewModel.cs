@@ -58,6 +58,7 @@ public class ClientEditViewModel : ViewModelBase
     public ClientEditViewModel(Client client)
     {
         _id = client.Id;
+        RememberVersion<Client>(_id);
         _company = client.Company;
         _contact = client.Contact;
         _email = client.Email;
@@ -67,10 +68,12 @@ public class ClientEditViewModel : ViewModelBase
         _notes = client.Notes;
     }
 
-    public void Save()
+    public bool Save()
     {
+        if (!Services.InputCheck.Confirm(Email, Phone)) return false;
         using var db = new AppDbContext();
         Client entity = _id == 0 ? new Client() : db.Clients.Find(_id) ?? new Client();
+        if (!VersionOk(db, entity, "client")) return false;
 
         entity.Company = Company.Trim();
         entity.Contact = Contact.Trim();
@@ -81,6 +84,8 @@ public class ClientEditViewModel : ViewModelBase
         entity.Notes = Notes.Trim();
 
         if (_id == 0) db.Clients.Add(entity);
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
+        VersionSaved(entity);
+        return true;
     }
 }

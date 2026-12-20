@@ -33,7 +33,7 @@ public partial class HousePartEditWindow : Window
                 return;
             }
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         Docs.Bind(null, _vm.SavedId, _vm.Revision);
     }
 

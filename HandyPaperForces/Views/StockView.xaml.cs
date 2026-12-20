@@ -24,12 +24,27 @@ public class TxRow
     public string User { get; init; } = "";
 }
 
+public class BackorderRow
+{
+    public int Id { get; init; }
+    public DateTime Date { get; init; }
+    public string Part { get; init; } = "";
+    public decimal Qty { get; init; }
+    public decimal OriginalQty { get; init; }
+    public decimal OnHand { get; init; }
+    public string Reference { get; init; } = "";
+    public string Notes { get; init; } = "";
+    public string Status { get; init; } = "";
+    public string User { get; init; } = "";
+}
+
 /// <summary>Inventory: stock by location, value, reorder suggestions and the full transaction history.</summary>
 public partial class StockView : UserControl
 {
     private List<StockItem> _items = new();
     private List<TxRow> _tx = new();
     private List<TxRow> _txVisible = new();
+    private List<BackorderRow> _backorders = new();
 
     public StockView()
     {
@@ -52,11 +67,25 @@ public partial class StockView : UserControl
             Part = labels.TryGetValue(t.PartId is int p ? "P" + p : "H" + t.HousePartId, out var l) ? l : "(deleted part)",
         }).ToList();
 
+        _backorders = db.Backorders.OrderByDescending(b => b.Date).ThenByDescending(b => b.Id).ToList().Select(b =>
+        {
+            var key = b.PartId is int p ? "P" + p : "H" + b.HousePartId;
+            return new BackorderRow
+            {
+                Id = b.Id, Date = b.Date, Qty = b.Qty, OriginalQty = b.OriginalQty, Reference = b.Reference, Notes = b.Notes,
+                Status = b.Status, User = b.User,
+                Part = labels.TryGetValue(key, out var l) ? l : "(deleted part)",
+                OnHand = calc.Items.TryGetValue(key, out var it) ? it.OnHand : 0,
+            };
+        }).ToList();
+        var openBo = _backorders.Count(b => b.Status == "Open");
+        BackorderTab.Header = openBo > 0 ? $"Backorders ({openBo})" : "Backorders";
+
         Metrics.Children.Clear();
         AddMetric(_items.Sum(i => i.Value).ToString("C"), "Inventory value");
         AddMetric(_items.Count.ToString(), "Active items");
         AddMetric(_items.Count(i => i.SuggestedQty > 0).ToString(), "Need reordering");
-        AddMetric(_items.Count(i => i.IsShort).ToString(), "Short (allocated more than on hand)");
+        AddMetric(_items.Count(i => i.IsShort).ToString(), "Short (allocated or backordered more than on hand)");
         ReorderGrid.ItemsSource = _items.Where(i => i.SuggestedQty > 0).ToList();
         Filter();
     }
@@ -75,7 +104,7 @@ public partial class StockView : UserControl
 
     private void Filter()
     {
-        if (StockGrid == null || TxGrid == null) return;
+        if (StockGrid == null || TxGrid == null || BackorderGrid == null) return;
         var q = (SearchBox.Text ?? "").Trim().ToLowerInvariant();
         StockGrid.ItemsSource = _items.Where(i => (q.Length == 0 || $"{i.Number} {i.Name} {i.VendorName}".ToLowerInvariant().Contains(q)) &&
                                                   (ShortOnly.IsChecked != true || i.IsShort || i.SuggestedQty > 0)).ToList();
@@ -86,6 +115,29 @@ public partial class StockView : UserControl
                                     (TxTo.SelectedDate is not DateTime to || t.Date <= to) &&
                                     (tq.Length == 0 || $"{t.Part} {t.Reference} {t.Notes} {t.Location}".ToLowerInvariant().Contains(tq))).ToList();
         TxGrid.ItemsSource = _txVisible;
+        BackorderGrid.ItemsSource = _backorders.Where(b => ShowClosedBackorders.IsChecked == true || b.Status == "Open").ToList();
+    }
+
+    private void FillBackorder_Click(object sender, RoutedEventArgs e)
+    {
+        if (BackorderGrid.SelectedItem is not BackorderRow b || b.Status != "Open")
+        {
+            MessageBox.Show("Pick an open backorder first.", "Backorders", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var filled = InventoryTransactionService.FillFromStock(b.Id);
+        MessageBox.Show(filled > 0 ? $"Issued {filled:0.###} from stock against this backorder." : "There is none of this part on hand right now.",
+            "Backorders", MessageBoxButton.OK, MessageBoxImage.Information);
+        Load();
+    }
+
+    private void CancelBackorder_Click(object sender, RoutedEventArgs e)
+    {
+        if (BackorderGrid.SelectedItem is not BackorderRow b || b.Status != "Open") return;
+        if (MessageBox.Show($"Cancel the backorder for {b.Qty:0.###} x {b.Part}? Nothing more will be issued for it.", "Cancel backorder",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        InventoryTransactionService.CancelBackorder(b.Id);
+        Load();
     }
 
     private void NewTx_Click(object sender, RoutedEventArgs e)
@@ -117,7 +169,7 @@ public partial class StockView : UserControl
         var rows = new List<IEnumerable<string>> { new[] { "Part", "Description", "On hand", "Allocated", "Available", "On order", "Reorder point", "Avg cost", "Value" } };
         rows.AddRange(_items.Select(i => new[] { i.Number, i.Name, i.OnHand.ToString("0.###"), i.Allocated.ToString("0.###"), i.Available.ToString("0.###"),
             i.OnOrder.ToString("0.###"), i.ReorderPoint.ToString("0.###"), i.AvgCost.ToString("0.00"), i.Value.ToString("0.00") }));
-        File.WriteAllText(dlg.FileName, CsvWriter.Build(rows));
+        Services.SafeFile.WriteText(dlg.FileName, CsvWriter.Build(rows));
         MessageBox.Show("Saved. It opens in Excel.", "Export CSV", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -128,7 +180,7 @@ public partial class StockView : UserControl
         var rows = new List<IEnumerable<string>> { new[] { "Date", "Type", "Part", "Qty", "Location", "Unit cost", "Reference", "Note", "User" } };
         rows.AddRange(_txVisible.Select(t => new[] { t.Date.ToString("yyyy-MM-dd"), t.Type, t.Part, t.Qty.ToString("0.###"), t.Location,
             t.UnitCost.ToString("0.00"), t.Reference, t.Notes, t.User }));
-        File.WriteAllText(dlg.FileName, CsvWriter.Build(rows));
+        Services.SafeFile.WriteText(dlg.FileName, CsvWriter.Build(rows));
         MessageBox.Show("Saved. It opens in Excel.", "Export CSV", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 }

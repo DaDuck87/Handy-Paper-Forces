@@ -57,6 +57,12 @@ public class PayrollRunsViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
+        if (Selected.Status == "Finalized")
+        {
+            MessageBox.Show("This payroll run is finalized, so it's locked. An Admin can open it and reopen it first if it really should be deleted.",
+                "Payroll run locked", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         var r = MessageBox.Show($"Delete the payroll run for {Selected.PeriodStart:d} - {Selected.PeriodEnd:d}? This cannot be undone.",
             "Delete payroll run", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (r != MessageBoxResult.Yes) return;

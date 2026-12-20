@@ -75,6 +75,7 @@ public class PartEditViewModel : ViewModelBase
     public PartEditViewModel(int? id)
     {
         _id = id;
+        RememberVersion<Part>(_id);
 
         using var db = new AppDbContext();
         foreach (var v in db.Vendors.OrderBy(v => v.Name))
@@ -142,10 +143,11 @@ public class PartEditViewModel : ViewModelBase
         return null;
     }
 
-    public void Save()
+    public bool Save()
     {
         using var db = new AppDbContext();
         Part entity = _id is int id ? db.Parts.First(p => p.Id == id) : new Part();
+        if (!VersionOk(db, entity, "part")) return false;
 
         entity.PartNumber = PartNumber.Trim();
         entity.Name = Name.Trim();
@@ -171,11 +173,13 @@ public class PartEditViewModel : ViewModelBase
             db.Parts.Add(entity);
         }
 
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
         if (wasNew) _id = entity.Id;
 
         AdjustStockCommand.RaiseCanExecuteChanged();
         RefreshStock();
         OnPropertyChanged(nameof(IsSaved));
+        VersionSaved(entity);
+        return true;
     }
 }

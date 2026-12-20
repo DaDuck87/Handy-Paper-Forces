@@ -31,7 +31,7 @@ public static class PurchaseOrderService
         var buy = list.Where(i => !i.Item.IsHouse).ToList();
         if (buy.Count > 0)
         {
-            var poUsed = db.PurchaseOrders.Select(po => po.Number).ToHashSet();
+            var poUsed = db.UsedNumbers("PurchaseOrder");
             var made = new List<int>();
             foreach (var g in buy.GroupBy(i => i.Item.VendorId))
             {
@@ -75,7 +75,7 @@ public static class PurchaseOrderService
                 : b.ComponentHousePartId is int h && houses.TryGetValue(h, out var hh) ? hh.ToString() : "(part)";
             return $"{qty * b.QuantityWithScrap:0.###} x {name}";
         }));
-        var number = DocNumbers.Next(db.WorkOrders.Select(w => w.Number).ToList()
+        var number = DocNumbers.Next(db.UsedNumbers("WorkOrder")
             .Concat(db.ChangeTracker.Entries<WorkOrder>().Select(e => e.Entity.Number)).ToHashSet());
         var wo = new WorkOrder
         {

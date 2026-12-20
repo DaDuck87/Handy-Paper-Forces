@@ -195,7 +195,7 @@ public static class ReportService
                     totals == null || r.Rows.Count == 0 ? null : Enumerable.Range(0, r.Head.Length).Select(i => r.Display(totals[i], i)).ToArray());
                 if (r.Rows.Count == 0) col.Item().Padding(13.5f).Text($"Nothing recorded for {year}.");
             });
-        })).GeneratePdf(path);
+        })).GeneratePdfSafely(path);
         return path;
     }
 

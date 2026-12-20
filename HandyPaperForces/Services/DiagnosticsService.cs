@@ -60,7 +60,7 @@ public static class DiagnosticsService
     {
         var dlg = new SaveFileDialog { Title = "Export diagnostics", FileName = "handy-paper-forces-diagnostics.txt", Filter = "Text file (*.txt)|*.txt" };
         if (dlg.ShowDialog(owner) != true) return;
-        File.WriteAllText(dlg.FileName, Build());
+        SafeFile.WriteText(dlg.FileName, Build());
         MessageBox.Show(owner!, $"Saved to {dlg.FileName}.\n\nSend this file along when you report a problem.", "Export diagnostics",
             MessageBoxButton.OK, MessageBoxImage.Information);
     }

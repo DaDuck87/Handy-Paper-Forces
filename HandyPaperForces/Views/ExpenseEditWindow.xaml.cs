@@ -23,7 +23,7 @@ public partial class ExpenseEditWindow : Window
             MessageBox.Show("A description is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
     }
 
     private void Close_Click(object sender, RoutedEventArgs e)

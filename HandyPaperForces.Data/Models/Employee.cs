@@ -4,8 +4,14 @@ namespace HandyPaperForces.Models;
 // A lightweight payroll record -- NOT a user account/login. Full employee/user management
 // with authentication is a separate, not-yet-built checklist item; this is just enough to
 // name whose hours, mileage, and pay a time clock entry / payroll run line belongs to.
-public class Employee
+public class Employee : IVersioned
 {
+    // Edit-conflict stamp (see IVersioned).
+    public int Version { get; set; }
+    public string ChangedBy { get; set; } = "";
+    public string ChangedSession { get; set; } = "";
+    public System.DateTime? ChangedAt { get; set; }
+
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public decimal HourlyRate { get; set; }

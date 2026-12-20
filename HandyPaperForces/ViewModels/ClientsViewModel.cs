@@ -165,6 +165,6 @@ public class ClientsViewModel : ViewModelBase
     public static void SaveTemplate(string fileName, string content)
     {
         var dlg = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = fileName };
-        if (dlg.ShowDialog() == true) File.WriteAllText(dlg.FileName, content);
+        if (dlg.ShowDialog() == true) Services.SafeFile.WriteText(dlg.FileName, content);
     }
 }

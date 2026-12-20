@@ -142,6 +142,12 @@ public class TimeClockViewModel : ViewModelBase
     {
         if (SelectedEmployee == null) return;
         using var db = new AppDbContext();
+        if (db.TimeClockEntries.Any(t => t.EmployeeId == SelectedEmployee.Id && t.ClockOut == null && t.ManualHours == null))
+        {
+            MessageBox.Show($"{SelectedEmployee.Name} is already clocked in. Clock out first.", "Already clocked in",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         db.TimeClockEntries.Add(new TimeClockEntry
         {
             EmployeeId = SelectedEmployee.Id, ClockIn = DateTime.Now,

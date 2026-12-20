@@ -15,7 +15,7 @@
         <TextBlock Grid.Row="0" x:Name="HeaderText" FontSize="20" FontWeight="Bold"
                    Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
 
-        <Grid Grid.Row="1" Margin="0,0,0,8">
+        <Grid Grid.Row="1" Margin="0,0,0,8" IsEnabled="{Binding IsEditable}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -44,9 +44,11 @@
                 <Button Content="Generate from Time Clock &amp; Mileage" Command="{Binding GenerateCommand}" Style="{StaticResource AccentButton}"/>
                 <TextBlock Text="Status:" VerticalAlignment="Center" Margin="16,0,6,0"/>
                 <TextBlock Text="{Binding Status}" VerticalAlignment="Center" FontWeight="Bold"/>
+                <TextBlock Text="  &#x1F512; locked (an Admin can reopen it)" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                           Visibility="{Binding IsFinalized, Converter={StaticResource BoolToVisibility}}"/>
             </StackPanel>
 
-            <DataGrid Grid.Row="1" ItemsSource="{Binding Items}"
+            <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" IsReadOnly="{Binding IsFinalized}"
                       AutoGenerateColumns="False" CanUserAddRows="False"
                       Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
                 <DataGrid.Columns>
@@ -67,6 +69,8 @@
                    HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,0"/>
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Reopen (Admin)" Command="{Binding ReopenCommand}"
+                    Visibility="{Binding IsFinalized, Converter={StaticResource BoolToVisibility}}"/>
             <Button Content="Finalize" Command="{Binding FinalizeCommand}" Style="{StaticResource AccentButton}"/>
             <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>

@@ -52,13 +52,26 @@ public class TimeClockEntryEditViewModel : ViewModelBase
         }
     }
 
+    /// <summary>False when the user chose to fix a flagged entry instead of saving it.</summary>
+    public bool Saved { get; private set; }
+
     public void Save()
     {
+        Saved = false;
         if (SelectedEmployee == null) return;
 
         using var db = new AppDbContext();
         var entity = db.TimeClockEntries.Find(_id);
         if (entity == null) return;
+
+        decimal? manual = decimal.TryParse(ManualHours, out var mh0) && mh0 > 0 ? mh0 : null;
+        var problems = TimeClockCheck.Problems(db, SelectedEmployee.Id, ClockIn, ClockOut, manual, _id);
+        if (problems.Count > 0 && System.Windows.MessageBox.Show("This entry looks wrong:\n\n- " + string.Join("\n- ", problems) + "\n\nSave it anyway?",
+                "Check the times", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) != System.Windows.MessageBoxResult.Yes)
+        {
+            Saved = false;
+            return;
+        }
 
         entity.EmployeeId = SelectedEmployee.Id;
         entity.ClockIn = ClockIn;
@@ -68,5 +81,6 @@ public class TimeClockEntryEditViewModel : ViewModelBase
         entity.ProjectId = SelectedJob?.ProjectId;
         entity.ManualHours = decimal.TryParse(ManualHours, out var h) && h > 0 ? h : null;
         db.SaveChanges();
+        Saved = true;
     }
 }

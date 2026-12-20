@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -78,6 +79,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
     public PurchaseOrderEditViewModel(int? id, int? presetVendorId = null, int? presetProjectId = null)
     {
         _id = id;
+        RememberVersion<PurchaseOrder>(_id);
 
         using var db = new AppDbContext();
         foreach (var v in db.Vendors.OrderBy(v => v.Name)) Vendors.Add(v);
@@ -109,7 +111,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
         }
         else
         {
-            Number = DocNumbers.Next(db.PurchaseOrders.Select(po => po.Number).ToList());
+            Number = DocNumbers.Next(db.UsedNumbers("PurchaseOrder"));
             if (presetVendorId is int pv) _selectedVendor = Vendors.FirstOrDefault(v => v.Id == pv);
             if (presetProjectId is int pp) _selectedProject = Projects.FirstOrDefault(p => p.Id == pp);
             if (_selectedVendor?.LeadDays > 0) _deliveryDate = DateTime.Today.AddDays(_selectedVendor.LeadDays);
@@ -136,12 +138,13 @@ public class PurchaseOrderEditViewModel : ViewModelBase
         OnPropertyChanged(nameof(Balance));
     }
 
-    public void Save()
+    public bool Save()
     {
         using var db = new AppDbContext();
         PurchaseOrder entity = _id is int id
             ? db.PurchaseOrders.Include(po => po.Items).First(po => po.Id == id)
-            : new PurchaseOrder { Number = Number = NumberGuard.Free(Number, db.PurchaseOrders.Select(o => o.Number).ToList(), "Purchase order") };
+            : new PurchaseOrder { Number = Number = NumberGuard.Free(Number, db.UsedNumbers("PurchaseOrder"), "Purchase order") };
+        if (!VersionOk(db, entity, "purchase order")) return false;
 
         entity.Date = Date;
         entity.DeliveryDate = DeliveryDate;
@@ -162,7 +165,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
 
         bool wasNew = _id == null;
         if (wasNew) db.PurchaseOrders.Add(entity);
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
         if (wasNew) _id = entity.Id;
 
         // Keep the project on payments already made against this PO in step.
@@ -171,6 +174,8 @@ public class PurchaseOrderEditViewModel : ViewModelBase
 
         ReceiveCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsSaved));
+        VersionSaved(entity);
+        return true;
     }
 
     /// <summary>Old app's receive panel: receive some or all of each line. Lines tied to a part go into
@@ -183,20 +188,44 @@ public class PurchaseOrderEditViewModel : ViewModelBase
             MessageBox.Show("Enter how many of each item arrived in the \"Receive now\" column first.", "Receive items", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        foreach (var i in lines)
+        // Save any edits first (this is where a "changed by someone else" question would come up).
+        if (!Save()) return;
+
+        // Never more than is still open on the line.
+        var plan = lines.Select(i => (Line: i, Qty: all ? i.Remaining : Math.Min(i.ReceiveNow, i.Remaining))).Where(x => x.Qty > 0).ToList();
+        var before = plan.Select(x => (x.Line, x.Line.QtyReceived, x.Line.ReceiveNow)).ToList();
+        var (oldStatus, oldReceived) = (Status, ReceivedDate);
+        var notes = new List<string>();
+        try
         {
-            var q = all ? i.Remaining : Math.Min(i.ReceiveNow, i.Remaining);
-            if (q <= 0) continue;
-            i.QtyReceived += q;
-            i.ReceiveNow = 0;
-            if (i.Part != null)
-                InventoryTransactionService.Post(i.Part.Id, null, "Receipt", q, $"PO PO:{Number}", SelectedVendor?.Name ?? "", "MAIN", i.UnitCost, _id);
+            // All-or-nothing: stock receipts, backorder fills and the PO's received quantities.
+            AppDbContext.Batch(() =>
+            {
+                foreach (var (i, q) in plan)
+                {
+                    i.QtyReceived += q;
+                    i.ReceiveNow = 0;
+                    if (i.Part != null &&
+                        InventoryTransactionService.Post(i.Part.Id, null, "Receipt", q, $"PO PO:{Number}", SelectedVendor?.Name ?? "", "MAIN", i.UnitCost, _id) is string n)
+                        notes.Add($"{i.Part}: {n}");
+                }
+                var finished = Items.All(i => i.Remaining <= 0);
+                Status = finished ? "Received" : "Partially Received";
+                if (finished) ReceivedDate = DateTime.Today;
+                if (!Save()) throw new OperationCanceledException();
+            });
         }
-        var done = Items.All(i => i.Remaining <= 0);
-        Status = done ? "Received" : "Partially Received";
-        if (done) ReceivedDate = DateTime.Today;
-        Save();
-        MessageBox.Show(done ? "All items received. Parts were added to stock." : "Items received. Parts were added to stock.",
+        catch (Exception ex)
+        {
+            foreach (var (line, rec, now) in before) { line.QtyReceived = rec; line.ReceiveNow = now; }
+            Status = oldStatus; ReceivedDate = oldReceived;
+            if (ex is not OperationCanceledException)
+                MessageBox.Show("Nothing was received (no stock was changed):\n\n" + ex.Message, "Receive items", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var done = Status == "Received";
+        MessageBox.Show((done ? "All items received. Parts were added to stock." : "Items received. Parts were added to stock.") +
+                        (notes.Count > 0 ? "\n\nBackorders filled from this delivery:\n" + string.Join("\n", notes) : ""),
             "Receive items", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -217,7 +246,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
             MessageBox.Show("Enter the amount paid.", "Record payment", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        Save();
+        if (!Save()) return;
         using var db = new AppDbContext();
         var e = new Expense
         {

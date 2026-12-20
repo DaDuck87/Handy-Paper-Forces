@@ -30,7 +30,7 @@ public partial class TimeEstimateEditWindow : Window
             MessageBox.Show("Estimate name is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         HeaderText.Text = "Edit time estimate";
     }
 

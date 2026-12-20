@@ -4,6 +4,73 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.22.0-beta — 2026-12-20
+Data safety (Phase 4 of the debug checklist), built around your answers: several PCs may share one data folder, short stock is backordered, overpayments become client credit, and paid invoices are locked.
+
+**Several PCs on one data folder**
+- More than one PC (or copy of the program) can have the same data folder open at the same time.
+- At start-up you're told who else has it open, e.g. "also open on OFFICE-PC (Ryan)".
+- **Edit-conflict warning:**
+  - If someone else saved a record while you had it open, saving asks first. Yes = save yours anyway; No = don't save, reopen to see their changes.
+  - Covers invoices, estimates, work orders, projects, POs, RFQs, RFIs, clients, vendors, employees, parts, house parts, time estimates, expenses and payroll runs.
+- Two saves at the exact same moment can't silently overwrite each other; the second is stopped with a message.
+- Saves wait up to 30 seconds if another PC is writing at that moment, instead of failing.
+- **Version check:** if another PC already upgraded the data with a newer version, an older copy refuses to open it and says to update that PC first.
+- **Cloud folder caution:** if the data folder is inside OneDrive, Dropbox or Google Drive and two PCs have it open, you're warned. Those can damage a shared database. A network share or NAS is the safe place.
+
+**Stock: use or ship what's on hand, backorder the rest**
+- **Manual issues:** issuing more than is on hand offers to issue what's there now and put the rest on backorder.
+- **Make work orders:** completing a make work order does the same for each component (before, a short component was skipped entirely).
+- **Filling backorders:** receiving the part (PO receipt, manual receipt or a completed make order) fills open backorders oldest first, and tells you what it filled.
+- **Backorders tab:** new tab in Inventory to fill from stock now or cancel. Shows a count.
+- Open backorders count against Available, so they show in Short and in Reorder suggestions. The Stock grid has a new BACKORDERED column.
+
+**Invoices**
+- **Paid invoices are locked.** Once the payments cover the total, the invoice is marked Paid and everything except the payments is read-only (a banner says so).
+  - To change it, remove the payment(s) first; that unlocks it.
+  - A paid invoice can't be deleted, and an expense can't be added to it.
+- **Overpayments become client credit.** Saving payments that exceed the total asks to keep the extra as credit for that client.
+  - The client's other invoices show the credit with an "Apply credit" button, recorded as a "Client credit" payment.
+
+**Payroll**
+- A finalized payroll run is locked: no edits, no regenerate, no delete. Finalize asks first.
+- An Admin can reopen it with "Reopen (Admin)", which is written to the Activity log.
+
+**All-or-nothing saves**
+- Receiving a PO: stock, backorder fills and the PO's received quantities are saved together or not at all.
+- Completing a make work order: components, finished parts and the "received" flag are saved together.
+- Converting an estimate to a work order or project.
+- Generating recurring invoices: also can't make duplicates if two PCs open at the same moment.
+- Importing a backup from the earlier version: a failure leaves no half-import.
+
+**Numbers**
+- A deleted record's number is never handed out again (numbers in the trash count as used).
+- Restoring an old trashed record whose number was taken gives it the next free number and tells you.
+- The database refuses two records with the same number. Older data that already has a duplicate still opens; the start-up check names it.
+
+**Start-up checks and backups**
+- A backup is made automatically before any database upgrade (file name ends in "before-v0.22.0").
+- Each start runs SQLite's integrity and link checks and reports anything wrong.
+- If the daily automatic backup fails, you now get a warning with the last good backup date (before it failed silently).
+
+**Guards**
+- Buttons ignore a double-click and clicks made while they're still working, so nothing is saved, received or paid twice.
+- Closing the program while editor windows have unsaved changes lists them and asks first.
+- **Time clock:**
+  - Saving an entry that looks wrong asks first: out before in, longer than 16 hours, in the future, or overlapping another shift for the same person (overnight shifts are fine).
+  - Clocking in someone already clocked in is blocked.
+- Clients, vendors and employees: an email or phone number that looks mistyped asks before saving (doesn't block).
+- Estimate status changes are spelled out in the Activity log (e.g. "status Draft -> Sent").
+
+**Files**
+- CSV exports open correctly in Excel with accents and symbols (UTF-8 marker added).
+- PDFs and exports are written to a temporary file first, so a failure never leaves a broken file.
+
+**Fixed**
+- An RFQ saved twice in one sitting (e.g. PDF, then Save) could be created twice.
+
+---
+
 ## v0.21.0-beta — 2026-12-20
 Platform upgrade and security fixes (Phases 2 and 3 of the debug checklist).
 

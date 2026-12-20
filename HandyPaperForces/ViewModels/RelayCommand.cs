@@ -27,7 +27,17 @@ public class RelayCommand : ICommand
 
     public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter) ?? true;
 
-    public void Execute(object? parameter) => _execute(parameter);
+    // A command already running (e.g. waiting on a message box it opened) ignores a second press,
+    // so a double-click can't save, receive or pay twice.
+    private bool _running;
+
+    public void Execute(object? parameter)
+    {
+        if (_running) return;
+        _running = true;
+        try { _execute(parameter); }
+        finally { _running = false; }
+    }
 
     public void RaiseCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
 }

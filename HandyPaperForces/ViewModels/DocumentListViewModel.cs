@@ -76,6 +76,16 @@ public class DocumentListViewModel : ViewModelBase
     private void Delete()
     {
         if (Selected == null) return;
+        using (var chk = new AppDbContext())
+        {
+            var d = chk.Documents.Include(x => x.Items).Include(x => x.Payments).FirstOrDefault(x => x.Id == Selected.Id);
+            if (d != null && d.Type == DocType.Invoice && d.Payments.Count > 0 && d.Total > 0 && d.AmountPaid >= d.Total - 0.005m)
+            {
+                MessageBox.Show("This invoice is paid, so it's locked. Open it and remove its payments first if it really should be deleted.",
+                    "Invoice is paid", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+        }
         var r = MessageBox.Show($"Delete {HandyPaperForces.Data.DocNumbers.Title(Type, Selected.Number)}? It goes to the trash for 30 days (Settings > Data & backups).",
             "Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (r != MessageBoxResult.Yes) return;

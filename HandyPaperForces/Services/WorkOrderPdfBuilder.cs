@@ -95,7 +95,7 @@ public static class WorkOrderPdfBuilder
                     ("Customer sign-off / date" + (wo.SignedOn.HasValue ? $" · {wo.SignedOn:MM/dd/yyyy}" : ""), wo.SignatureImage));
             });
             Paper.Footer(page, co);
-        })).GeneratePdf(path);
+        })).GeneratePdfSafely(path);
         return path;
     }
 }

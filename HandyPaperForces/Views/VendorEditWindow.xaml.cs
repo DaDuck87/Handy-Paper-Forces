@@ -23,7 +23,7 @@ public partial class VendorEditWindow : Window
             MessageBox.Show(err, "Vendor", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         DialogResult = true;
     }
 

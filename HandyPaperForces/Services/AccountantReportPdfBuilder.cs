@@ -42,7 +42,7 @@ public static class AccountantReportPdfBuilder
                         new[] { "Total", rows.Sum(r => r.Total).ToString("C") }, new[] { false, true }, new[] { 3f, 1.5f });
                 });
             });
-        }).GeneratePdf(path);
+        }).GeneratePdfSafely(path);
 
         return path;
     }

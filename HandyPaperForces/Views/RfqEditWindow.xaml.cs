@@ -29,7 +29,7 @@ public partial class RfqEditWindow : Window
     {
         ItemsGrid.CommitEdit(DataGridEditingUnit.Row, true);
         VendorGrid.CommitEdit(DataGridEditingUnit.Row, true);
-        _vm.Save();
+        if (_vm.Save() == 0) return;
         DialogResult = true;
     }
 
@@ -41,6 +41,7 @@ public partial class RfqEditWindow : Window
         ItemsGrid.CommitEdit(DataGridEditingUnit.Row, true);
         VendorGrid.CommitEdit(DataGridEditingUnit.Row, true);
         var id = _vm.Save();
+        if (id == 0) return;
         try
         {
             var path = HandyPaperForces.Services.RfqRfiPdfBuilder.GenerateRfq(id);

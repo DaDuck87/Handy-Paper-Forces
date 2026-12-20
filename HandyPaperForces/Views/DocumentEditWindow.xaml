@@ -17,12 +17,17 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
+                <Border Background="{StaticResource ChipBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,10"
+                        Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock TextWrapping="Wrap" FontWeight="SemiBold"
+                               Text="&#x1F512; This invoice is paid, so it's locked. To change it, remove the payment(s) below first (that unlocks it), make the change, then record the payment again."/>
+                </Border>
                 <Border Background="{StaticResource ChipBrush}" CornerRadius="6" Padding="10,6" Margin="0,0,0,10"
                         Visibility="{Binding HasJobCost, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="{Binding JobCostText}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 </Border>
 
-                <Grid>
+                <Grid IsEnabled="{Binding IsEditable}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
@@ -112,7 +117,7 @@
                     </StackPanel>
                 </Grid>
 
-                <StackPanel Margin="0,16,0,0">
+                <StackPanel Margin="0,16,0,0" IsEnabled="{Binding IsEditable}">
                     <WrapPanel Margin="0,0,0,8">
                         <TextBlock Text="Labor, expenses &amp; materials" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,8"/>
                         <Button Content="+ Labor / Service" Click="AddLabor_Click" Margin="0,0,8,8"/>
@@ -143,7 +148,7 @@
                 <!-- Recurring invoice settings (Invoices only) -->
                 <Expander Header="Recurring invoice" Margin="0,16,0,0" IsExpanded="False"
                           Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}">
-                    <StackPanel Margin="4,8,4,4">
+                    <StackPanel Margin="4,8,4,4" IsEnabled="{Binding IsEditable}">
                         <CheckBox Content="This is a recurring invoice" IsChecked="{Binding IsRecurring}"/>
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
@@ -192,6 +197,12 @@
                             <TextBlock Grid.Column="1" Text="{Binding Balance, StringFormat=Balance due: {0:C}}" FontWeight="Bold"
                                        HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}"/>
                         </Grid>
+                        <TextBlock Text="{Binding OverpaidText}" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Visibility="{Binding IsOverpaid, Converter={StaticResource BoolToVisibility}}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding CanApplyCredit, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding ClientCreditText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button Content="Apply credit" Command="{Binding ApplyCreditCommand}"/>
+                        </StackPanel>
                     </StackPanel>
                 </Expander>
 
@@ -235,7 +246,7 @@
                     </StackPanel>
                 </Expander>
 
-                <StackPanel Margin="0,16,0,0">
+                <StackPanel Margin="0,16,0,0" IsEnabled="{Binding IsEditable}">
                     <Label Content="Notes"/>
                     <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
                 </StackPanel>

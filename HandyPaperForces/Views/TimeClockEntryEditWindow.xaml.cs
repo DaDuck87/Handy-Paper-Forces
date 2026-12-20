@@ -22,6 +22,7 @@ public partial class TimeClockEntryEditWindow : Window
             return;
         }
         _vm.Save();
+        if (!_vm.Saved) return;
         DialogResult = true;
     }
 

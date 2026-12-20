@@ -3,8 +3,14 @@ using System;
 
 namespace HandyPaperForces.Models;
 
-public class WorkOrder
+public class WorkOrder : IVersioned
 {
+    // Edit-conflict stamp (see IVersioned).
+    public int Version { get; set; }
+    public string ChangedBy { get; set; } = "";
+    public string ChangedSession { get; set; } = "";
+    public System.DateTime? ChangedAt { get; set; }
+
     /// <summary>Number as the old program showed it.</summary>
     public string NumberLabel => HandyPaperForces.Data.DocNumbers.Label("WO", Number);
 

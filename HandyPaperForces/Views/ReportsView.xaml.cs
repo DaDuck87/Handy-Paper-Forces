@@ -59,7 +59,7 @@ public partial class ReportsView : UserControl
         var name = new string(Current.Title.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
         var dlg = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = $"{name}-{Year}.csv" };
         if (dlg.ShowDialog() != true) return;
-        File.WriteAllText(dlg.FileName, Current.ToCsv());
+        Services.SafeFile.WriteText(dlg.FileName, Current.ToCsv());
         MessageBox.Show("Saved. It opens in Excel.", "Export CSV", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

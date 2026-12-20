@@ -24,7 +24,16 @@ public class PayrollRunEditViewModel : ViewModelBase
     public string[] StatusOptions { get; } = { "Draft", "Finalized" };
 
     private string _status = "Draft";
-    public string Status { get => _status; set => Set(ref _status, value); }
+    public string Status
+    {
+        get => _status;
+        set { if (Set(ref _status, value)) { OnPropertyChanged(nameof(IsFinalized)); OnPropertyChanged(nameof(IsEditable)); } }
+    }
+
+    /// <summary>A finalized run is locked: nothing in it can change until an Admin reopens it (which is logged).</summary>
+    public bool IsFinalized => Status == "Finalized";
+    public bool IsEditable => !IsFinalized;
+    public RelayCommand ReopenCommand { get; }
 
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
@@ -40,6 +49,7 @@ public class PayrollRunEditViewModel : ViewModelBase
     public PayrollRunEditViewModel(int? id)
     {
         _id = id;
+        RememberVersion<PayrollRun>(_id);
 
         using var db = new AppDbContext();
         if (id is int runId)
@@ -67,7 +77,14 @@ public class PayrollRunEditViewModel : ViewModelBase
         }
 
         GenerateCommand = new RelayCommand(GenerateFromTimeClock, () => Status == "Draft");
-        FinalizeCommand = new RelayCommand(() => { Status = "Finalized"; Save(); }, () => IsSaved && Status == "Draft");
+        FinalizeCommand = new RelayCommand(() =>
+        {
+            if (System.Windows.MessageBox.Show("Finalize this payroll run? After that it is locked; only an Admin can reopen it.", "Finalize",
+                    System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
+            Status = "Finalized";
+            if (!Save(allowFinalized: true)) Status = "Draft";
+        }, () => IsSaved && Status == "Draft");
+        ReopenCommand = new RelayCommand(Reopen, () => IsSaved && IsFinalized);
 
         // Totals follow edits to rows loaded from a saved run too, not only freshly generated ones.
         foreach (var it in Items) it.PropertyChanged += (_, _) => { OnPropertyChanged(nameof(TotalGrossPay)); OnPropertyChanged(nameof(TotalsText)); };
@@ -121,12 +138,45 @@ public class PayrollRunEditViewModel : ViewModelBase
         { OnPropertyChanged(nameof(TotalGrossPay)); OnPropertyChanged(nameof(TotalsText)); }
     }
 
-    public void Save()
+    private void Reopen()
     {
+        if (!Services.CurrentSession.RequireAdmin("reopen a finalized payroll run")) return;
+        if (System.Windows.MessageBox.Show("Reopen this finalized payroll run for changes? This is written to the Activity log.", "Reopen payroll run",
+                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) != System.Windows.MessageBoxResult.Yes) return;
+        using var db = new AppDbContext();
+        var run = db.PayrollRuns.Find(_id);
+        if (run == null) return;
+        if (!VersionOk(db, run, "payroll run")) return;
+        run.Status = "Draft";
+        db.SaveChanges();
+        VersionSaved(run);
+        AppDbContext.LogActivity(AppDbContext.CurrentUserName, $"Reopened finalized payroll run {PeriodStart:d} - {PeriodEnd:d}");
+        Status = "Draft";
+        FinalizeCommand.RaiseCanExecuteChanged();
+        ReopenCommand.RaiseCanExecuteChanged();
+        GenerateCommand.RaiseCanExecuteChanged();
+    }
+
+    public bool Save() => Save(allowFinalized: false);
+
+    private bool Save(bool allowFinalized)
+    {
+        // Saved as Finalized already? Then it's locked (the Finalize button itself is the one exception).
+        if (_id != null && !allowFinalized)
+        {
+            using var chk = new AppDbContext();
+            if (chk.PayrollRuns.Where(r => r.Id == _id).Select(r => r.Status).FirstOrDefault() == "Finalized")
+            {
+                System.Windows.MessageBox.Show("This payroll run is finalized, so it's locked. An Admin can reopen it to make changes.",
+                    "Payroll run locked", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                return false;
+            }
+        }
         using var db = new AppDbContext();
         PayrollRun entity = _id is int id
             ? db.PayrollRuns.Include(r => r.Items).First(r => r.Id == id)
             : new PayrollRun();
+        if (!VersionOk(db, entity, "payroll run")) return false;
 
         entity.PeriodStart = PeriodStart;
         entity.PeriodEnd = PeriodEnd;
@@ -150,11 +200,15 @@ public class PayrollRunEditViewModel : ViewModelBase
 
         bool wasNew = _id == null;
         if (wasNew) db.PayrollRuns.Add(entity);
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
         if (wasNew) _id = entity.Id;
 
         GenerateCommand.RaiseCanExecuteChanged();
         FinalizeCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsSaved));
+        VersionSaved(entity);
+        FinalizeCommand.RaiseCanExecuteChanged();
+        ReopenCommand.RaiseCanExecuteChanged();
+        return true;
     }
 }

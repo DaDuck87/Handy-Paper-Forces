@@ -70,14 +70,26 @@ public partial class InventoryTransactionWindow : Window
         if (t == "Adjustment" && string.IsNullOrWhiteSpace(ReasonBox.Text)) { MessageBox.Show("An adjustment needs a reason.", "Inventory"); return; }
         var loc = string.IsNullOrWhiteSpace(LocBox.Text) ? "MAIN" : LocBox.Text.Trim().ToUpperInvariant();
         var here = i.Locations.TryGetValue(loc, out var h) ? h : 0;
-        if ((t == "Issue" || t == "Transfer" || (t == "Adjustment" && q < 0)) && Math.Abs(q) > here)
+        int? pid = i.IsHouse ? null : i.Id, hid = i.IsHouse ? i.Id : null;
+        var reference = (RefBox.Text ?? "").Trim();
+        var note = ReasonBox.Text.Trim();
+        if (t == "Issue" && q > here)
+        {
+            // Use / ship what's on hand now; the rest waits on a backorder that the next receipt fills.
+            var back = q - Math.Max(0, here);
+            var ask = here > 0
+                ? $"Only {here:0.###} on hand at {loc}.\n\nIssue {here:0.###} now and put the other {back:0.###} on backorder?"
+                : $"Nothing on hand at {loc}.\n\nPut all {q:0.###} on backorder? It is filled automatically when stock is received.";
+            if (MessageBox.Show(ask, "Not enough in stock", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            InventoryTransactionService.IssueOrBackorder(pid, hid, q, loc, reference, note);
+            DialogResult = true;
+            return;
+        }
+        if ((t == "Transfer" || (t == "Adjustment" && q < 0)) && Math.Abs(q) > here)
         {
             MessageBox.Show($"Only {here:0.###} on hand at {loc}.", "Inventory", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        int? pid = i.IsHouse ? null : i.Id, hid = i.IsHouse ? i.Id : null;
-        var reference = (RefBox.Text ?? "").Trim();
-        var note = ReasonBox.Text.Trim();
         if (t == "Transfer")
         {
             var to = (ToBox.Text ?? "").Trim().ToUpperInvariant();
@@ -88,7 +100,9 @@ public partial class InventoryTransactionWindow : Window
         else
         {
             decimal.TryParse(CostBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var cost);
-            InventoryTransactionService.Post(pid, hid, t, t == "Issue" ? -q : q, reference, note, loc, t == "Receipt" ? cost : 0);
+            var filled = InventoryTransactionService.Post(pid, hid, t, t == "Issue" ? -q : q, reference, note, loc, t == "Receipt" ? cost : 0);
+            if (filled != null)
+                MessageBox.Show("Backorders filled from this receipt:\n\n" + filled, "Backorders", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         DialogResult = true;
     }

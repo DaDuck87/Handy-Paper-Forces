@@ -25,7 +25,12 @@ public static class RecurringInvoiceService
     /// and advances the template's NextRunDate to the following cycle.
     /// Returns the number of new invoices created.
     /// </summary>
-    public static int GenerateDueInvoices()
+    public static int GenerateDueInvoices() =>
+        // One write-locked transaction: if two PCs start at the same moment, the second waits,
+        // then sees the advanced dates and makes nothing -- no duplicate invoices.
+        AppDbContext.Batch(GenerateDueInvoicesCore);
+
+    private static int GenerateDueInvoicesCore()
     {
         using var db = new AppDbContext();
         var today = DateTime.Today;
@@ -37,7 +42,7 @@ public static class RecurringInvoiceService
 
         if (due.Count == 0) return 0;
 
-        var usedNumbers = db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => d.Number).ToHashSet();
+        var usedNumbers = db.UsedNumbers(DocType.Invoice);
         var maxNumber = 0;
 
         int created = 0;

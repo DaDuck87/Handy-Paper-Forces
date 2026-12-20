@@ -23,7 +23,7 @@ public partial class EmployeeEditWindow : Window
             MessageBox.Show("Employee name is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _vm.Save();
+        if (!_vm.Save()) return;
         DialogResult = true;
     }
 

@@ -79,7 +79,7 @@ public static class StatementPdfBuilder
                 });
                 col.Item().PaddingTop(13.5f).AlignRight().Text($"Total due: {open.Sum(d => d.Balance):C}").FontSize(15.75f).Bold();
             });
-        })).GeneratePdf(path);
+        })).GeneratePdfSafely(path);
         return path;
     }
 

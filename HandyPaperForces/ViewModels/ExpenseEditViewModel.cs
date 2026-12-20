@@ -113,6 +113,7 @@ public class ExpenseEditViewModel : ViewModelBase
     public ExpenseEditViewModel(Expense expense)
     {
         _id = expense.Id;
+        RememberVersion<Expense>(_id);
 
         using var db = new AppDbContext();
         foreach (var v in db.Vendors.OrderBy(v => v.Name))
@@ -155,10 +156,11 @@ public class ExpenseEditViewModel : ViewModelBase
         ClearReceiptCommand = new RelayCommand(ClearReceipt, () => HasReceipt);
     }
 
-    public void Save()
+    public bool Save()
     {
         using var db = new AppDbContext();
         Expense entity = _id == 0 ? new Expense() : db.Expenses.Find(_id) ?? new Expense();
+        if (!VersionOk(db, entity, "expense")) return false;
 
         entity.Date = Date;
         entity.VendorId = SelectedVendor?.Id;
@@ -177,13 +179,19 @@ public class ExpenseEditViewModel : ViewModelBase
 
         bool wasNew = _id == 0;
         if (wasNew) db.Expenses.Add(entity);
-        db.SaveChanges();
+        db.SaveChanges(); VersionSaved(entity);
         if (wasNew) _id = entity.Id;
 
         // Assign to invoice: add one line showing only category, description and final price.
         if (AssignInvoice != null && !entity.IsBilled)
         {
-            var inv = db.Documents.Include(d => d.Items).FirstOrDefault(d => d.Id == AssignInvoice.Id);
+            var inv = db.Documents.Include(d => d.Items).Include(d => d.Payments).FirstOrDefault(d => d.Id == AssignInvoice.Id);
+            if (inv != null && inv.Payments.Count > 0 && inv.Total > 0 && inv.AmountPaid >= inv.Total - 0.005m)
+            {
+                MessageBox.Show($"Invoice {inv.Number} is paid, so it's locked and the expense wasn't added to it. Pick an unpaid invoice.",
+                    "Invoice is paid", MessageBoxButton.OK, MessageBoxImage.Information);
+                inv = null;
+            }
             if (inv != null)
             {
                 var price = entity.PriceToBill;
@@ -211,6 +219,8 @@ public class ExpenseEditViewModel : ViewModelBase
         AttachReceiptCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(IsSaved));
         OnPropertyChanged(nameof(BilledStatusText));
+        VersionSaved(entity);
+        return true;
     }
 
     private void AttachReceipt()

@@ -3,8 +3,14 @@ using System;
 namespace HandyPaperForces.Models;
 
 // Request for Information: a question to the owner/designer/inspector and their answer.
-public class Rfi
+public class Rfi : IVersioned
 {
+    // Edit-conflict stamp (see IVersioned).
+    public int Version { get; set; }
+    public string ChangedBy { get; set; } = "";
+    public string ChangedSession { get; set; } = "";
+    public System.DateTime? ChangedAt { get; set; }
+
     /// <summary>Number as the old program showed it.</summary>
     public string NumberLabel => HandyPaperForces.Data.DocNumbers.Label("RFI", Number);
 
