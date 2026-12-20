@@ -35,4 +35,8 @@ public partial class JobProfitView : UserControl
         OrphanNote.Visibility = d.OrphanEntries > 0 ? Visibility.Visible : Visibility.Collapsed;
         OrphanText.Text = $"{d.OrphanEntries} time entr{(d.OrphanEntries == 1 ? "y" : "ies")} ({d.OrphanHours:0.##} h) aren't tied to any job yet, so that labor isn't counted here. Pick a work order or project for them on the Time Clock.";
     }
+
+    private void Print_Click(object sender, System.Windows.RoutedEventArgs e) =>
+        HandyPaperForces.Services.GridPdf.Export(System.Windows.Window.GetWindow(this), $"Job Profit · {YearBox.SelectedItem}", InvoiceTotals.Text,
+            ("By invoice", InvoiceGrid), ("By project (all invoices, expenses and labor)", ProjectGrid), ("Work orders not billed yet", WoGrid));
 }

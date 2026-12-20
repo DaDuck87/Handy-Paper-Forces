@@ -31,11 +31,12 @@ public static class PurchaseOrderService
         var buy = list.Where(i => !i.Item.IsHouse).ToList();
         if (buy.Count > 0)
         {
-            var next = (db.PurchaseOrders.Select(po => (int?)po.Number).Max() ?? 4999) + 1;
+            var poUsed = db.PurchaseOrders.Select(po => po.Number).ToHashSet();
             var made = new List<int>();
             foreach (var g in buy.GroupBy(i => i.Item.VendorId))
             {
-                var po = new PurchaseOrder { Number = next++, Date = DateTime.Today, VendorId = g.Key, Status = "Draft", Notes = note };
+                var poNum = DocNumbers.Next(poUsed); poUsed.Add(poNum);
+                var po = new PurchaseOrder { Number = poNum, Date = DateTime.Today, VendorId = g.Key, Status = "Draft", Notes = note };
                 var lead = g.Max(i => i.Item.LeadDays);
                 if (lead > 0) po.DeliveryDate = DateTime.Today.AddDays(lead);
                 foreach (var (item, qty) in g)
@@ -74,8 +75,8 @@ public static class PurchaseOrderService
                 : b.ComponentHousePartId is int h && houses.TryGetValue(h, out var hh) ? hh.ToString() : "(part)";
             return $"{qty * b.QuantityWithScrap:0.###} x {name}";
         }));
-        var number = Math.Max((db.WorkOrders.Select(w => (int?)w.Number).Max() ?? 2999) + 1,
-            (db.ChangeTracker.Entries<WorkOrder>().Select(e => (int?)e.Entity.Number).Max() ?? 0) + 1);
+        var number = DocNumbers.Next(db.WorkOrders.Select(w => w.Number).ToList()
+            .Concat(db.ChangeTracker.Entries<WorkOrder>().Select(e => e.Entity.Number)).ToHashSet());
         var wo = new WorkOrder
         {
             Number = number, Date = DateTime.Today, Job = $"Make {qty:0.##} x {hp.PartNumber}",

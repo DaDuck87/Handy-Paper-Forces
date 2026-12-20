@@ -4,6 +4,64 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.19.0-beta — 2026-12-20
+Line-by-line comparison against the last Electron build, with the missing features added and every printout redone to match the original.
+
+**Printouts now match the original program**
+- **Invoice and estimate:** the original layout and order:
+  - Bill To, then the items.
+  - On the left: Notes, Terms, How to pay (QR code and Pay-now link) and Payments received.
+  - On the right, the totals box: blue rules above Total and Balance due.
+  - Deposit line on estimates.
+  - Receipts printed one per page.
+  - One-line company footer.
+  - Black text throughout, like the original.
+- **Work order:** the original layout, with a 2-column photo grid and Technician / Customer sign-off lines.
+- **Purchase order, RFQ and RFI:** original layouts. RFQ and RFI can now be printed and emailed.
+- **Client statement, reports and accountant report:** original sizes, headings and table style.
+- **New printouts:** the Time Estimate printout, and a Gantt sheet that's properly drawn instead of a screenshot.
+
+**Added from the original program**
+- **Document numbers:** use the original YYMM### format (e.g. 2612001), restarting each month.
+- **Dashboard:**
+  - Quick buttons: + Estimate, Project, Work Order, Invoice, Client, Employee, Time Clock, Settings.
+  - A "Due in the next 7 days" list with reminders.
+  - An overdue count and total.
+- **Keyboard shortcuts:** Ctrl+N (new), Ctrl+P / Ctrl+Shift+P (print), Ctrl+Shift+E, Ctrl+, (settings).
+- **Help:** About, Export diagnostics and Open logs folder.
+- **Window:** reopens at the same size and position.
+- **Documents page:** files organized in folders by client, project and work order.
+- **Recurring invoices:**
+  - A page listing every recurring invoice.
+  - Every 1, 2, 3, 6 or 12 months.
+  - Missed dates are each created as drafts, with a message at startup.
+- **Estimates:**
+  - Saving an estimate as Approved creates its work order.
+  - Convert to Work Order puts labor lines on the checklist and materials in the materials list.
+  - Convert to Project carries the contract and estimate sheet.
+  - Both open the existing record instead of making a duplicate.
+  - New "Time & Parts Estimate..." button.
+- **Projects:**
+  - Money columns on the list: contract, billed, received, spent, profit.
+  - Moving the project start date moves its tasks.
+  - Employee time can be added from the Crew time tab.
+  - Task templates: save, copy from a template or another project.
+- **Gantt:**
+  - Day / Week / Month / Quarter scale, Fit all, Today and Pop out.
+  - Bar colors by status, and phase colors.
+  - Summary of tasks, % complete, critical count and planned finish.
+  - Late and blocked notices.
+- **Cash-flow ledger:** print and PDF.
+- **Bills of materials:** release a new revision, revision history and compare, copy a BOM to another part, import a BOM from CSV.
+- **Stock:** export to CSV.
+- **Payroll page:** this month's gross, withheld and net; a 6-month gross vs. net chart; gross by employee.
+- **Print / PDF buttons:** Job Profit, AR Aging and 1099.
+- **Backups:** the backup folder can be changed.
+- **Old .json imports** now also bring in Time & Parts estimates, recurring frequency, BOM revisions, phase colors and task templates.
+
+**Still to come**
+Hour-level task scheduling, dragging bars on the Gantt, the combined all-projects Gantt layout, the "unsaved changes" warning, and EST:/WO:/PO: number prefixes.
+
 ## v0.18.1-beta — 2026-12-20
 **Added**
 - **Automatic update check:** a few seconds after the program opens, it checks GitHub for a newer version. If there is one, it asks whether to install it now. It says nothing when you're up to date or offline.

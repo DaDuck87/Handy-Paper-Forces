@@ -20,6 +20,14 @@ public class DashboardViewModel : ViewModelBase
     public ObservableCollection<Document> Overdue { get; } = new();
     public ObservableCollection<Document> RecentDocuments { get; } = new();
     public bool HasOverdue => Overdue.Count > 0;
+    /// <summary>Old dashboard: invoices with a balance that come due within the next 7 days.</summary>
+    public ObservableCollection<Document> DueSoon { get; } = new();
+    public bool HasDueSoon => DueSoon.Count > 0;
+    public string DueSoonTitle => $"Due in the next 7 days · {DueSoon.Count}";
+    public string OverdueTitle => $"Overdue invoices · {Overdue.Count} · {Overdue.Sum(d => d.Balance):C} to collect";
+    private Document? _selectedDueSoon;
+    public Document? SelectedDueSoon { get => _selectedDueSoon; set => Set(ref _selectedDueSoon, value); }
+    public RelayCommand RemindDueSoonCommand { get; }
     public bool HasNoDocuments => RecentDocuments.Count == 0;
     private Document? _selectedOverdue;
     public Document? SelectedOverdue { get => _selectedOverdue; set => Set(ref _selectedOverdue, value); }
@@ -59,6 +67,23 @@ public class DashboardViewModel : ViewModelBase
             };
             new Views.ReminderEmailWindow(row) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
         }, () => SelectedOverdue != null);
+        RemindDueSoonCommand = new RelayCommand(() =>
+        {
+            if (SelectedDueSoon is not Document d) return;
+            var row = new AROverdueRow
+            {
+                DocumentId = d.Id, Number = d.Number, CustomerName = d.CustomerName, CustomerEmail = d.CustomerEmail,
+                Due = d.EffectiveDue, Balance = d.Balance, DaysOverdue = 0,
+            };
+            new Views.ReminderEmailWindow(row) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+        }, () => SelectedDueSoon != null);
+        Reload();
+    }
+
+    public void OpenDueSoon()
+    {
+        if (SelectedDueSoon == null) return;
+        new Views.DocumentEditWindow(DocType.Invoice, SelectedDueSoon.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
         Reload();
     }
 
@@ -85,6 +110,8 @@ public class DashboardViewModel : ViewModelBase
         CompanyNameUpper = (db.Companies.Find(1)?.Name ?? "Handy Force LLC").ToUpperInvariant();
         Overdue.Clear();
         foreach (var d in invoices.Where(d => d.IsOverdue).OrderBy(d => d.EffectiveDue)) Overdue.Add(d);
+        DueSoon.Clear();
+        foreach (var d in invoices.Where(d => d.EffectiveDue >= today && d.EffectiveDue <= today.AddDays(7)).OrderBy(d => d.EffectiveDue)) DueSoon.Add(d);
         RecentDocuments.Clear();
         foreach (var d in allDocs.OrderByDescending(d => d.Date).ThenByDescending(d => d.Id).Take(8)) RecentDocuments.Add(d);
 
@@ -125,6 +152,7 @@ public class DashboardViewModel : ViewModelBase
         OnPropertyChanged(nameof(ExpensesThisMonth));
         OnPropertyChanged(nameof(CompanyNameUpper));
         OnPropertyChanged(nameof(HasOverdue));
+        OnPropertyChanged(nameof(HasDueSoon)); OnPropertyChanged(nameof(DueSoonTitle)); OnPropertyChanged(nameof(OverdueTitle));
         OnPropertyChanged(nameof(HasNoDocuments));
         OnPropertyChanged(nameof(OverdueInvoiceCount));
         OnPropertyChanged(nameof(LowStockPartsCount));

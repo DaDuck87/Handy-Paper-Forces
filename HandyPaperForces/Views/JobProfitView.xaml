@@ -7,6 +7,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <TextBlock Text="Year" VerticalAlignment="Center" Margin="0,0,6,8"/>
                     <ComboBox x:Name="YearBox" Width="90" SelectionChanged="Year_Changed"/>
+                    <Button Content="Print / PDF" Click="Print_Click" Margin="10,0,0,8"/>
                 </StackPanel>
                 <TextBlock Text="Job Profit" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
             </DockPanel>

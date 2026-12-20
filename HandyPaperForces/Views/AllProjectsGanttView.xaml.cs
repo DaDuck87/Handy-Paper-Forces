@@ -36,7 +36,7 @@ public partial class AllProjectsGanttView : UserControl
                 {
                     Id = t.Id, Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays, IsPhase = t.IsPhase,
                     IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Status = t.Status, Owner = t.Owner,
-                    BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride,
+                    BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride, Color = t.Color,
                 };
             foreach (var t in p.Tasks)
             {

@@ -5,13 +5,20 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Text="{Binding Title}" FontSize="22" FontWeight="Bold"
                    Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+            <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding NewOrScheduled, Mode=OneWay}" Style="{StaticResource MetricNum}"/><TextBlock Text="New or scheduled" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding InProgress, Mode=OneWay}" Style="{StaticResource MetricNum}"/><TextBlock Text="In progress" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+            <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding CompletedThisMonth, Mode=OneWay}" Style="{StaticResource MetricNum}"/><TextBlock Text="Completed this month" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
+        </WrapPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
@@ -19,7 +26,7 @@
             <ComboBox ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding StatusFilter}" Width="130"/>
         </StackPanel>
 
-        <DataGrid Grid.Row="2" ItemsSource="{Binding WorkOrders}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
+        <DataGrid Grid.Row="3" ItemsSource="{Binding WorkOrders}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                   Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
             <DataGrid.Columns>

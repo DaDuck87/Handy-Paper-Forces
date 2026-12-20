@@ -15,6 +15,7 @@
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
+            <Button Content="Import BOM CSV" Click="ImportBom_Click" ToolTip="Columns: parent, component, qty, scrap, reference (part numbers)" Margin="16,0,0,0"/>
         </StackPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding HouseParts}" SelectedItem="{Binding Selected}"

@@ -70,6 +70,8 @@
                     <ComboBox x:Name="OwnerBox" IsEditable="True"/>
                 </StackPanel>
             </Grid>
+            <Label Content="Phase color (phases only)"/>
+            <ComboBox x:Name="ColorBox" DisplayMemberPath="Key" SelectedValuePath="Value"/>
             <Label Content="Critical path marker"/>
             <ComboBox x:Name="CritBox">
                 <ComboBoxItem Content="Automatic (calculated)"/>

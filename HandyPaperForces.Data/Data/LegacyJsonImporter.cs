@@ -282,6 +282,27 @@ public class LegacyJsonImporter
                 db.BomItems.Add(item);
                 Count("Bill of materials lines");
             }
+            if (S(b, "rev") is { Length: > 0 } brev) parent.Revision = brev;
+            // Released revisions (old "Revision history").
+            foreach (var rv in A(b, "revs"))
+            {
+                var lines = A(rv, "lines").Select(l =>
+                {
+                    var cid = S(l, "partId");
+                    return new
+                    {
+                        PartId = partById.TryGetValue(cid, out var cp) ? (int?)cp.Id : null,
+                        HousePartId = houseById.TryGetValue(cid, out var ch) ? (int?)ch.Id : null,
+                        Qty = P(l, "qty") != null ? N(l, "qty") : 1m, ScrapPct = N(l, "scrap"), Reference = S(l, "ref"), Note = S(l, "note"),
+                    };
+                }).Where(x => x.PartId != null || x.HousePartId != null).ToList();
+                db.BomRevisions.Add(new BomRevision
+                {
+                    HousePartId = parent.Id, Rev = S(rv, "rev") is { Length: > 0 } rr ? rr : "A", Date = Dt(rv, "date") ?? DateTime.Today,
+                    LinesJson = System.Text.Json.JsonSerializer.Serialize(lines),
+                });
+                Count("BOM revisions");
+            }
         }
 
         // ---------- purchase orders ----------
@@ -400,7 +421,7 @@ public class LegacyJsonImporter
                 Type = DocType.Invoice, Number = invNums.Take(""), Date = DateTime.Today, Status = "Draft", Client = ClientFor(cust),
                 CustomerName = S(cust, "name"), CustomerAddress = S(cust, "address"), CustomerPhone = S(cust, "phone"), CustomerEmail = S(cust, "email"),
                 Job = S(rc, "job"), TaxOption = taxName.Length > 0 ? taxName : "No Tax", TaxRate = Tax.TryGetValue(taxName, out var tr) ? tr : 0,
-                Notes = S(rc, "notes"), IsRecurring = B(rc, "active", true), RecurrenceFrequency = "Monthly", NextRunDate = Dt(rc, "next"),
+                Notes = S(rc, "notes"), IsRecurring = B(rc, "active", true), RecurrenceFrequency = (int)N(rc, "every") switch { 2 => "Every 2 months", 3 => "Quarterly", 6 => "Every 6 months", 12 => "Yearly", _ => "Monthly" }, NextRunDate = Dt(rc, "next"),
             };
             foreach (var it in A(rc, "items"))
                 t.Items.Add(new DocItem { Category = S(it, "category") is { Length: > 0 } c ? c : "Labor / Service", Description = S(it, "description"), Qty = N(it, "qty"), Rate = N(it, "rate") });
@@ -575,7 +596,7 @@ public class LegacyJsonImporter
                 ProjectId = pr.Id, Name = S(t, "name") is { Length: > 0 } n ? n : "Task", StartDate = start,
                 DurationDays = ms ? 1 : Math.Max(1, (int)Math.Ceiling(N(t, "days"))), IsPhase = B(t, "phase"), IsMilestone = ms,
                 PercentComplete = (int)Math.Clamp(N(t, "pct"), 0, 100), Owner = S(t, "assignee"), Status = status, Notes = S(t, "notes"),
-                EstimatedHours = N(t, "hours"),
+                EstimatedHours = N(t, "hours"), Color = S(t, "color"),
             };
             var bl = O(t, "baseline");
             if (bl.ValueKind == JsonValueKind.Object && Dt(bl, "start") is DateTime bs)
@@ -604,14 +625,38 @@ public class LegacyJsonImporter
             if (deps.Count > 0) { task.DependsOnTaskId = deps[0].TaskId; task.DependencySpec = ProjectTask.BuildSpec(deps); }
         }
 
+        // Saved task templates (old Tasks & Gantt "Save as template"), stored in the same shape TaskTemplateService reads.
+        foreach (var tpl in A(r, "taskTemplates"))
+        {
+            var ts = A(tpl, "tasks").ToList();
+            if (ts.Count == 0) continue;
+            var key = ts.Select((t, i) => (id: S(t, "id"), i)).Where(x => x.id.Length > 0).GroupBy(x => x.id).ToDictionary(g => g.Key, g => g.First().i);
+            var min = ts.Select(t => Dt(t, "start") ?? DateTime.Today).Min();
+            var list = ts.Select((t, i) => new
+            {
+                Key = i, Name = S(t, "name") is { Length: > 0 } n ? n : "Task", Offset = ((Dt(t, "start") ?? min) - min).Days,
+                Duration = B(t, "ms") ? 1 : Math.Max(1, (int)Math.Ceiling(N(t, "days"))), Phase = B(t, "phase"), Milestone = B(t, "ms"),
+                PhaseKey = key.TryGetValue(S(t, "parentId"), out var pk) ? (int?)pk : null, Owner = S(t, "assignee"), Notes = S(t, "notes"),
+                Hours = N(t, "hours"), Color = S(t, "color"),
+                Deps = A(t, "deps").Select(x => new { id = x.ValueKind == JsonValueKind.String ? x.GetString() ?? "" : S(x, "id"), type = S(x, "type"), lag = (int)Math.Round(N(x, "lag")) })
+                    .Where(x => key.ContainsKey(x.id)).Select(x => new { Key = key[x.id], Type = ProjectTask.DependencyTypes.Contains(x.type.ToUpperInvariant()) ? x.type.ToUpperInvariant() : "FS", Lag = x.lag }).ToList(),
+            }).ToList();
+            db.TaskTemplates.Add(new TaskTemplate
+            {
+                Name = S(tpl, "name") is { Length: > 0 } tn ? tn : "Template", SavedFrom = S(tpl, "savedFrom"),
+                SavedAt = Dt(tpl, "savedAt") ?? DateTime.Now, TasksJson = JsonSerializer.Serialize(list),
+            });
+            Count("Task templates");
+        }
+
         db.ActivityLog.Add(new ActivityLogEntry { User = AppDbContext.CurrentUserName, Text = $"Imported old-version backup {Path.GetFileName(jsonPath)}" });
         db.SaveChanges();
 
-        ImportEstimator(r, db);
+        ImportEstimator(r, db, docById);
     }
 
     /// <summary>The old Manufacturing Time Estimator: custom components, per-system default numbers and saved estimates.</summary>
-    private void ImportEstimator(JsonElement r, AppDbContext db)
+    private void ImportEstimator(JsonElement r, AppDbContext db, Dictionary<string, Document> docById)
     {
         var systems = db.SystemTypes.ToList();
         SystemType? SystemNamed(string name) =>
@@ -670,13 +715,14 @@ public class LegacyJsonImporter
         db.SaveChanges();
 
         var co = db.Companies.Find(1);
-        foreach (var e in A(r, "estimates"))
+        void AddEstimate(JsonElement e, string name, Document? doc)
         {
             var te = new TimeEstimate
             {
-                Name = S(e, "name") is { Length: > 0 } n ? n : "Imported estimate", Date = Dt(e, "date") ?? DateTime.Today,
+                Name = name, Date = Dt(e, "date") ?? doc?.Date ?? DateTime.Today,
                 UseSystemCalculator = true, SystemType = SystemNamed(S(e, "style")), CrewSize = 1,
                 LaborRatePerHour = co?.LaborRate1 ?? 0, AdditionalLaborRatePerHour = co?.LaborRate2 ?? 0,
+                DocumentId = doc?.Id, ClientId = doc?.ClientId, ProjectId = doc?.ProjectId,
             };
             Fill(te, e);
             te.ExcludedComponentIds = Excluded(e);
@@ -690,7 +736,19 @@ public class LegacyJsonImporter
                 Excluded = EstimatorInputs.ParseIds(te.ExcludedComponentIds),
             };
             te.CalculatedHours = Math.Round(SystemEstimator.Calculate(lib.Where(SystemEstimator.UsesCalculator), inputs).TotalHours, 4);
+        }
+        foreach (var e in A(r, "estimates"))
+        {
+            AddEstimate(e, S(e, "name") is { Length: > 0 } n ? n : "Imported estimate", null);
             Count("Time estimates");
+        }
+        // "Time & Parts Estimate" panels saved inside estimates become time estimates linked to that estimate.
+        foreach (var d in A(r, "docs"))
+        {
+            if (P(d, "estimator") is not JsonElement est || est.ValueKind != JsonValueKind.Object) continue;
+            if (!docById.TryGetValue(S(d, "id"), out var doc)) continue;
+            AddEstimate(est, $"Estimate #{doc.Number}" + (string.IsNullOrWhiteSpace(doc.Job) ? "" : $" – {doc.Job}"), doc);
+            Count("Time estimates (from estimates)");
         }
         db.SaveChanges();
     }

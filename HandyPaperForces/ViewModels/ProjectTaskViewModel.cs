@@ -67,6 +67,8 @@ public class ProjectTaskViewModel : ViewModelBase
     public DateTime? BaselineStart { get; set; }
     public DateTime? BaselineEnd { get; set; }
     public bool? CriticalOverride { get; set; }
+    /// <summary>Phase bar color (#RRGGBB) -- old app's phase color picker.</summary>
+    public string Color { get; set; } = "";
 
     public bool IsLate => !IsPhase && PercentComplete < 100 && Status != "Done" && EndDate < DateTime.Today;
     public string KindLabel => IsPhase ? "Phase" : IsMilestone ? "Milestone" : "Task";

@@ -30,6 +30,15 @@ public partial class ProjectTaskEditWindow : Window
         NotesBox.Text = task.Notes;
         KindBox.SelectedIndex = task.IsPhase ? 1 : task.IsMilestone ? 2 : 0;
         CritBox.SelectedIndex = task.CriticalOverride == true ? 1 : task.CriticalOverride == false ? 2 : 0;
+        var colors = new List<KeyValuePair<string, string>>
+        {
+            new("Default (dark blue)", ""), new("Blue", "#0038A8"), new("Orange", "#D94A0B"), new("Green", "#2E9E5B"), new("Purple", "#7A2F9E"),
+            new("Red", "#C0392B"), new("Teal", "#0F8A8A"), new("Brown", "#8A5A00"), new("Slate", "#4A4A8A"),
+        };
+        if (!string.IsNullOrWhiteSpace(task.Color) && colors.All(c => !string.Equals(c.Value, task.Color, StringComparison.OrdinalIgnoreCase)))
+            colors.Add(new("Custom " + task.Color, task.Color));
+        ColorBox.ItemsSource = colors;
+        ColorBox.SelectedValue = colors.FirstOrDefault(c => string.Equals(c.Value, task.Color ?? "", StringComparison.OrdinalIgnoreCase)).Value ?? "";
 
         StatusBox.ItemsSource = ProjectTask.Statuses;
         StatusBox.SelectedItem = ProjectTask.Statuses.Contains(task.Status) ? task.Status : "Not started";
@@ -115,6 +124,7 @@ public partial class ProjectTaskEditWindow : Window
         Result.Owner = (OwnerBox.Text ?? "").Trim();
         Result.Notes = NotesBox.Text.Trim();
         Result.CriticalOverride = CritBox.SelectedIndex switch { 1 => true, 2 => false, _ => null };
+        Result.Color = ColorBox.SelectedValue as string ?? "";
         Result.SetDeps(links);
         Result.Phase = phase ? null : PhaseBox.SelectedItem as ProjectTaskViewModel;
         if (Result.DependsOn == null && !phase && StartDateBox.SelectedDate.HasValue)

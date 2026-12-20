@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -31,6 +32,11 @@ public class WorkOrdersViewModel : ViewModelBase
     private string _statusFilter = "All";
     public string StatusFilter { get => _statusFilter; set { if (Set(ref _statusFilter, value)) Reload(); } }
 
+    // Old Work Orders page metrics.
+    public int NewOrScheduled { get; private set; }
+    public int InProgress { get; private set; }
+    public int CompletedThisMonth { get; private set; }
+
     public RelayCommand NewCommand { get; }
     public RelayCommand EditCommand { get; }
     public RelayCommand DeleteCommand { get; }
@@ -53,7 +59,13 @@ public class WorkOrdersViewModel : ViewModelBase
             query = query.Where(w => w.ProjectId == pid);
 
         var q = (Search ?? "").Trim().ToLowerInvariant();
-        foreach (var w in query.OrderByDescending(w => w.Number).ToList())
+        var all = query.OrderByDescending(w => w.Number).ToList();
+        var today = DateTime.Today;
+        NewOrScheduled = all.Count(w => w.Status == "New" || w.Status == "Scheduled");
+        InProgress = all.Count(w => w.Status == "In Progress");
+        CompletedThisMonth = all.Count(w => w.Status == "Completed" && (w.CompletedOn ?? w.Date) is DateTime c && c.Year == today.Year && c.Month == today.Month);
+        OnPropertyChanged(nameof(NewOrScheduled)); OnPropertyChanged(nameof(InProgress)); OnPropertyChanged(nameof(CompletedThisMonth));
+        foreach (var w in all)
         {
             if (StatusFilter != "All" && w.Status != StatusFilter) continue;
             if (q.Length > 0 && !$"{w.Number} {w.Client?.Name} {w.Job} {w.AssignedTo} {w.Project?.Name} {w.Status}".ToLowerInvariant().Contains(q)) continue;

@@ -81,201 +81,119 @@ public static class DocumentPdfBuilder
 
         QuestPDF.Settings.License = LicenseType.Community;
 
+        // Old app's Preview (the printed invoice / estimate "paper").
+        var isInv = doc.Type == DocType.Invoice;
         PdfDocument.Create(container =>
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.Letter);
-                page.Margin(36);
-                page.DefaultTextStyle(x => x.FontSize(10));
-
-                page.Header().Column(col =>
+                Paper.Setup(page);
+                page.Content().Column(col =>
                 {
-                    col.Item().Row(row =>
+                    Paper.Head(col.Item(), company, true, typeLabel, $"#{doc.Number}", new[]
                     {
-                        row.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text(company.Name).FontSize(18).Bold();
-                            if (!string.IsNullOrWhiteSpace(company.Address))
-                                c.Item().Text(company.Address);
-                            var contactLine = string.Join("  ·  ", new[] { company.Phone, company.Email, company.Website }
-                                .Where(s => !string.IsNullOrWhiteSpace(s)));
-                            if (!string.IsNullOrWhiteSpace(contactLine))
-                                c.Item().Text(contactLine);
-                            if (!string.IsNullOrWhiteSpace(company.ShopHours))
-                                c.Item().Text(company.ShopHours).FontSize(8);
-                        });
-
-                        if (company.Logo is { Length: > 0 })
-                            row.ConstantItem(90).Height(60).Image(company.Logo).FitArea();
+                        $"Date: {doc.Date:MM/dd/yyyy}",
+                        doc.Due is DateTime due ? $"{(isInv ? "Due" : "Valid until")}: {due:MM/dd/yyyy}" : null,
                     });
 
-                    col.Item().PaddingTop(10).LineHorizontal(1);
-                });
-
-                page.Content().PaddingTop(12).Column(col =>
-                {
-                    col.Item().Row(row =>
+                    // .bill: Bill To
+                    col.Item().PaddingVertical(16.5f).Column(b =>
                     {
-                        row.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text($"{typeLabel.ToUpper()} #{doc.Number}").FontSize(16).Bold();
-                            c.Item().Text($"Date: {doc.Date:MM/dd/yyyy}");
-                            if (doc.Due.HasValue)
-                                c.Item().Text(doc.Type == DocType.Invoice ? $"Due: {doc.Due:MM/dd/yyyy}" : $"Valid until: {doc.Due:MM/dd/yyyy}");
-                            if (!string.IsNullOrWhiteSpace(doc.Job))
-                                c.Item().Text($"Job location: {doc.Job}");
-                        });
-
-                        row.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text("Bill To:").Bold();
-                            if (!string.IsNullOrWhiteSpace(doc.CustomerName))
-                                c.Item().Text(doc.CustomerName).SemiBold();
-                            if (!string.IsNullOrWhiteSpace(doc.CustomerCompany) && doc.CustomerCompany != doc.CustomerName)
-                                c.Item().Text(doc.CustomerCompany);
-                            if (!string.IsNullOrWhiteSpace(doc.CustomerContact))
-                                c.Item().Text($"Attn: {doc.CustomerContact}");
-                            if (!string.IsNullOrWhiteSpace(doc.CustomerAddress))
-                                c.Item().Text(doc.CustomerAddress);
-                            if (!string.IsNullOrWhiteSpace(doc.CustomerPhone))
-                                c.Item().Text(doc.CustomerPhone);
-                            if (!string.IsNullOrWhiteSpace(doc.CustomerEmail))
-                                c.Item().Text(doc.CustomerEmail);
-                        });
+                        Paper.Heading(b, "Bill To", 0);
+                        var head = !string.IsNullOrWhiteSpace(doc.CustomerCompany) ? doc.CustomerCompany : doc.CustomerName;
+                        b.Item().Text(string.IsNullOrWhiteSpace(head) ? "—" : head).Bold();
+                        if (!string.IsNullOrWhiteSpace(doc.CustomerCompany) && !string.IsNullOrWhiteSpace(doc.CustomerName) && doc.CustomerName != doc.CustomerCompany)
+                            b.Item().Text(doc.CustomerName);
+                        if (!string.IsNullOrWhiteSpace(doc.CustomerContact)) b.Item().Text($"Attn: {doc.CustomerContact}");
+                        var lines = new[] { doc.CustomerAddress, doc.CustomerPhone, doc.CustomerEmail }.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+                        if (lines.Count > 0) b.Item().PaddingTop(9).Text(string.Join("\n", lines)).FontSize(Paper.Small);
+                        if (!string.IsNullOrWhiteSpace(doc.Job))
+                            b.Item().PaddingTop(6).Text(t => { t.Span("Job location: ").Bold().FontSize(Paper.Small); t.Span(doc.Job).FontSize(Paper.Small); });
                     });
 
-                    col.Item().PaddingTop(16).Table(table =>
+                    col.Item().Table(table =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        table.ColumnsDefinition(c => { c.RelativeColumn(1.6f); c.RelativeColumn(4); c.RelativeColumn(0.8f); c.RelativeColumn(1.3f); c.RelativeColumn(1.3f); });
+                        table.Header(h =>
                         {
-                            columns.RelativeColumn(2);
-                            columns.RelativeColumn(4);
-                            columns.RelativeColumn(1);
-                            columns.RelativeColumn(1.5f);
-                            columns.RelativeColumn(1.5f);
+                            Paper.Th(h, "Category"); Paper.Th(h, "Description"); Paper.Th(h, "Qty."); Paper.Th(h, "Rate"); Paper.Th(h, "Amount");
                         });
-
-                        table.Header(header =>
-                        {
-                            header.Cell().Text("Category").Bold();
-                            header.Cell().Text("Description").Bold();
-                            header.Cell().Text("Qty").Bold();
-                            header.Cell().Text("Rate").Bold();
-                            header.Cell().Text("Amount").Bold();
-                            header.Cell().ColumnSpan(5).PaddingTop(4).BorderBottom(1);
-                        });
-
                         foreach (var item in doc.Items)
                         {
-                            table.Cell().Text(item.Category);
-                            table.Cell().Text(item.Description);
-                            table.Cell().Text(item.Qty.ToString("0.##"));
-                            table.Cell().Text(item.Rate.ToString("C"));
-                            table.Cell().Text(item.Amount.ToString("C"));
+                            Paper.TdText(table, item.Category);
+                            Paper.TdText(table, item.Description);
+                            Paper.TdText(table, item.Qty.ToString("0.##"));
+                            Paper.TdText(table, item.Rate.ToString("C"));
+                            Paper.TdText(table, item.Amount.ToString("C"));
                         }
                     });
 
-                    col.Item().PaddingTop(10).AlignRight().Column(c =>
+                    // .paperBottom: notes, terms, how to pay, payments on the left; totals on the right.
+                    col.Item().PaddingTop(22).Row(row =>
                     {
-                        c.Item().Text($"Subtotal: {doc.Subtotal:C}");
-                        c.Item().Text($"{doc.TaxOption} ({doc.TaxRate:0.##}%): {doc.Tax:C}");
-                        c.Item().Text($"Total: {doc.Total:C}").Bold().FontSize(12);
-                        if (doc.Type == DocType.Estimate && doc.DepositPct > 0)
-                            c.Item().Text($"Deposit requested ({doc.DepositPct:0.##}%): {doc.DepositAmount:C}");
-
-                        if (doc.Type == DocType.Invoice && doc.Payments.Count > 0)
+                        row.RelativeItem().PaddingRight(37.5f).Column(c =>
                         {
-                            c.Item().PaddingTop(4).Text($"Paid: {doc.AmountPaid:C}");
-                            c.Item().Text($"Balance due: {doc.Balance:C}").Bold();
-                        }
+                            Paper.Heading(c, "Notes", 0);
+                            Paper.Para(c, string.IsNullOrWhiteSpace(doc.Notes) ? " " : doc.Notes);
+                            Paper.Heading(c, "Terms");
+                            Paper.Para(c, doc.Terms);
+                            if (isInv && (!string.IsNullOrWhiteSpace(company.PaymentInstructions) || qrBytes != null ||
+                                          (company.PayLinkEnabled && !string.IsNullOrWhiteSpace(company.PayLinkUrl))))
+                            {
+                                Paper.Heading(c, "How to pay");
+                                Paper.Para(c, company.PaymentInstructions);
+                                if (qrBytes != null) c.Item().PaddingTop(4.5f).Width(82.5f).Height(82.5f).Image(qrBytes).FitArea();
+                                if (company.PayLinkEnabled && !string.IsNullOrWhiteSpace(company.PayLinkUrl))
+                                    c.Item().PaddingTop(4.5f).Hyperlink(company.PayLinkUrl).Text($"Pay now: {company.PayLinkUrl}").FontSize(Paper.Small).Bold().Underline();
+                            }
+                            if (isInv && doc.Payments.Count > 0)
+                            {
+                                Paper.Heading(c, "Payments received");
+                                c.Item().Table(t =>
+                                {
+                                    t.ColumnsDefinition(cd => { cd.RelativeColumn(1.2f); cd.RelativeColumn(1.5f); cd.RelativeColumn(1.8f); cd.RelativeColumn(1.2f); });
+                                    foreach (var p in doc.Payments.OrderBy(p => p.Date))
+                                    {
+                                        Paper.TdText(t, p.Date.ToString("MM/dd/yyyy"), size: 8.25f);
+                                        Paper.TdText(t, p.Method, size: 8.25f);
+                                        Paper.TdText(t, p.Reference, size: 8.25f);
+                                        Paper.TdText(t, p.Amount.ToString("C"), size: 8.25f);
+                                    }
+                                });
+                            }
+                            if (doc.SignatureImage is { Length: > 0 })
+                            {
+                                Paper.Heading(c, "Customer signature");
+                                c.Item().MaxHeight(52).Image(doc.SignatureImage).FitArea();
+                                c.Item().Text($"{doc.SignedByName} · {doc.SignedAt:MM/dd/yyyy}").FontSize(Paper.Small);
+                            }
+                        });
+                        var tot = new System.Collections.Generic.List<(string, string, bool)>
+                        {
+                            ("Subtotal", doc.Subtotal.ToString("C"), false),
+                            ($"{doc.TaxOption} ({doc.TaxRate:0.##}%)", doc.Tax.ToString("C"), false),
+                            ("Total", doc.Total.ToString("C"), true),
+                        };
+                        if (!isInv && doc.DepositPct > 0) tot.Add(($"Deposit requested ({doc.DepositPct:0.##}%)", doc.DepositAmount.ToString("C"), false));
+                        if (isInv) { tot.Add(("Paid", doc.AmountPaid.ToString("C"), false)); tot.Add(("Balance due", doc.Balance.ToString("C"), true)); }
+                        Paper.Totals(row.ConstantItem(191), tot);
                     });
 
-                    if (doc.Type == DocType.Invoice && doc.Payments.Count > 0)
+                    // Receipts appendix: each image on its own page, the first headed "Receipts:".
+                    for (int i = 0; i < receiptImages.Count; i++)
                     {
-                        col.Item().PaddingTop(14).Text("Payments received").Bold();
-                        col.Item().Table(table =>
-                        {
-                            table.ColumnsDefinition(columns =>
-                            {
-                                columns.RelativeColumn(1.5f);
-                                columns.RelativeColumn(1.5f);
-                                columns.RelativeColumn(2);
-                                columns.RelativeColumn(1.5f);
-                            });
-                            table.Header(header =>
-                            {
-                                header.Cell().Text("Date").Bold();
-                                header.Cell().Text("Method").Bold();
-                                header.Cell().Text("Reference").Bold();
-                                header.Cell().Text("Amount").Bold();
-                            });
-                            foreach (var p in doc.Payments.OrderBy(p => p.Date))
-                            {
-                                table.Cell().Text(p.Date.ToString("MM/dd/yyyy"));
-                                table.Cell().Text(p.Method);
-                                table.Cell().Text(p.Reference);
-                                table.Cell().Text(p.Amount.ToString("C"));
-                            }
-                        });
+                        col.Item().PageBreak();
+                        if (i == 0) col.Item().PaddingBottom(13.5f).Text("Receipts:").FontSize(19.5f).Bold();
+                        col.Item().MaxHeight(648).AlignCenter().Image(receiptImages[i].Bytes).FitArea();
                     }
-
-                    if (!string.IsNullOrWhiteSpace(doc.Notes))
+                    if (receiptFileNames.Count > 0)
                     {
-                        col.Item().PaddingTop(14).Text("Notes").Bold();
-                        col.Item().Text(doc.Notes);
-                    }
-                    col.Item().PaddingTop(8).Text("Terms").Bold();
-                    col.Item().Text(doc.Terms);
-
-                    if (doc.Type == DocType.Invoice && (qrBytes != null || !string.IsNullOrWhiteSpace(company.PaymentInstructions)))
-                    {
-                        col.Item().PaddingTop(16).BorderTop(1).PaddingTop(8).Row(row =>
-                        {
-                            row.RelativeItem().Column(c =>
-                            {
-                                c.Item().Text("Payment").Bold();
-                                if (!string.IsNullOrWhiteSpace(company.PaymentInstructions))
-                                    c.Item().Text(company.PaymentInstructions);
-                                if (company.PayLinkEnabled && !string.IsNullOrWhiteSpace(company.PayLinkUrl) && doc.Balance > 0)
-                                    c.Item().PaddingTop(4).Hyperlink(company.PayLinkUrl).Text($"Pay now: {company.PayLinkUrl}").FontColor(Colors.Blue.Darken2);
-                            });
-
-                            if (qrBytes != null)
-                                row.ConstantItem(90).Height(90).Image(qrBytes).FitArea();
-                        });
-                    }
-
-                    if (doc.SignatureImage is { Length: > 0 })
-                    {
-                        col.Item().PaddingTop(16).Column(c =>
-                        {
-                            c.Item().Text("Signature").Bold();
-                            c.Item().Height(60).Image(doc.SignatureImage).FitArea();
-                            c.Item().Text($"{doc.SignedByName}  -  {doc.SignedAt:MM/dd/yyyy h:mm tt}").FontSize(8);
-                        });
-                    }
-
-                    if (receiptImages.Count > 0 || receiptFileNames.Count > 0)
-                    {
-                        col.Item().PaddingTop(16).Column(c =>
-                        {
-                            c.Item().Text("Billed expense receipts").Bold();
-                            foreach (var (description, bytes) in receiptImages)
-                            {
-                                c.Item().PaddingTop(8).Text(description).FontSize(9).Italic();
-                                c.Item().Height(220).Image(bytes).FitArea();
-                            }
-                            foreach (var fileName in receiptFileNames)
-                                c.Item().PaddingTop(4).Text($"See attached file: {fileName}").FontSize(9);
-                        });
+                        if (receiptImages.Count == 0) { col.Item().PageBreak(); col.Item().PaddingBottom(13.5f).Text("Receipts:").FontSize(19.5f).Bold(); }
+                        foreach (var fileName in receiptFileNames)
+                            col.Item().PaddingTop(4).Text($"See attached file: {fileName}").FontSize(Paper.Small);
                     }
                 });
-
-                page.Footer().AlignCenter().Text(x =>
-                {
-                    x.Span("Generated by Handy Paper Forces").FontSize(8).FontColor(Colors.Grey.Medium);
-                });
+                Paper.Footer(page, company);
             });
         }).GeneratePdf(path);
 

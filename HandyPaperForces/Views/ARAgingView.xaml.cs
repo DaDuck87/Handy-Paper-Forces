@@ -10,4 +10,8 @@ public partial class ARAgingView : UserControl
         InitializeComponent();
         DataContext = new ARAgingViewModel();
     }
+
+    private void Print_Click(object sender, System.Windows.RoutedEventArgs e) =>
+        HandyPaperForces.Services.GridPdf.Export(System.Windows.Window.GetWindow(this), "Accounts Receivable Aging", $"As of {System.DateTime.Today:MM/dd/yyyy}",
+            (null, BucketGrid), ("Outstanding receivables", InvoiceGrid));
 }

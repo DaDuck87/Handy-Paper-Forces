@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -31,6 +32,27 @@ public partial class TimeEstimateEditWindow : Window
         }
         _vm.Save();
         HeaderText.Text = "Edit time estimate";
+    }
+
+    private void Print_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var c = _vm.Calc;
+            var lines = new System.Collections.Generic.List<HandyPaperForces.Services.EstimatePrintLine>();
+            if (c.Enabled)
+                lines.AddRange(c.Lines.Select(l => new HandyPaperForces.Services.EstimatePrintLine(l.Group, l.Name,
+                    string.IsNullOrWhiteSpace(l.Status) ? l.Note : l.Status, l.MinEach, l.QtyPer, l.ScalesBy, l.Included, l.Qty, l.Minutes)));
+            lines.AddRange(_vm.Items.Select(i => new HandyPaperForces.Services.EstimatePrintLine(
+                string.IsNullOrWhiteSpace(i.Group) ? "Added components" : i.Group, i.Name, "", i.MinutesPerUnit, 1, "Manual", true, i.Quantity, i.TotalMinutes)));
+            var inputs = c.Enabled
+                ? $"Panel {c.Width:0.##}\" × {c.Height:0.##}\" · Single {c.QtySingle:0.##} (×{c.MultSingle:0.##}) · Double {c.QtyDouble:0.##} (×{c.MultDouble:0.##}) · Triple {c.QtyTriple:0.##} (×{c.MultTriple:0.##}) · Units {c.Units:0.##} · Panels {c.Panels:0.##} · Structures {c.Structures:0.##}"
+                : null;
+            var path = HandyPaperForces.Services.TimeEstimatePdfBuilder.Generate(_vm.Name, _vm.Date, c.Enabled ? c.SelectedSystem?.Name : null, inputs, lines,
+                c.Enabled ? c.ShopHours : 8, c.Enabled ? c.Workers : _vm.CrewSize, _vm.TotalCost);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (System.Exception ex) { MessageBox.Show(this, "Couldn't make the PDF: " + ex.Message, "Time estimate", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private void Close_Click(object sender, RoutedEventArgs e)

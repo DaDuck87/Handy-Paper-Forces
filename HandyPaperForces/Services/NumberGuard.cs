@@ -15,7 +15,8 @@ public static class NumberGuard
     {
         var used = taken.ToHashSet();
         if (!used.Contains(wanted)) return wanted;
-        var next = (used.Count == 0 ? wanted : used.Max()) + 1;
+        var next = HandyPaperForces.Data.DocNumbers.Next(used);
+        if (next <= wanted && !used.Contains(wanted + 1)) next = wanted + 1;
         MessageBox.Show($"{label} #{wanted} was already used by another record saved while this one was open, so this one was saved as #{next}.",
             label + " number", MessageBoxButton.OK, MessageBoxImage.Information);
         return next;

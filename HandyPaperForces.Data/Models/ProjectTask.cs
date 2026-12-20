@@ -17,6 +17,8 @@ public class ProjectTask
     // schedule logic (ScheduleCascadeService) as the predecessor's EndDate + 1 day.
     public DateTime StartDate { get; set; } = DateTime.Today;
     public int DurationDays { get; set; } = 1;
+    /// <summary>Phase bar color (#RRGGBB) -- old app's phase color picker. Empty = default.</summary>
+    public string Color { get; set; } = "";
 
     // Set when the task was created by adding an assembly to the project.
     public int? ProjectAssemblyId { get; set; }

@@ -18,6 +18,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <WrapPanel>
                         <Button Content="+ New transaction" Style="{StaticResource AccentButton}" Click="NewTx_Click" Margin="0,0,8,8"/>
+                        <Button Content="Export stock CSV" Click="StockCsv_Click" Margin="0,0,8,8" ToolTip="Old Stock tab export: on hand, allocated, available, on order, reorder point, average cost and value"/>
                         <TextBlock Text="Search" VerticalAlignment="Center" Margin="8,0,6,8"/>
                         <TextBox x:Name="SearchBox" Width="200" TextChanged="Filter_Changed"/>
                         <CheckBox x:Name="ShortOnly" Content="Short or below reorder point only" VerticalAlignment="Center" Margin="10,0,0,8" Checked="Filter_Changed" Unchecked="Filter_Changed"/>

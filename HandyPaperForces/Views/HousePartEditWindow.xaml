@@ -79,6 +79,9 @@
                         <Button Content="+ Add" Command="{Binding AddBomItemCommand}"/>
                         <Button Content="Edit" Command="{Binding EditBomItemCommand}"/>
                         <Button Content="Remove" Command="{Binding RemoveBomItemCommand}" Background="#B4232D" Foreground="White"/>
+                        <Button Content="Release new revision" Click="Release_Click" Margin="16,0,0,0" ToolTip="Saves the current lines in the revision history and moves this part to the next revision"/>
+                        <Button Content="Revision history" Click="History_Click" ToolTip="Compare the current revision with an older one"/>
+                        <Button Content="Copy this BOM to..." Click="CopyBom_Click"/>
                     </StackPanel>
                     <DataGrid ItemsSource="{Binding BomItems}" SelectedItem="{Binding SelectedBomItem}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"

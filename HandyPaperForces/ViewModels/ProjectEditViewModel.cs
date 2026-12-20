@@ -111,6 +111,13 @@ public class ProjectEditViewModel : ViewModelBase
 
     public event Action? TasksChanged;
 
+    /// <summary>Adds tasks copied in from a template (old "Use as template...").</summary>
+    public void AppendTasks(System.Collections.Generic.IEnumerable<ProjectTaskViewModel> tasks)
+    {
+        foreach (var t in tasks) Tasks.Add(t);
+        TasksChanged?.Invoke();
+    }
+
     // ---- Assemblies & components ----
     public ObservableCollection<Assembly> LibraryAssemblies { get; } = new();
     private Assembly? _pickedAssembly;
@@ -201,7 +208,7 @@ public class ProjectEditViewModel : ViewModelBase
                     Id = t.Id, Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays,
                     IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner,
                     Status = string.IsNullOrWhiteSpace(t.Status) ? "Not started" : t.Status, Notes = t.Notes, EstimatedHours = t.EstimatedHours,
-                    BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride,
+                    BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride, Color = t.Color,
                 };
                 if (t.ProjectAssemblyId is int tpa && paById.TryGetValue(tpa, out var tfa)) vm.FromAssembly = tfa;
                 Tasks.Add(vm);
@@ -219,7 +226,7 @@ public class ProjectEditViewModel : ViewModelBase
         }
 
         if (id == null)
-            Number = (db.Projects.Select(p => (int?)p.Number).Max() ?? 0) + 1;
+            Number = DocNumbers.Next(db.Projects.Select(p => p.Number).ToList());
 
         RefreshAssemblyStats();
         AddSheetLineCommand = new RelayCommand(() => AddSheetItem(new SheetLineItem()));
@@ -409,7 +416,7 @@ public class ProjectEditViewModel : ViewModelBase
         return new Document
         {
             Type = type,
-            Number = (db.Documents.Where(d => d.Type == type).Select(d => (int?)d.Number).Max() ?? 1000) + 1,
+            Number = DocNumbers.Next(db.Documents.Where(d => d.Type == type).Select(d => d.Number).ToList()),
             Date = DateTime.Today,
             ClientId = c?.Id, CustomerName = c?.Name ?? "", CustomerCompany = c?.Company ?? "", CustomerContact = c?.Contact ?? "",
             CustomerAddress = c?.Address ?? "", CustomerPhone = c?.Phone ?? "", CustomerEmail = c?.Email ?? "",
@@ -487,6 +494,12 @@ public class ProjectEditViewModel : ViewModelBase
         entity.Name = Name.Trim();
         entity.ClientId = SelectedClient?.Id;
         entity.Location = Location.Trim();
+        // Old app: moving an existing project's start date moves its whole schedule by the same amount.
+        if (_id != null && entity.StartDate.Date != StartDate.Date && Tasks.Count > 0)
+        {
+            var shift = (StartDate.Date - entity.StartDate.Date).Days;
+            foreach (var t in Tasks) t.StartDate = t.StartDate.AddDays(shift);
+        }
         entity.StartDate = StartDate;
         entity.Status = Status;
         entity.Notes = Notes.Trim();
@@ -537,7 +550,7 @@ public class ProjectEditViewModel : ViewModelBase
                 Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays,
                 IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner, Status = t.Status,
                 Notes = t.Notes, EstimatedHours = t.EstimatedHours, BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd,
-                CriticalOverride = t.CriticalOverride,
+                CriticalOverride = t.CriticalOverride, Color = t.Color ?? "",
             };
             if (t.FromAssembly != null && paToEntity.TryGetValue(t.FromAssembly, out var tpa)) taskEntity.ProjectAssembly = tpa;
             entity.Tasks.Add(taskEntity);

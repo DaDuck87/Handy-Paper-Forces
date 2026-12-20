@@ -27,5 +27,33 @@ public partial class RfiEditWindow : Window
         DialogResult = true;
     }
 
+    private void Pdf_Click(object sender, RoutedEventArgs e) => MakePdf(false);
+    private void PdfEmail_Click(object sender, RoutedEventArgs e) => MakePdf(true);
+
+    private void MakePdf(bool email)
+    {
+        if (string.IsNullOrWhiteSpace(_vm.Model.Subject))
+        {
+            MessageBox.Show("Subject is required.", "Missing info", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        _vm.Save();
+        try
+        {
+            var path = HandyPaperForces.Services.RfqRfiPdfBuilder.GenerateRfi(_vm.Model.Id);
+            if (email)
+            {
+                using var db = new HandyPaperForces.Data.AppDbContext();
+                var co = db.Companies.Find(1);
+                var proj = _vm.SelectedProject?.Name;
+                HandyPaperForces.Services.RfqRfiPdfBuilder.Email(_vm.Model.ToEmail, $"{co?.Name} Request for Information #{_vm.Model.Number}",
+                    $"Hello,\n\nAttached is request for information #{_vm.Model.Number}{(string.IsNullOrWhiteSpace(proj) ? "" : $" for {proj}")}.\n\nThank you,\n{co?.Name}\n{co?.Phone}", path);
+            }
+            else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (System.Exception ex) { MessageBox.Show(this, "Couldn't make the PDF: " + ex.Message, "RFI PDF", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        DialogResult = true;
+    }
+
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
 }

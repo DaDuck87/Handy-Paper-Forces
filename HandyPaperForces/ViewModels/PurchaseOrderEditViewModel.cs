@@ -109,7 +109,7 @@ public class PurchaseOrderEditViewModel : ViewModelBase
         }
         else
         {
-            Number = (db.PurchaseOrders.Select(po => (int?)po.Number).Max() ?? 4999) + 1;
+            Number = DocNumbers.Next(db.PurchaseOrders.Select(po => po.Number).ToList());
             if (presetVendorId is int pv) _selectedVendor = Vendors.FirstOrDefault(v => v.Id == pv);
             if (presetProjectId is int pp) _selectedProject = Projects.FirstOrDefault(p => p.Id == pp);
             if (_selectedVendor?.LeadDays > 0) _deliveryDate = DateTime.Today.AddDays(_selectedVendor.LeadDays);

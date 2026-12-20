@@ -14,7 +14,7 @@ public static class BackupService
     {
         get
         {
-            var folder = Path.Combine(AppDbContext.DataFolder, "backups");
+            var folder = AppConfig.GetBackupFolder() ?? Path.Combine(AppDbContext.DataFolder, "backups");
             Directory.CreateDirectory(folder);
             return folder;
         }

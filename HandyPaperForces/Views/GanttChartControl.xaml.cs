@@ -19,20 +19,6 @@ using Colors = QuestPDF.Helpers.Colors;
 namespace HandyPaperForces.Views;
 
 /// <summary>One row on the Gantt chart.</summary>
-public class GanttRow
-{
-    public string Label { get; set; } = "";
-    public DateTime Start { get; set; }
-    public DateTime End { get; set; }
-    public string Kind { get; set; } = "task"; // task, phase, milestone, header
-    public int Percent { get; set; }
-    public bool Critical { get; set; }
-    public bool Late { get; set; }
-    public DateTime? BaselineStart { get; set; }
-    public DateTime? BaselineEnd { get; set; }
-    public int Indent { get; set; }
-    public string Tip { get; set; } = "";
-}
 
 public partial class GanttChartControl : UserControl
 {
@@ -56,6 +42,8 @@ public partial class GanttChartControl : UserControl
 
     public void RenderRows(IList<GanttRow> rows, string emptyText = "No tasks yet. Use + Add task.")
     {
+        _lastRows = rows;
+        _emptyText = emptyText;
         RootCanvas.Children.Clear();
         var dated = rows.Where(r => r.Kind != "header").ToList();
         if (dated.Count == 0)
@@ -72,7 +60,12 @@ public partial class GanttChartControl : UserControl
         var minDate = dated.Min(t => t.BaselineStart is DateTime b && b < t.Start ? b : t.Start).Date.AddDays(-1);
         var maxDate = dated.Max(t => t.BaselineEnd is DateTime b && b > t.End ? b : t.End).Date.AddDays(1);
         var totalDays = Math.Max(1, (maxDate - minDate).Days + 1);
-        _dayWidth = totalDays > 240 ? 6 : totalDays > 120 ? 10 : totalDays > 60 ? 16 : 22;
+        _dayWidth = (ScaleBox?.SelectedIndex ?? 0) switch
+        {
+            1 => 40, 2 => 16, 3 => 5, 4 => 2,   // old Day / Week / Month / Quarter scales (pixels per day)
+            _ => totalDays > 240 ? 6 : totalDays > 120 ? 10 : totalDays > 60 ? 16 : 22,
+        };
+        _minDate = minDate;
 
         double bodyH = rows.Count * RowHeight;
         RootCanvas.Width = LabelWidth + totalDays * _dayWidth + 20;
@@ -154,13 +147,14 @@ public partial class GanttChartControl : UserControl
             double bx = X(t.Start), bw = Math.Max(_dayWidth * 0.6, X(t.End) - X(t.Start) + _dayWidth - 2);
             if (t.Kind == "phase")
             {
-                var ph = new Rectangle { Width = bw, Height = 7, Fill = Res("DarkBrush"), ToolTip = t.Tip };
+                var phFill = Hex(t.Color) ?? Res("DarkBrush");
+                var ph = new Rectangle { Width = bw, Height = 7, Fill = phFill, ToolTip = t.Tip };
                 Canvas.SetLeft(ph, bx);
                 Canvas.SetTop(ph, y + 8);
                 RootCanvas.Children.Add(ph);
                 foreach (var ex in new[] { bx, bx + bw - 5 })
                 {
-                    var cap = new Rectangle { Width = 5, Height = 13, Fill = Res("DarkBrush") };
+                    var cap = new Rectangle { Width = 5, Height = 13, Fill = phFill };
                     Canvas.SetLeft(cap, ex);
                     Canvas.SetTop(cap, y + 8);
                     RootCanvas.Children.Add(cap);
@@ -170,7 +164,7 @@ public partial class GanttChartControl : UserControl
 
             var bar = new Rectangle
             {
-                Width = bw, Height = RowHeight - 10, Fill = accent, Opacity = 0.85, RadiusX = 3, RadiusY = 3, ToolTip = t.Tip,
+                Width = bw, Height = RowHeight - 10, Fill = Hex(t.Color) ?? StatusBrush(t) ?? accent, Opacity = 0.85, RadiusX = 3, RadiusY = 3, ToolTip = t.Tip,
                 Stroke = outline, StrokeThickness = outline == null ? 0 : 2,
             };
             Canvas.SetLeft(bar, bx);
@@ -201,62 +195,71 @@ public partial class GanttChartControl : UserControl
         RootCanvas.Children.Add(e);
     }
 
+    /// <summary>Old app's bar colors by status: grey not started, blue in progress, green complete, red blocked.</summary>
+    private static Brush? StatusBrush(GanttRow t)
+    {
+        if (string.IsNullOrEmpty(t.Status) && t.Percent == 0) return null;
+        var s = t.Status.ToLowerInvariant();
+        return Hex(t.Percent >= 100 || s is "complete" or "completed" or "done" ? "#2E9E5B" : s == "blocked" ? "#D64545"
+            : s == "in progress" || t.Percent > 0 ? "#0038A8" : "#8A97A8");
+    }
+
+    private static Brush? Hex(string? hex)
+    {
+        if (string.IsNullOrWhiteSpace(hex)) return null;
+        try { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return b; } catch { return null; }
+    }
+
     private Brush Res(string key) => TryFindResource(key) as Brush ?? Brushes.SteelBlue;
 
-    /// <summary>Saves the chart as a landscape PDF (scaled to fit the page width) and returns its path.</summary>
+    private IList<GanttRow> _lastRows = new List<GanttRow>();
+    private string _emptyText = "No tasks yet. Use + Add task.";
+    private DateTime _minDate = DateTime.Today;
+
+    private void Scale_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded) RenderRows(_lastRows, _emptyText);
+    }
+
+    private void Today_Click(object sender, RoutedEventArgs e)
+    {
+        var x = LabelWidth + (DateTime.Today - _minDate).Days * _dayWidth;
+        Scroller.ScrollToHorizontalOffset(Math.Max(0, x - 140 - LabelWidth));
+    }
+
+    private void PopOut_Click(object sender, RoutedEventArgs e)
+    {
+        var owner = Window.GetWindow(this);
+        var chart = new GanttChartControl();
+        chart.PopOutButton.Visibility = Visibility.Collapsed;
+        var w = new Window
+        {
+            Title = owner?.Title is { Length: > 0 } t ? $"Gantt · {t}" : "Gantt", Width = 1600, Height = 900, MinWidth = 900, MinHeight = 500,
+            Content = chart, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterScreen, Background = Res("BgBrush"),
+        };
+        chart.ScaleBox.SelectedIndex = ScaleBox.SelectedIndex;
+        chart.RenderRows(_lastRows, _emptyText);
+        w.Show();
+    }
+
+    /// <summary>Saves the chart as a PDF drawn like the old app's printed Gantt sheet (Services/GanttPdfSheet) and returns its path.</summary>
     public string ExportPdf(string title, string subtitle)
     {
-        RootCanvas.UpdateLayout();
-        int w = (int)Math.Ceiling(RootCanvas.Width), h = (int)Math.Ceiling(RootCanvas.Height);
-        if (double.IsNaN(RootCanvas.Width) || w < 10) { w = 400; h = 60; }
-        var rtb = new RenderTargetBitmap(w * 2, h * 2, 192, 192, PixelFormats.Pbgra32);
-        var visual = new DrawingVisual();
-        using (var dc = visual.RenderOpen())
-        {
-            dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, w, h));
-            dc.DrawRectangle(new VisualBrush(RootCanvas) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, w, h));
-        }
-        rtb.Render(visual);
-        var enc = new PngBitmapEncoder();
-        enc.Frames.Add(BitmapFrame.Create(rtb));
-        using var ms = new MemoryStream();
-        enc.Save(ms);
-        var png = ms.ToArray();
-
-        QuestPDF.Settings.License = LicenseType.Community;
         var safe = string.Concat(title.Select(c => char.IsLetterOrDigit(c) ? c : '-'));
         var path = System.IO.Path.Combine(AppDbContext.PdfFolder, $"Gantt-{safe}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
-        QuestPDF.Fluent.Document.Create(doc => doc.Page(page =>
-        {
-            page.Size(PageSizes.Letter.Landscape());
-            page.Margin(24);
-            page.Header().Column(c =>
-            {
-                c.Item().Text(title).FontSize(16).Bold().FontColor("#0038A8");
-                c.Item().Text(subtitle).FontSize(9).FontColor(Colors.Grey.Darken1);
-                c.Item().PaddingTop(4).LineHorizontal(2).LineColor("#FF5910");
-            });
-            page.Content().PaddingTop(8).Image(png).FitArea();
-            page.Footer().Text("Orange outline = critical path · red outline = late · dashed orange line = today · grey line = baseline").FontSize(8).FontColor(Colors.Grey.Darken1);
-        })).GeneratePdf(path);
+        HandyPaperForces.Services.GanttPdfSheet.Generate(path, title, _lastRows);
         return path;
     }
 
-    /// <summary>Sends the chart to a printer (scaled to fit the page).</summary>
+    /// <summary>Print: opens the printable Gantt sheet (same layout as the old app's printed Gantt) so it can be printed from the PDF viewer.</summary>
     public void Print(string title)
     {
-        var dlg = new PrintDialog();
-        if (dlg.ShowDialog() != true) return;
-        var w = RootCanvas.Width; var h = RootCanvas.Height;
-        if (double.IsNaN(w) || double.IsNaN(h) || w <= 0 || h <= 0) return;
-        var scale = Math.Min(dlg.PrintableAreaWidth / w, dlg.PrintableAreaHeight / h);
-        var visual = new DrawingVisual();
-        using (var dc = visual.RenderOpen())
+        try
         {
-            dc.PushTransform(new ScaleTransform(Math.Min(1, scale), Math.Min(1, scale)));
-            dc.DrawRectangle(new VisualBrush(RootCanvas) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, w, h));
+            var path = ExportPdf(title, "");
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
         }
-        dlg.PrintVisual(visual, title);
+        catch (Exception ex) { MessageBox.Show("Couldn't make the printable Gantt: " + ex.Message, "Print Gantt", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 }
 
@@ -276,6 +279,12 @@ public static class GanttBuilder
                 foreach (var c in tasks.Where(c => children.Contains(c) && c.Phase == t).OrderBy(c => c.StartDate))
                     rows.Add(Row(c, crit, 1));
         }
+        var idx = new Dictionary<object, int>();
+        for (int i = 0; i < rows.Count; i++) if (rows[i].Source != null) idx[rows[i].Source!] = i;
+        foreach (var r in rows)
+            if (r.Source is ProjectTaskViewModel tv)
+                foreach (var d in tv.Deps)
+                    if (idx.TryGetValue(d.Task, out var pi)) r.Preds.Add((pi, d.Type));
         return rows;
     }
 
@@ -284,7 +293,8 @@ public static class GanttBuilder
         Label = t.Name, Start = t.StartDate, End = t.EndDate, Indent = indent,
         Kind = t.IsPhase ? "phase" : t.IsMilestone ? "milestone" : "task",
         Percent = t.PercentComplete, Critical = crit.Contains(t), Late = t.IsLate,
-        BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd,
+        BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, Status = t.Status, Source = t,
+        Color = t.IsPhase && !string.IsNullOrWhiteSpace(t.Color) ? t.Color : null,
         Tip = $"{t.Name}\n{t.StartDate:MM/dd/yyyy} - {t.EndDate:MM/dd/yyyy} ({t.DurationDays}d) · {t.PercentComplete}% · {t.Status}" +
               (string.IsNullOrWhiteSpace(t.Owner) ? "" : $"\nOwner: {t.Owner}"),
     };

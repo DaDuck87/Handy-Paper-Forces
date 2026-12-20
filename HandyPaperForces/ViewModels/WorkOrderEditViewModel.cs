@@ -215,7 +215,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         }
         else
         {
-            Number = (db.WorkOrders.Select(w => (int?)w.Number).Max() ?? 2999) + 1;
+            Number = DocNumbers.Next(db.WorkOrders.Select(w => w.Number).ToList());
             _selectedProject = Projects.FirstOrDefault(p => p != null && p.Id == presetProjectId);
         }
 
@@ -437,7 +437,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         var inv = new Document
         {
             Type = DocType.Invoice,
-            Number = (db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => (int?)d.Number).Max() ?? 1000) + 1,
+            Number = DocNumbers.Next(db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => d.Number).ToList()),
             Date = DateTime.Today, ClientId = client?.Id,
             CustomerName = client?.Name ?? "", CustomerCompany = client?.Company ?? "", CustomerContact = client?.Contact ?? "",
             CustomerAddress = client?.Address ?? "", CustomerPhone = client?.Phone ?? "", CustomerEmail = client?.Email ?? "",

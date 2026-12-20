@@ -241,9 +241,11 @@
                                 <TextBlock Text="Automatic backups" Style="{StaticResource H2}"/>
                                 <TextBlock Style="{StaticResource Caption}" Text="A backup is saved each day you use the app; the last 30 days are kept. To restore one, select it and click Restore. User accounts are kept, and your current data is backed up first."/>
                                 <TextBlock Text="{Binding LastBackupText}" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding BackupFolderText, Mode=OneWay}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <Button Content="Back up now" Style="{StaticResource AccentButton}" Command="{Binding BackupNowCommand}"/>
                                     <Button Content="Open backups folder" Command="{Binding OpenBackupsFolderCommand}"/>
+                                    <Button Content="Change backup folder" Command="{Binding ChangeBackupFolderCommand}"/>
                                     <Button Content="Restore selected backup" Command="{Binding RestoreBackupCommand}"/>
                                 </StackPanel>
                                 <DataGrid ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" Height="200"

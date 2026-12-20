@@ -57,6 +57,8 @@ public class AppDbContext : DbContext
     public DbSet<AssemblyTask> AssemblyTasks => Set<AssemblyTask>();
     public DbSet<ProjectAssembly> ProjectAssemblies => Set<ProjectAssembly>();
     public DbSet<ProjectComponent> ProjectComponents => Set<ProjectComponent>();
+    public DbSet<BomRevision> BomRevisions => Set<BomRevision>();
+    public DbSet<TaskTemplate> TaskTemplates => Set<TaskTemplate>();
 
     /// <summary>Username written into the activity log / trash. Set by the app at sign-in.</summary>
     public static string CurrentUserName { get; set; } = "";

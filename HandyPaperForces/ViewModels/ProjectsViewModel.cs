@@ -8,16 +8,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HandyPaperForces.ViewModels;
 
+/// <summary>A project on the list, with the old list's money columns (owners only).</summary>
+public class ProjectListRow
+{
+    public Project Project { get; init; } = null!;
+    public int Number => Project.Number;
+    public string Name => Project.Name;
+    public string ClientName => Project.Client?.Name ?? "";
+    public string Location => Project.Location;
+    public System.DateTime StartDate => Project.StartDate;
+    public System.DateTime? EndDate => Project.EndDate;
+    public string Status => Project.Status;
+    /// <summary>Contract value, or the estimate sheet's price when there is no contract value.</summary>
+    public decimal ContractOrEstimate { get; init; }
+    public decimal Billed { get; init; }
+    public decimal Received { get; init; }
+    public decimal Spent { get; init; }
+    public decimal ProfitToDate => Received - Spent;
+}
+
 public class ProjectsViewModel : ViewModelBase
 {
-    public ObservableCollection<Project> Projects { get; } = new();
+    public ObservableCollection<ProjectListRow> Projects { get; } = new();
 
-    private Project? _selected;
-    public Project? Selected
+    private ProjectListRow? _selectedRow;
+    public ProjectListRow? SelectedRow
     {
-        get => _selected;
-        set => Set(ref _selected, value);
+        get => _selectedRow;
+        set { if (Set(ref _selectedRow, value)) { EditCommand?.RaiseCanExecuteChanged(); DeleteCommand?.RaiseCanExecuteChanged(); } }
     }
+    public Project? Selected => SelectedRow?.Project;
+    public bool ShowMoney => Services.CurrentSession.IsAdmin;
 
     public string[] StatusFilters { get; } = new[] { "All statuses", "Open (not done)" }.Concat(Project.Statuses).ToArray();
     private string _statusFilter = "Open (not done)";
@@ -42,12 +63,23 @@ public class ProjectsViewModel : ViewModelBase
         Projects.Clear();
         using var db = new AppDbContext();
         var q = (Search ?? "").Trim().ToLowerInvariant();
-        foreach (var p in db.Projects.Include(p => p.Client).OrderByDescending(p => p.StartDate).ToList())
+        foreach (var p in db.Projects.Include(p => p.Client).Include(p => p.SheetLines).OrderByDescending(p => p.StartDate).ToList())
         {
             if (StatusFilter == "Open (not done)" && (p.Status == "Completed" || p.Status == "Cancelled")) continue;
             if (StatusFilter != "All statuses" && StatusFilter != "Open (not done)" && p.Status != StatusFilter) continue;
             if (q.Length > 0 && !($"{p.Number} {p.Name} {p.Location} {p.Client?.Name} {p.Notes}").ToLowerInvariant().Contains(q)) continue;
-            Projects.Add(p);
+            decimal billed = 0, received = 0, spent = 0;
+            if (ShowMoney)
+            {
+                try { var f = Services.ProjectFinance.Build(p.Id); billed = f.Billed; received = f.Received; spent = f.Spent; } catch { }
+            }
+            var direct = p.SheetLines.Sum(l => l.Amount);
+            var sheetPrice = direct * (1 + p.SheetContingency / 100m) * (1 + p.SheetMarkup / 100m);
+            Projects.Add(new ProjectListRow
+            {
+                Project = p, Billed = billed, Received = received, Spent = spent,
+                ContractOrEstimate = p.ContractValue > 0 ? p.ContractValue : System.Math.Round(sheetPrice, 2),
+            });
         }
     }
 

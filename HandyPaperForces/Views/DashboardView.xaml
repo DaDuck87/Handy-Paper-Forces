@@ -32,9 +32,22 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
-            <TextBlock Text="{Binding WelcomeText}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
-            <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="16,0,0,0"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding WelcomeText}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
+                <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="16,0,0,0"/>
+            </StackPanel>
+            <!-- Quick actions: the old app's "+ Estimate / + Project / ..." bar -->
+            <WrapPanel Margin="0,10,0,0">
+                <Button Content="+ Estimate" Click="Quick_Click" Tag="estimate" Style="{StaticResource AccentButton}"/>
+                <Button Content="+ Project" Click="Quick_Click" Tag="project"/>
+                <Button Content="+ Work Order" Click="Quick_Click" Tag="wo"/>
+                <Button Content="+ Invoice" Click="Quick_Click" Tag="invoice" Style="{StaticResource AccentButton}"/>
+                <Button Content="+ Client" Click="Quick_Click" Tag="client"/>
+                <Button x:Name="NewEmployeeButton" Content="+ Employee" Click="Quick_Click" Tag="employee"/>
+                <Button Content="Time Clock" Click="Quick_Click" Tag="time" Margin="16,0,0,0"/>
+                <Button Content="Settings" Click="Quick_Click" Tag="settings"/>
+            </WrapPanel>
         </StackPanel>
 
         <!-- Hero + this month's money, as on the original dashboard -->
@@ -114,7 +127,7 @@
         <Border Grid.Row="3" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch"
                 Visibility="{Binding HasOverdue, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
-                <TextBlock Text="Overdue invoices" FontWeight="Bold" Margin="0,0,0,8" Foreground="#B4232D"/>
+                <TextBlock Text="{Binding OverdueTitle}" FontWeight="Bold" Margin="0,0,0,8" Foreground="#B4232D"/>
                 <DataGrid ItemsSource="{Binding Overdue}" SelectedItem="{Binding SelectedOverdue}" MouseDoubleClick="Overdue_DoubleClick"
                           AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
                     <DataGrid.Columns>
@@ -131,7 +144,27 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="4" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch">
+        <StackPanel Grid.Row="4">
+        <Border Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch"
+                Visibility="{Binding HasDueSoon, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <TextBlock Text="{Binding DueSoonTitle}" FontWeight="Bold" Margin="0,0,0,8"/>
+                <DataGrid ItemsSource="{Binding DueSoon}" SelectedItem="{Binding SelectedDueSoon}" MouseDoubleClick="DueSoon_DoubleClick"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="200">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Invoice" Binding="{Binding Number, StringFormat=#{0}}" Width="0.6*"/>
+                        <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="1.6*"/>
+                        <DataGridTextColumn Header="Due" Binding="{Binding EffectiveDue, StringFormat=d}" Width="0.8*"/>
+                        <DataGridTextColumn Header="Balance" Binding="{Binding Balance, StringFormat=C}" Width="0.8*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button Content="Open" Click="DueSoon_DoubleClick"/>
+                    <Button Content="Email reminder" Command="{Binding RemindDueSoonCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch">
             <StackPanel>
                 <TextBlock Text="Recent documents" FontWeight="Bold" Margin="0,0,0,8"/>
                 <DataGrid ItemsSource="{Binding RecentDocuments}" SelectedItem="{Binding SelectedRecent}" MouseDoubleClick="Recent_DoubleClick"
@@ -149,6 +182,7 @@
                            Visibility="{Binding HasNoDocuments, Converter={StaticResource BoolToVisibility}}"/>
             </StackPanel>
         </Border>
+        </StackPanel>
 
         <Border Grid.Row="5" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch">
             <Grid>

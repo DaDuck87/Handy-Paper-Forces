@@ -97,6 +97,8 @@ public class DocumentEditViewModel : ViewModelBase
     // ---- Conversions (estimates) ----
     public RelayCommand ConvertToInvoiceCommand { get; }
     public RelayCommand ConvertToWorkOrderCommand { get; }
+    /// <summary>Old app: the "Time &amp; Parts Estimate" panel inside an estimate. Opens (or makes) the time estimate tied to this estimate.</summary>
+    public RelayCommand TimeEstimateCommand { get; }
     public RelayCommand ConvertToProjectCommand { get; }
     public RelayCommand SavePdfAndEmailCommand { get; }
     public RelayCommand RepeatMonthlyCommand { get; }
@@ -188,7 +190,8 @@ public class DocumentEditViewModel : ViewModelBase
         }
     }
 
-    public string[] RecurrenceFrequencyOptions { get; } = { "Weekly", "Monthly", "Quarterly", "Yearly" };
+    public static readonly string[] Frequencies = { "Weekly", "Monthly", "Every 2 months", "Quarterly", "Every 6 months", "Yearly" };
+    public string[] RecurrenceFrequencyOptions => Frequencies;
 
     private string _recurrenceFrequency = "Monthly";
     public string RecurrenceFrequency { get => _recurrenceFrequency; set => Set(ref _recurrenceFrequency, value); }
@@ -331,8 +334,7 @@ public class DocumentEditViewModel : ViewModelBase
         }
         else
         {
-            var max = db.Documents.Where(d => d.Type == type).Select(d => (int?)d.Number).Max() ?? (type == DocType.Invoice ? 1000 : 2000);
-            Number = max + 1;
+            Number = DocNumbers.Next(db.Documents.Where(d => d.Type == type).Select(d => d.Number).ToList());
             if (presetClientId is int pc) SelectedClient = Clients.FirstOrDefault(c => c.Id == pc);
             var co = db.Companies.Find(1);
             Notes = $"Thank you for choosing {(string.IsNullOrWhiteSpace(co?.Name) ? "Handy Force LLC" : co!.Name)}.";
@@ -391,6 +393,7 @@ public class DocumentEditViewModel : ViewModelBase
         SavePdfAndEmailCommand = new RelayCommand(SavePdfAndEmail, () => IsSaved);
         ConvertToInvoiceCommand = new RelayCommand(() => Convert("invoice"), () => IsSaved && Type == DocType.Estimate);
         ConvertToWorkOrderCommand = new RelayCommand(() => Convert("workorder"), () => IsSaved && Type == DocType.Estimate);
+        TimeEstimateCommand = new RelayCommand(OpenTimeEstimate, () => Type == DocType.Estimate);
         ConvertToProjectCommand = new RelayCommand(() => Convert("project"), () => IsSaved && Type == DocType.Estimate);
         RepeatMonthlyCommand = new RelayCommand(() =>
         {
@@ -408,6 +411,54 @@ public class DocumentEditViewModel : ViewModelBase
         };
     }
 
+    private void OpenTimeEstimate()
+    {
+        Save();
+        if (_id is not int docId) return;
+        int teId;
+        using (var db = new AppDbContext())
+        {
+            var te = db.TimeEstimates.FirstOrDefault(t => t.DocumentId == docId);
+            if (te == null)
+            {
+                var co = db.Companies.Find(1);
+                te = new TimeEstimate
+                {
+                    Name = string.IsNullOrWhiteSpace(Job) ? $"Estimate #{Number}" : $"Estimate #{Number} – {Job.Trim()}",
+                    Date = DateTime.Today, DocumentId = docId, ClientId = SelectedClient?.Id, ProjectId = SelectedProject?.Id,
+                    LaborRatePerHour = co?.LaborRate1 ?? 85, AdditionalLaborRatePerHour = co?.LaborRate2 ?? 50, CrewSize = 1,
+                    Notes = $"Time & parts estimate for Estimate #{Number}",
+                };
+                db.TimeEstimates.Add(te);
+                db.SaveChanges();
+            }
+            teId = te.Id;
+        }
+        new TimeEstimateEditWindow(teId) { Owner = Application.Current.MainWindow }.ShowDialog();
+    }
+
+    /// <summary>Old app's woFromEstimate: labor/service lines become the checklist, material lines the materials list.</summary>
+    private static WorkOrder WorkOrderFromEstimate(AppDbContext db, Document est)
+    {
+        var work = est.Items.Where(i => i.Category != "Material" && !string.IsNullOrWhiteSpace(i.Description)).ToList();
+        var mats = est.Items.Where(i => i.Category == "Material" && !string.IsNullOrWhiteSpace(i.Description)).ToList();
+        var wo = new WorkOrder
+        {
+            Number = DocNumbers.Next(db.WorkOrders.Select(w => w.Number).ToList()),
+            Date = DateTime.Today, ClientId = est.ClientId, ProjectId = est.ProjectId,
+            Job = est.Job,
+            Description = $"Work per Estimate #{est.Number}.",
+            Materials = string.Join(Environment.NewLine, mats.Select(i => $"{i.Qty:0.##} × {i.Description}")),
+            Notes = $"From estimate #{est.Number}",
+            SourceEstimateId = est.Id,
+        };
+        int n = 0;
+        foreach (var i in work) wo.Tasks.Add(new WorkOrderTask { Text = i.Description, Done = false, SortOrder = n++ });
+        db.WorkOrders.Add(wo);
+        db.SaveChanges();
+        return wo;
+    }
+
     /// <summary>Estimate → invoice / work order / project (the old app's Convert buttons).</summary>
     private void Convert(string target)
     {
@@ -423,7 +474,7 @@ public class DocumentEditViewModel : ViewModelBase
                 var inv = new Document
                 {
                     Type = DocType.Invoice,
-                    Number = (db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => (int?)d.Number).Max() ?? 1000) + 1,
+                    Number = DocNumbers.Next(db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => d.Number).ToList()),
                     Date = DateTime.Today,
                     ClientId = est.ClientId, CustomerName = est.CustomerName, CustomerCompany = est.CustomerCompany,
                     CustomerContact = est.CustomerContact, CustomerAddress = est.CustomerAddress, CustomerPhone = est.CustomerPhone,
@@ -441,34 +492,55 @@ public class DocumentEditViewModel : ViewModelBase
             }
             case "workorder":
             {
-                var wo = new WorkOrder
+                // Like the old app: an estimate that already has a work order opens it instead of making another.
+                var existingWo = db.WorkOrders.FirstOrDefault(w => w.SourceEstimateId == est.Id);
+                if (existingWo != null)
                 {
-                    Number = (db.WorkOrders.Select(w => (int?)w.Number).Max() ?? 2999) + 1,
-                    Date = DateTime.Today, ClientId = est.ClientId, ProjectId = est.ProjectId,
-                    Job = string.IsNullOrWhiteSpace(est.Job) ? $"Estimate #{est.Number}" : est.Job,
-                    Description = string.Join(Environment.NewLine, est.Items.Select(i => $"{i.Qty:0.##} x {i.Description}")),
-                    Notes = $"From estimate #{est.Number}",
-                    SourceEstimateId = est.Id,
-                };
-                db.WorkOrders.Add(wo);
+                    new WorkOrderEditWindow(existingWo.Id, null) { Owner = Application.Current.MainWindow }.ShowDialog();
+                    return;
+                }
+                var wo = WorkOrderFromEstimate(db, est);
+                est.Status = "Converted";
                 db.SaveChanges();
+                Status = "Converted";
                 message = $"Work order #{wo.Number} was created from this estimate.";
                 new WorkOrderEditWindow(wo.Id, null) { Owner = Application.Current.MainWindow }.ShowDialog();
                 break;
             }
             default:
             {
+                if (est.ProjectId is int linked && db.Projects.Any(p => p.Id == linked))
+                {
+                    new ProjectEditWindow(linked) { Owner = Application.Current.MainWindow }.ShowDialog();
+                    return;
+                }
+                var custName = string.IsNullOrWhiteSpace(est.CustomerName) ? "Project" : est.CustomerName.Trim();
                 var pr = new Project
                 {
-                    Number = (db.Projects.Select(p => (int?)p.Number).Max() ?? 0) + 1,
-                    Name = string.IsNullOrWhiteSpace(est.Job) ? $"{est.CustomerName} - Estimate #{est.Number}".Trim(' ', '-') : est.Job,
+                    Number = DocNumbers.Next(db.Projects.Select(p => p.Number).ToList()),
+                    Name = string.IsNullOrWhiteSpace(est.Job) ? custName : $"{custName} – {est.Job.Trim()}",
+                    Location = est.Job.Trim(),
                     ClientId = est.ClientId, StartDate = DateTime.Today, Status = "Planning",
-                    ContractValue = est.Total, Notes = $"From estimate #{est.Number}",
+                    // Old app: the contract value is the estimate's subtotal (before tax).
+                    ContractValue = Math.Round(est.Subtotal, 2), Notes = $"Converted from Estimate #{est.Number}",
+                    SheetContingency = 0, SheetMarkup = 0,
                 };
+                int order = 0;
+                foreach (var it in est.Items.Where(i => !string.IsNullOrWhiteSpace(i.Description)))
+                    pr.SheetLines.Add(new ProjectSheetLine
+                    {
+                        SortOrder = order++,
+                        Category = it.Category == "Material" ? "Materials" : it.Category == "Labor / Service" ? "Labor" : "Other",
+                        Description = it.Description, Qty = it.Qty, Unit = "ea", UnitCost = 0,
+                    });
                 db.Projects.Add(pr);
                 db.SaveChanges();
                 est.ProjectId = pr.Id;
+                est.Status = "Converted";
+                // Work orders made from this estimate move to the new project too.
+                foreach (var w in db.WorkOrders.Where(w => w.SourceEstimateId == est.Id && w.ProjectId == null)) w.ProjectId = pr.Id;
                 db.SaveChanges();
+                Status = "Converted";
                 _selectedProject = null;
                 Projects.Add(pr);
                 SelectedProject = pr;
@@ -607,6 +679,14 @@ public class DocumentEditViewModel : ViewModelBase
         db.SaveChanges();
 
         if (wasNew) _id = entity.Id;
+
+        // Old app: saving an estimate as Approved creates its work order automatically (once).
+        if (Type == DocType.Estimate && Status == "Approved" && !db.WorkOrders.Any(w => w.SourceEstimateId == entity.Id))
+        {
+            var wo = WorkOrderFromEstimate(db, entity);
+            MessageBox.Show($"Estimate approved: work order #{wo.Number} was created for it.", "Work order created",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }
 
         // New payment rows now have Ids; remember them so the next save updates instead of re-adding.
         foreach (var (vm, row) in newPayments) vm.Id = row.Id;

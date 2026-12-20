@@ -21,83 +21,57 @@ public static class PurchaseOrderPdfBuilder
         var po = db.PurchaseOrders.Include(o => o.Items).Include(o => o.Vendor).Include(o => o.Project).First(o => o.Id == purchaseOrderId);
         var path = Path.Combine(AppDbContext.JobFolder(po.Vendor?.Name ?? "(no vendor)", po.Project?.Name, "Vendors"), $"PurchaseOrder-{po.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
 
+        // Old app's PMPreview for a purchase order (no logo on these forms in the old program).
         QuestPDF.Fluent.Document.Create(doc => doc.Page(page =>
         {
-            page.Size(PageSizes.Letter);
-            page.Margin(40);
-            page.DefaultTextStyle(x => x.FontSize(10));
-            page.Header().Column(col =>
+            Paper.Setup(page);
+            page.Content().Column(col =>
             {
-                col.Item().Row(row =>
+                Paper.Head(col.Item(), co, false, "Purchase Order", $"#{po.Number}", new[]
                 {
-                    row.RelativeItem().Column(h =>
-                    {
-                        h.Item().Text(co.Name).FontSize(18).Bold().FontColor("#0038A8");
-                        if (!string.IsNullOrWhiteSpace(co.Address)) h.Item().Text(co.Address).FontSize(9);
-                        h.Item().Text(string.Join(" · ", new[] { co.Phone, co.Email }.Where(s => !string.IsNullOrWhiteSpace(s)))).FontSize(9);
-                    });
-                    row.ConstantItem(200).AlignRight().Column(h =>
-                    {
-                        h.Item().AlignRight().Text("PURCHASE ORDER").FontSize(15).Bold();
-                        h.Item().AlignRight().Text($"#{po.Number}").Bold();
-                        h.Item().AlignRight().Text($"Date: {po.Date:MM/dd/yyyy}");
-                        if (po.DeliveryDate is DateTime dd) h.Item().AlignRight().Text($"Delivery needed by: {dd:MM/dd/yyyy}");
-                    });
+                    $"Date: {po.Date:MM/dd/yyyy}",
+                    po.DeliveryDate is DateTime dd ? $"Delivery needed by: {dd:MM/dd/yyyy}" : null,
                 });
-                col.Item().PaddingTop(8).LineHorizontal(3).LineColor("#FF5910");
-            });
-            page.Content().PaddingTop(14).Column(col =>
-            {
-                col.Item().Text("VENDOR").FontSize(8).FontColor(Colors.Grey.Darken1);
-                var v = po.Vendor;
-                col.Item().Text(v?.Name ?? "—").Bold();
-                if (v != null)
+                col.Item().PaddingVertical(16.5f).Column(b =>
                 {
-                    if (!string.IsNullOrWhiteSpace(v.Contact)) col.Item().Text($"Attn: {v.Contact}");
-                    if (!string.IsNullOrWhiteSpace(v.Address)) col.Item().Text(v.Address);
-                    var ph = string.Join(" · ", new[] { v.Phone, v.Email }.Where(s => !string.IsNullOrWhiteSpace(s)));
-                    if (ph.Length > 0) col.Item().Text(ph);
-                    if (!string.IsNullOrWhiteSpace(v.Terms)) col.Item().Text($"Terms: {v.Terms}");
-                }
-                if (po.Project != null)
-                    col.Item().PaddingTop(6).Text(t => { t.Span("Project: ").Bold(); t.Span(po.Project.Name + (string.IsNullOrWhiteSpace(po.Project.Location) ? "" : " · " + po.Project.Location)); });
-
-                col.Item().PaddingTop(14).Table(t =>
-                {
-                    t.ColumnsDefinition(cd => { cd.RelativeColumn(1.2f); cd.RelativeColumn(3); cd.RelativeColumn(0.7f); cd.RelativeColumn(1); cd.RelativeColumn(1); });
-                    t.Header(h =>
+                    Paper.Heading(b, "Vendor", 0);
+                    var v = po.Vendor;
+                    b.Item().Text(v?.Name is { Length: > 0 } vn ? vn : "—").Bold();
+                    if (v != null)
                     {
-                        foreach (var x in new[] { "Category", "Description", "Qty", "Unit cost", "Amount" })
-                            h.Cell().Background("#0F2A5E").Padding(5).Text(x).FontColor(Colors.White).Bold().FontSize(9);
-                    });
+                        var lines = new[] { v.Contact, v.Address, string.Join(" ", new[] { v.Phone, v.Email }.Where(x => !string.IsNullOrWhiteSpace(x))) }
+                            .Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+                        if (lines.Count > 0) b.Item().PaddingTop(9).Text(string.Join("\n", lines)).FontSize(Paper.Small);
+                        if (!string.IsNullOrWhiteSpace(v.Terms)) b.Item().Text($"Terms: {v.Terms}").FontSize(Paper.Small);
+                    }
+                    if (po.Project != null)
+                        b.Item().PaddingTop(6).Text(t => { t.Span("Project: ").Bold().FontSize(Paper.Small); t.Span(po.Project.Name + (string.IsNullOrWhiteSpace(po.Project.Location) ? "" : " · " + po.Project.Location)).FontSize(Paper.Small); });
+                });
+
+                col.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(cd => { cd.RelativeColumn(1.4f); cd.RelativeColumn(3.6f); cd.RelativeColumn(0.8f); cd.RelativeColumn(1.2f); cd.RelativeColumn(1.2f); });
+                    t.Header(h => { Paper.Th(h, "Category"); Paper.Th(h, "Description"); Paper.Th(h, "Qty."); Paper.Th(h, "Unit cost"); Paper.Th(h, "Amount"); });
                     foreach (var it in po.Items)
                     {
-                        t.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(it.Category);
-                        t.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(it.Description);
-                        t.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text($"{it.Qty:0.##}");
-                        t.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(it.UnitCost.ToString("C"));
-                        t.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).AlignRight().Text(it.Amount.ToString("C"));
+                        Paper.TdText(t, it.Category);
+                        Paper.TdText(t, it.Description);
+                        Paper.TdText(t, $"{it.Qty:0.##}");
+                        Paper.TdText(t, it.UnitCost.ToString("C"));
+                        Paper.TdText(t, it.Amount.ToString("C"));
                     }
                 });
-                col.Item().PaddingTop(10).Row(r =>
+                col.Item().PaddingTop(22).Row(r =>
                 {
-                    r.RelativeItem().Column(n =>
-                    {
-                        if (!string.IsNullOrWhiteSpace(po.Notes)) { n.Item().Text("Notes").Bold(); n.Item().Text(po.Notes); }
-                    });
-                    r.ConstantItem(200).Column(tot =>
-                    {
-                        if (po.Shipping != 0) tot.Item().AlignRight().Text($"Shipping / other: {po.Shipping:C}");
-                        tot.Item().AlignRight().Text($"Total: {po.Total:C}").FontSize(14).Bold();
-                    });
+                    r.RelativeItem().PaddingRight(37.5f).Column(n => { Paper.Heading(n, "Notes", 0); Paper.Para(n, string.IsNullOrWhiteSpace(po.Notes) ? " " : po.Notes); });
+                    var tot = new System.Collections.Generic.List<(string, string, bool)>();
+                    if (po.Shipping > 0) tot.Add(("Shipping / other", po.Shipping.ToString("C"), false));
+                    tot.Add(("Total", po.Total.ToString("C"), true));
+                    Paper.Totals(r.ConstantItem(191), tot);
                 });
-                col.Item().PaddingTop(50).Row(r =>
-                {
-                    r.RelativeItem().PaddingRight(20).Column(s => { s.Item().LineHorizontal(0.7f); s.Item().Text("Authorized by / date").FontSize(8); });
-                    r.RelativeItem().PaddingLeft(20).Column(s => { s.Item().LineHorizontal(0.7f); s.Item().Text("Vendor acknowledgement / date").FontSize(8); });
-                });
+                Paper.SignatureLines(col.Item(), ("Authorized by / date", null), ("Vendor acknowledgement / date", null));
             });
-            page.Footer().AlignCenter().Text($"{co.Name} · {co.Address} · {co.Phone} · {co.Email}").FontSize(8).FontColor(Colors.Grey.Darken1);
+            Paper.Footer(page, co);
         })).GeneratePdf(path);
         return path;
     }

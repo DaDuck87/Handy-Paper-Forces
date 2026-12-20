@@ -109,4 +109,31 @@ public static class AppConfig
         Directory.CreateDirectory(ConfigDir);
         File.WriteAllText(AutoLockFile, minutes.ToString());
     }
+
+    // ---- Small named settings (one file each) ----
+    private static string? Get(string name)
+    {
+        try { var p = Path.Combine(ConfigDir, name); return File.Exists(p) ? File.ReadAllText(p).Trim() : null; }
+        catch { return null; }
+    }
+
+    private static void Put(string name, string? value)
+    {
+        try
+        {
+            Directory.CreateDirectory(ConfigDir);
+            var p = Path.Combine(ConfigDir, name);
+            if (string.IsNullOrWhiteSpace(value)) { if (File.Exists(p)) File.Delete(p); }
+            else File.WriteAllText(p, value);
+        }
+        catch { /* best-effort */ }
+    }
+
+    /// <summary>Where automatic backups go (old app: "Change backup folder"); null = the data folder's backups folder.</summary>
+    public static string? GetBackupFolder() => Get("backupfolder.txt") is { Length: > 0 } f && Directory.Exists(f) ? f : null;
+    public static void SetBackupFolder(string? folder) => Put("backupfolder.txt", folder);
+
+    /// <summary>Main window size and position on this computer: "left,top,width,height,maximized".</summary>
+    public static string? GetWindowBounds() => Get("window.txt");
+    public static void SetWindowBounds(string value) => Put("window.txt", value);
 }

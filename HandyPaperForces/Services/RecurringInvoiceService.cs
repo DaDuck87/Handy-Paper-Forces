@@ -12,7 +12,9 @@ public static class RecurringInvoiceService
     {
         "Weekly" => from.AddDays(7),
         "Monthly" => from.AddMonths(1),
+        "Every 2 months" => from.AddMonths(2),
         "Quarterly" => from.AddMonths(3),
+        "Every 6 months" => from.AddMonths(6),
         "Yearly" => from.AddYears(1),
         _ => from.AddMonths(1),
     };
@@ -35,20 +37,23 @@ public static class RecurringInvoiceService
 
         if (due.Count == 0) return 0;
 
-        var maxNumber = db.Documents.Where(d => d.Type == DocType.Invoice)
-            .Select(d => (int?)d.Number).Max() ?? 999;
+        var usedNumbers = db.Documents.Where(d => d.Type == DocType.Invoice).Select(d => d.Number).ToHashSet();
+        var maxNumber = 0;
 
         int created = 0;
         foreach (var template in due)
+        for (int guard = 0; guard < 24 && template.NextRunDate is DateTime runDate && runDate <= today; guard++)
         {
-            maxNumber++;
+            // Like the old program: every missed date gets its own draft, dated on the day it was due.
+            maxNumber = DocNumbers.Next(usedNumbers, template.NextRunDate);
+            usedNumbers.Add(maxNumber);
 
             var copy = new Document
             {
                 Type = DocType.Invoice,
                 Number = maxNumber,
-                Date = today,
-                Due = template.Due.HasValue ? today.Add(template.Due.Value - template.Date) : null,
+                Date = runDate,
+                Due = template.Due.HasValue ? runDate.Add(template.Due.Value - template.Date) : null,
                 ClientId = template.ClientId,
                 CustomerName = template.CustomerName,
                 CustomerAddress = template.CustomerAddress,

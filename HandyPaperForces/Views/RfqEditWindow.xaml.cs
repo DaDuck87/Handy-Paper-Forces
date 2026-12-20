@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using HandyPaperForces.ViewModels;
@@ -29,6 +30,32 @@ public partial class RfqEditWindow : Window
         ItemsGrid.CommitEdit(DataGridEditingUnit.Row, true);
         VendorGrid.CommitEdit(DataGridEditingUnit.Row, true);
         _vm.Save();
+        DialogResult = true;
+    }
+
+    private void Pdf_Click(object sender, RoutedEventArgs e) => MakePdf(false);
+    private void PdfEmail_Click(object sender, RoutedEventArgs e) => MakePdf(true);
+
+    private void MakePdf(bool email)
+    {
+        ItemsGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        VendorGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        var id = _vm.Save();
+        try
+        {
+            var path = HandyPaperForces.Services.RfqRfiPdfBuilder.GenerateRfq(id);
+            if (email)
+            {
+                using var db = new HandyPaperForces.Data.AppDbContext();
+                var co = db.Companies.Find(1);
+                var to = string.Join(",", _vm.Vendors.Select(v => v.Email).Where(x => !string.IsNullOrWhiteSpace(x)));
+                var proj = _vm.SelectedProject?.Name;
+                HandyPaperForces.Services.RfqRfiPdfBuilder.Email(to, $"{co?.Name} Request for Quotation #{_vm.Number}",
+                    $"Hello,\n\nAttached is request for quotation #{_vm.Number}{(string.IsNullOrWhiteSpace(proj) ? "" : $" for {proj}")}.\n\nThank you,\n{co?.Name}\n{co?.Phone}", path);
+            }
+            else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (System.Exception ex) { MessageBox.Show(this, "Couldn't make the PDF: " + ex.Message, "RFQ PDF", MessageBoxButton.OK, MessageBoxImage.Warning); }
         DialogResult = true;
     }
 

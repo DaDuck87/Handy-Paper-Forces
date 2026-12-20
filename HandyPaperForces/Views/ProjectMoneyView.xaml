@@ -24,6 +24,7 @@
                 <DatePicker x:Name="ToBox" Width="120" SelectedDateChanged="Filter_Changed"/>
                 <CheckBox x:Name="LaborBox" Content="Show labor (not cash)" VerticalAlignment="Center" Margin="10,0,10,8" Checked="Filter_Changed" Unchecked="Filter_Changed"/>
                 <Button Content="Export CSV" Click="Csv_Click"/>
+                <Button Content="Print / PDF" Click="LedgerPdf_Click" ToolTip="Old 'Print preview' of the cash flow ledger"/>
             </WrapPanel>
             <DataGrid x:Name="LedgerGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
                       Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" MaxHeight="420">

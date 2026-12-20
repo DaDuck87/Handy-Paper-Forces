@@ -53,7 +53,7 @@ public class MainViewModel : ViewModelBase
     /// <summary>Every page belongs to one sidebar section; the sidebar only shows sections.</summary>
     private static readonly System.Collections.Generic.Dictionary<string, string> SectionOf = new()
     {
-        ["clients"] = "sales", ["estimates"] = "sales", ["invoices"] = "sales", ["rfqs"] = "sales", ["rfis"] = "sales",
+        ["clients"] = "sales", ["estimates"] = "sales", ["invoices"] = "sales", ["documents"] = "sales", ["recurring"] = "sales", ["rfqs"] = "sales", ["rfis"] = "sales",
         ["projects"] = "jobs", ["schedule"] = "jobs", ["workorders"] = "jobs", ["calendar"] = "jobs",
         ["vendors"] = "purchasing", ["purchaseorders"] = "purchasing", ["parts"] = "purchasing", ["houseparts"] = "purchasing",
         ["stock"] = "purchasing", ["reservations"] = "purchasing",
@@ -75,6 +75,8 @@ public class MainViewModel : ViewModelBase
                 new HubItem("Clients", "Customer list, details, statements and receivables.", ShowClientsCommand),
                 new HubItem("Estimates", "Quotes for customers; convert to invoices or projects.", ShowEstimatesCommand),
                 new HubItem("Invoices", "Bill customers, record payments, overdue reminders.", ShowInvoicesCommand),
+                new HubItem("Documents (all folders)", "Every invoice, estimate, project form and work order, filed by client and project.", ShowDocumentsFolderCommand),
+                new HubItem("Recurring invoices", "Invoices that repeat: how often, next date, stop or restart.", ShowRecurringCommand),
                 new HubItem("RFQs", "Requests for quotes sent to vendors.", ShowRfqsCommand),
                 new HubItem("RFIs", "Requests for information and their answers.", ShowRfisCommand),
             }),
@@ -126,6 +128,9 @@ public class MainViewModel : ViewModelBase
                     new RelayCommand(() => new DataSettingsViewModel().ImportData()), AdminOnly: true),
                 new HubItem("Data & Backup", "Back up, restore and trash.", ShowDataSettingsCommand, AdminOnly: true),
                 new HubItem("Generate due recurring", "Create any repeating invoices that are due.", RunRecurringCommand),
+                new HubItem("About", "Version, data folder and backup folder.", new RelayCommand(() => DiagnosticsService.About(Application.Current.MainWindow))),
+                new HubItem("Export diagnostics", "Save a troubleshooting file: version, folders, record counts and the recent error log.", new RelayCommand(() => DiagnosticsService.Export(Application.Current.MainWindow))),
+                new HubItem("Open logs folder", "Show the error log in File Explorer.", new RelayCommand(DiagnosticsService.OpenLogsFolder)),
             }),
             _ => ("", "", System.Array.Empty<HubItem>()),
         };
@@ -179,6 +184,41 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowRfqsCommand { get; }
     public RelayCommand ShowRfisCommand { get; }
     public RelayCommand ShowReservationsCommand { get; }
+    public RelayCommand ShowDocumentsFolderCommand { get; }
+    public RelayCommand ShowRecurringCommand { get; }
+
+    // Quick actions (the old app's left-column "+ Estimate / + Project / ..." bar).
+    public RelayCommand NewEstimateCommand { get; }
+    public RelayCommand NewInvoiceCommand { get; }
+    public RelayCommand NewWorkOrderCommand { get; }
+    public RelayCommand NewProjectCommand { get; }
+    public RelayCommand NewClientCommand { get; }
+    public RelayCommand NewEmployeeCommand { get; }
+
+    /// <summary>The page being shown ("invoices", "projects"...), for page-aware shortcuts like Ctrl+N.</summary>
+    public string ActivePage => _activePage;
+
+    private void OpenAndRefresh(Window w)
+    {
+        w.Owner = Application.Current.MainWindow;
+        w.ShowDialog();
+        RefreshCurrent();
+    }
+
+    /// <summary>Rebuilds the page on screen so it shows what was just added.</summary>
+    public void RefreshCurrent()
+    {
+        if (_currentView is CategoryHubView || _currentView == null) return;
+        if (_currentView.GetType().GetConstructor(System.Type.EmptyTypes) is null)
+        {
+            if (_activePage == "invoices") { _goingBack = true; ShowInvoices(); _goingBack = false; }
+            else if (_activePage == "estimates") { _goingBack = true; ShowEstimates(); _goingBack = false; }
+            return;
+        }
+        try { _goingBack = true; CurrentView = System.Activator.CreateInstance(_currentView.GetType()); }
+        catch { }
+        finally { _goingBack = false; }
+    }
 
     public MainViewModel()
     {
@@ -229,6 +269,14 @@ public class MainViewModel : ViewModelBase
         ShowRfqsCommand = new RelayCommand(() => { ActiveNav = "rfqs"; CurrentView = new RfqsView(); });
         ShowRfisCommand = new RelayCommand(() => { ActiveNav = "rfis"; CurrentView = new RfisView(); });
         ShowReservationsCommand = new RelayCommand(() => { ActiveNav = "reservations"; CurrentView = new ReservationsView(); });
+        ShowDocumentsFolderCommand = new RelayCommand(() => { ActiveNav = "documents"; CurrentView = new DocumentsFolderView(); });
+        ShowRecurringCommand = new RelayCommand(() => { ActiveNav = "recurring"; CurrentView = new RecurringInvoicesView(); });
+        NewEstimateCommand = new RelayCommand(() => OpenAndRefresh(new DocumentEditWindow(DocType.Estimate, null)));
+        NewInvoiceCommand = new RelayCommand(() => OpenAndRefresh(new DocumentEditWindow(DocType.Invoice, null)));
+        NewWorkOrderCommand = new RelayCommand(() => OpenAndRefresh(new WorkOrderEditWindow(null, null)));
+        NewProjectCommand = new RelayCommand(() => OpenAndRefresh(new ProjectEditWindow(null)));
+        NewClientCommand = new RelayCommand(() => OpenAndRefresh(new ClientEditWindow(new Client())));
+        NewEmployeeCommand = new RelayCommand(() => OpenAndRefresh(new EmployeeEditWindow(new Employee())));
         ShowDashboard();
     }
 

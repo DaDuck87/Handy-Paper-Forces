@@ -22,7 +22,16 @@ public static class KeyboardShortcuts
     {
         if (sender is not Window w || w is MainWindow || w.GetType().Name == "LoginWindow" || e.Handled) return;
 
-        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+        if (e.Key == Key.P && (Keyboard.Modifiers == ModifierKeys.Control || Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)))
+        {
+            // Ctrl+P / Ctrl+Shift+P (old File > Print / Print Preview): the window's print or PDF button.
+            if (Press(w, t => t.StartsWith("Print") || t.StartsWith("Preview") || t.StartsWith("Save PDF") || t.Contains("PDF"))) e.Handled = true;
+        }
+        else if (e.Key == Key.E && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            if (Press(w, t => t.StartsWith("Export"))) e.Handled = true;
+        }
+        else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
         {
             // Commit the text box being typed in first, so its value is saved.
             if (Keyboard.FocusedElement is TextBox tb) tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
@@ -50,7 +59,20 @@ public static class KeyboardShortcuts
         }
     }
 
-    private static System.Collections.Generic.IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject
+    /// <summary>Clicks the first visible, enabled button under <paramref name="root"/> whose text matches.</summary>
+    public static bool Press(DependencyObject root, System.Func<string, bool> match)
+    {
+        var b = Find<Button>(root).FirstOrDefault(x => x.IsVisible && x.IsEnabled && x.Content is string s && match(s.Trim()));
+        if (b == null) return false;
+        if (b.Command != null)
+        {
+            if (b.Command.CanExecute(b.CommandParameter)) b.Command.Execute(b.CommandParameter);
+        }
+        else b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        return true;
+    }
+
+    public static System.Collections.Generic.IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject
     {
         var n = VisualTreeHelper.GetChildrenCount(root);
         for (int i = 0; i < n; i++)

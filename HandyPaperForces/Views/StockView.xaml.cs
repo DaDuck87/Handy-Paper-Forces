@@ -110,6 +110,17 @@ public partial class StockView : UserControl
         Load();
     }
 
+    private void StockCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = "stock.csv" };
+        if (dlg.ShowDialog() != true) return;
+        var rows = new List<IEnumerable<string>> { new[] { "Part", "Description", "On hand", "Allocated", "Available", "On order", "Reorder point", "Avg cost", "Value" } };
+        rows.AddRange(_items.Select(i => new[] { i.Number, i.Name, i.OnHand.ToString("0.###"), i.Allocated.ToString("0.###"), i.Available.ToString("0.###"),
+            i.OnOrder.ToString("0.###"), i.ReorderPoint.ToString("0.###"), i.AvgCost.ToString("0.00"), i.Value.ToString("0.00") }));
+        File.WriteAllText(dlg.FileName, CsvWriter.Build(rows));
+        MessageBox.Show("Saved. It opens in Excel.", "Export CSV", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private void Csv_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = "inventory-transactions.csv" };

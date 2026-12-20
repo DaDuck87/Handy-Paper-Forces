@@ -1,0 +1,48 @@
+<UserControl x:Class="HandyPaperForces.Views.RecurringInvoicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="Recurring invoices" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
+        <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
+                   Text="A draft invoice is created automatically when the next date arrives (checked each time the program opens, or with Generate due now). Pick a row to change how often it repeats, its next date, or to stop it."/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="Open invoice" Click="Open_Click"/>
+            <Button Content="Generate due now" Click="Generate_Click"/>
+            <Button Content="Stop repeating" Background="#B4232D" Foreground="White" Click="Stop_Click"/>
+        </StackPanel>
+        <DataGrid Grid.Row="3" x:Name="Grid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                  SelectionChanged="Grid_SelectionChanged" MouseDoubleClick="Grid_MouseDoubleClick">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="CUSTOMER" Binding="{Binding Customer}" Width="2*"/>
+                <DataGridTextColumn Header="TEMPLATE INVOICE" Binding="{Binding NumberText}" Width="1*"/>
+                <DataGridTextColumn Header="AMOUNT" Binding="{Binding Total, StringFormat=C}" Width="1*"/>
+                <DataGridTextColumn Header="REPEAT EVERY" Binding="{Binding Frequency}" Width="1.2*"/>
+                <DataGridTextColumn Header="NEXT DRAFT ON" Binding="{Binding Next, StringFormat=d}" Width="1*"/>
+                <DataGridTextColumn Header="ACTIVE" Binding="{Binding ActiveText}" Width="0.7*"/>
+                <DataGridTextColumn Header="DRAFTS MADE" Binding="{Binding Made}" Width="0.8*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <Border Grid.Row="4" Margin="0,12,0,0" Padding="14" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6"
+                x:Name="EditPanel" IsEnabled="False">
+            <StackPanel Orientation="Horizontal">
+                <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Repeat every" Foreground="{StaticResource MutedBrush}"/>
+                    <ComboBox x:Name="FreqBox" Width="160"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Next draft on" Foreground="{StaticResource MutedBrush}"/>
+                    <DatePicker x:Name="NextBox" Width="150"/>
+                </StackPanel>
+                <CheckBox x:Name="ActiveBox" Content="Active" VerticalAlignment="Bottom" Margin="0,0,16,6"/>
+                <Button Content="Save changes" Style="{StaticResource AccentButton}" VerticalAlignment="Bottom" Click="Save_Click"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

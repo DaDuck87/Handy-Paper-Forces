@@ -127,6 +127,9 @@
                         <Button Content="Edit task" Command="{Binding EditTaskCommand}"/>
                         <Button Content="Remove task" Command="{Binding RemoveTaskCommand}" Background="#B4232D" Foreground="White"/>
                         <Button Content="Set baseline" Command="{Binding SetBaselineCommand}" ToolTip="Saves the current dates so later changes show against them"/>
+                        <Button Content="Use as template..." Click="UseTemplate_Click" ToolTip="Copy another project's tasks, or a saved template, into this project (shifted to its start date)"/>
+                        <Button Content="Save as template..." Click="SaveTemplate_Click" ToolTip="Save this project's tasks as a reusable named template"/>
+                        <Button Content="Delete a template..." Click="DeleteTemplate_Click"/>
                         <Button Content="Gantt PDF" Click="GanttPdf_Click"/>
                         <Button Content="Print Gantt" Click="GanttPrint_Click"/>
                     </StackPanel>
@@ -151,6 +154,8 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
+                    <TextBlock x:Name="ScheduleSummary" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="ScheduleWarnings" Foreground="#B4232D" TextWrapping="Wrap" Margin="0,0,0,4"/>
                     <local:GanttChartControl x:Name="Gantt" Height="300"/>
                     <TextBlock Text="Dependent tasks reschedule automatically whenever you save. Orange outline = critical path · red outline = late · dashed orange line = today · grey line under a bar = baseline · green strip = % complete."
                                TextWrapping="Wrap"
@@ -296,10 +301,18 @@
 
         <TabItem Header="Crew time">
             <Grid Margin="0,8,8,0">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <!-- Old app's Employee time panel on the project: add hours straight to the project. -->
+                <WrapPanel Grid.Row="1" x:Name="AddTimePanel" Margin="0,0,0,10">
+                    <StackPanel Margin="0,0,10,0"><TextBlock Text="Employee" Foreground="{StaticResource MutedBrush}"/><ComboBox x:Name="TimeEmployeeBox" Width="190" DisplayMemberPath="Name"/></StackPanel>
+                    <StackPanel Margin="0,0,10,0"><TextBlock Text="Date worked" Foreground="{StaticResource MutedBrush}"/><DatePicker x:Name="TimeDateBox" Width="130"/></StackPanel>
+                    <StackPanel Margin="0,0,10,0"><TextBlock Text="Hours" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="TimeHoursBox" Width="70"/></StackPanel>
+                    <StackPanel Margin="0,0,10,0"><TextBlock Text="Note (optional)" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="TimeNoteBox" Width="220"/></StackPanel>
+                    <Button Content="Add time" Style="{StaticResource AccentButton}" VerticalAlignment="Bottom" Click="AddTime_Click"/>
+                </WrapPanel>
                 <TextBlock x:Name="CrewSummary" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="Time-clock hours on this project and its work orders, costed at the job labor rates (Settings &gt; General)."/>
-                <DataGrid Grid.Row="1" x:Name="CrewTotalsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                <DataGrid Grid.Row="2" x:Name="CrewTotalsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
                           Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" MaxHeight="180" Margin="0,0,0,10">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="EMPLOYEE" Binding="{Binding Employee}" Width="2*"/>
@@ -307,7 +320,7 @@
                         <DataGridTextColumn Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <DataGrid Grid.Row="2" x:Name="CrewGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
+                <DataGrid Grid.Row="3" x:Name="CrewGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
                           Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="DATE" Binding="{Binding Date, StringFormat=d}" Width="0.8*"/>

@@ -19,9 +19,18 @@ public partial class ProjectEditWindow : Window
         DataContext = _vm;
         UpdateTitle();
 
-        _vm.TasksChanged += () => Gantt.Render(_vm.Tasks);
+        _vm.TasksChanged += () => { Gantt.Render(_vm.Tasks); Summarize(); };
         _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ProjectEditViewModel.Finance)) RefreshMoney(); };
         Gantt.Render(_vm.Tasks);
+        Summarize();
+        try
+        {
+            using var db = new HandyPaperForces.Data.AppDbContext();
+            TimeEmployeeBox.ItemsSource = db.Employees.Where(e => e.Active).OrderBy(e => e.Name).ToList();
+            TimeEmployeeBox.SelectedIndex = 0;
+        }
+        catch { }
+        TimeDateBox.SelectedDate = System.DateTime.Today;
         RefreshMoney();
 
         if (_vm.IsSaved)
@@ -108,5 +117,110 @@ public partial class ProjectEditWindow : Window
     {
         try { DialogResult = true; }
         catch (InvalidOperationException) { Close(); }
+    }
+
+    private void AddTime_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.IsSaved) { MessageBox.Show(this, "Save this project first, then you can add employee time to it.", "Add time"); return; }
+        if (TimeEmployeeBox.SelectedItem is not HandyPaperForces.Models.Employee emp ||
+            !decimal.TryParse(TimeHoursBox.Text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var h) || h <= 0)
+        {
+            MessageBox.Show(this, "Pick an employee and enter the hours worked.", "Add time", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var day = (TimeDateBox.SelectedDate ?? System.DateTime.Today).Date;
+        using (var db = new HandyPaperForces.Data.AppDbContext())
+        {
+            db.TimeClockEntries.Add(new HandyPaperForces.Models.TimeClockEntry
+            {
+                EmployeeId = emp.Id, ProjectId = _vm.SavedProjectId, ClockIn = day.AddHours(8), ClockOut = day.AddHours(8),
+                ManualHours = h, Notes = TimeNoteBox.Text.Trim(),
+            });
+            db.SaveChanges();
+        }
+        TimeHoursBox.Text = ""; TimeNoteBox.Text = "";
+        _vm.RefreshFinance();
+    }
+
+    // ---- Task templates (old Tasks & Gantt "Use as template..." / "Save as template") ----
+    private record TemplateSource(string Label, System.Func<string> Json);
+
+    private void UseTemplate_Click(object sender, RoutedEventArgs e)
+    {
+        var sources = new System.Collections.Generic.List<TemplateSource>();
+        using (var db = new HandyPaperForces.Data.AppDbContext())
+        {
+            var withTasks = db.ProjectTasks.Select(t => t.ProjectId).Distinct().ToList();
+            foreach (var p in db.Projects.Where(p => withTasks.Contains(p.Id) && p.Id != (_vm.SavedProjectId ?? 0)).OrderBy(p => p.Name).ToList())
+            {
+                var pid = p.Id;
+                sources.Add(new TemplateSource($"Project: {p.Name}", () => HandyPaperForces.Services.TaskTemplateService.FromProject(pid)));
+            }
+        }
+        foreach (var t in HandyPaperForces.Services.TaskTemplateService.All())
+        {
+            var json = t.TasksJson;
+            sources.Insert(0, new TemplateSource($"Saved template: {t.Name}" + (string.IsNullOrWhiteSpace(t.SavedFrom) ? "" : $" (from {t.SavedFrom})"), () => json));
+        }
+        if (sources.Count == 0) { MessageBox.Show(this, "There are no saved templates or other projects with tasks yet.", "Use as template"); return; }
+        var pick = HandyPaperForces.Services.BomTools.Pick(this, "Use as template",
+            "Copy the phases and tasks from which project or saved template? They are added alongside anything already here, shifted to this project's start date, with status reset to Not started.",
+            sources, s => s.Label);
+        if (pick == null) return;
+        var tasks = HandyPaperForces.Services.TaskTemplateService.Instantiate(pick.Json(), _vm.StartDate);
+        if (tasks.Count == 0) { MessageBox.Show(this, "That template has no tasks to copy.", "Use as template"); return; }
+        _vm.AppendTasks(tasks);
+        MessageBox.Show(this, $"Copied {tasks.Count} task(s). Click Save to keep them.", "Use as template", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void SaveTemplate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Tasks.Count == 0) { MessageBox.Show(this, "This project has no tasks yet to save as a template.", "Save as template"); return; }
+        var w = new Window { Title = "Save as template", Width = 420, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+        var sp = new StackPanel { Margin = new Thickness(16) };
+        sp.Children.Add(new TextBlock { Text = "Template name (pick one or type your own):", Margin = new Thickness(0, 0, 0, 8) });
+        var names = HandyPaperForces.Services.TaskTemplateService.Presets.Concat(HandyPaperForces.Services.TaskTemplateService.All().Select(t => t.Name)).Distinct().ToList();
+        var box = new ComboBox { IsEditable = true, ItemsSource = names, Text = names[0] };
+        sp.Children.Add(box);
+        string? name = null;
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        var ok = new Button { Content = "Save", IsDefault = true, MinWidth = 80 };
+        ok.Click += (_, _) => { name = (box.Text ?? "").Trim(); w.Close(); };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80, Margin = new Thickness(8, 0, 0, 0) };
+        bar.Children.Add(ok); bar.Children.Add(cancel); sp.Children.Add(bar); w.Content = sp;
+        w.ShowDialog();
+        if (string.IsNullOrWhiteSpace(name)) return;
+        if (HandyPaperForces.Services.TaskTemplateService.All().Any(t => t.Name == name) &&
+            MessageBox.Show(this, $"A template named \"{name}\" already exists. Replace it with this project's current tasks?", "Save as template",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        HandyPaperForces.Services.TaskTemplateService.Save(name!, _vm.Name, HandyPaperForces.Services.TaskTemplateService.Serialize(_vm.Tasks.ToList()));
+        MessageBox.Show(this, $"Saved this project's tasks as the \"{name}\" template.", "Save as template", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void DeleteTemplate_Click(object sender, RoutedEventArgs e)
+    {
+        var all = HandyPaperForces.Services.TaskTemplateService.All();
+        if (all.Count == 0) { MessageBox.Show(this, "There are no saved templates.", "Delete a template"); return; }
+        var t = HandyPaperForces.Services.BomTools.Pick(this, "Delete a template", "Delete which saved template? This cannot be undone.", all, x => x.Name);
+        if (t == null) return;
+        if (MessageBox.Show(this, $"Delete the \"{t.Name}\" template?", "Delete a template", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            HandyPaperForces.Services.TaskTemplateService.Delete(t.Id);
+    }
+
+    /// <summary>Old Tasks &amp; Gantt header: task count, % complete (by length), critical path count, planned finish, and late / blocked notices.</summary>
+    private void Summarize()
+    {
+        var work = _vm.Tasks.Where(t => !t.IsPhase).ToList();
+        if (work.Count == 0) { ScheduleSummary.Text = ""; ScheduleWarnings.Text = ""; return; }
+        var crit = GanttBuilder.CriticalSet(_vm.Tasks.ToList());
+        decimal total = work.Sum(t => (decimal)Math.Max(1, t.DurationDays)), done = work.Sum(t => Math.Max(1, t.DurationDays) * (t.Status == "Done" ? 100 : t.PercentComplete) / 100m);
+        ScheduleSummary.Text = $"{work.Count} tasks · {(total > 0 ? Math.Round(done / total * 100) : 0)}% complete · {crit.Count(t => !t.IsPhase)} on the critical path · planned finish {work.Max(t => t.EndDate):MM/dd/yyyy}";
+        var late = work.Where(t => t.IsLate).Select(t => t.Name).ToList();
+        var blocked = work.Where(t => t.Status == "Blocked").Select(t => t.Name).ToList();
+        ScheduleWarnings.Text = string.Join("   ", new[]
+        {
+            late.Count > 0 ? $"{late.Count} late task{(late.Count == 1 ? "" : "s")}: {string.Join(", ", late)}." : "",
+            blocked.Count > 0 ? $"Blocked: {string.Join(", ", blocked)}." : "",
+        }.Where(x => x.Length > 0));
     }
 }

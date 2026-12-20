@@ -68,7 +68,7 @@ public class RfiEditViewModel : ViewModelBase
         foreach (var p in db.Projects.OrderBy(p => p.Name).ToList()) Projects.Add(p);
 
         Model = source.Id == 0
-            ? new Rfi { Number = (db.Rfis.Select(r => (int?)r.Number).Max() ?? 100) + 1 }
+            ? new Rfi { Number = DocNumbers.Next(db.Rfis.Select(r => r.Number).ToList()) }
             : db.Rfis.AsNoTracking().First(r => r.Id == source.Id);
         Model.Project = null;
         if (Model.ProjectId is int pid) _selectedProject = Projects.FirstOrDefault(p => p?.Id == pid);

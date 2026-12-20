@@ -102,7 +102,8 @@ public partial class App : Application
             try { AppDbContext.PurgeOldTrash(); } catch { }
 
             // Auto-generate any invoices whose recurring schedule has come due.
-            try { RecurringInvoiceService.GenerateDueInvoices(); } catch { /* best-effort on startup */ }
+            int recurringMade = 0;
+            try { recurringMade = RecurringInvoiceService.GenerateDueInvoices(); } catch { /* best-effort on startup */ }
 
             // Best-effort local backup -- never blocks startup on failure.
             try { BackupService.RunDailyBackupIfNeeded(); } catch { /* best-effort on startup */ }
@@ -138,6 +139,9 @@ public partial class App : Application
             var mainWindow = new MainWindow();
             MainWindow = mainWindow;
             mainWindow.Show();
+            if (recurringMade > 0)
+                MessageBox.Show(mainWindow, $"{recurringMade} recurring invoice(s) were created as drafts.", "Recurring invoices",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
 
             // Now that the real main window is up, let closing *it* end the app normally
             // (we started as OnExplicitShutdown so that the login window closing first

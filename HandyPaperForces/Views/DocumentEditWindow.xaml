@@ -102,6 +102,8 @@
                                 <Button Content="Convert to Invoice" Style="{StaticResource AccentButton}" Command="{Binding ConvertToInvoiceCommand}" Margin="0,0,8,8"/>
                                 <Button Content="Convert to Work Order" Style="{StaticResource AccentButton}" Command="{Binding ConvertToWorkOrderCommand}" Margin="0,0,8,8"/>
                                 <Button Content="Convert to Project" Style="{StaticResource AccentButton}" Command="{Binding ConvertToProjectCommand}" Margin="0,0,8,8"/>
+                                <Button Content="Time &amp; Parts Estimate..." Command="{Binding TimeEstimateCommand}" Margin="0,0,8,8"
+                                        ToolTip="Shop hours for this estimate from the component list (old Time &amp; Parts Estimate panel); can add the hours to the project's schedule"/>
                             </WrapPanel>
                             <TextBlock Text="Save the estimate first. Converting copies the customer, job and line items." Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
                         </StackPanel>

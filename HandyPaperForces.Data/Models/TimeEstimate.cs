@@ -38,6 +38,8 @@ public class TimeEstimate
     public string ExcludedComponentIds { get; set; } = "";
     public decimal CalculatedHours { get; set; }        // system calculator total, saved with the estimate
     public int? ProjectId { get; set; }
+    /// <summary>The estimate (quote) this time estimate belongs to -- old app: "Time &amp; Parts Estimate" inside an estimate.</summary>
+    public int? DocumentId { get; set; }
     public Project? Project { get; set; }
 
     public decimal TotalMinutes => Items.Sum(i => i.TotalMinutes) + (UseSystemCalculator ? CalculatedHours * 60m : 0);

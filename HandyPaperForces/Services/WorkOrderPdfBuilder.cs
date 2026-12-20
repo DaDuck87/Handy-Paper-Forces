@@ -23,95 +23,78 @@ public static class WorkOrderPdfBuilder
         var path = Path.Combine(wo.MakeHousePartId != null ? AppDbContext.JobFolder("Shop", "In-house production", "Manufacturing")
             : AppDbContext.JobFolder(wo.Client?.Name ?? "(no client)", wo.Project?.Name), $"WorkOrder-{wo.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
 
+        // Old app's WOPreview paper.
         QuestPDF.Fluent.Document.Create(c => c.Page(page =>
         {
-            page.Size(PageSizes.Letter);
-            page.Margin(36);
-            page.DefaultTextStyle(x => x.FontSize(10));
-            page.Header().Column(col =>
+            Paper.Setup(page);
+            page.Content().Column(col =>
             {
-                col.Item().Row(row =>
+                Paper.Head(col.Item(), co, true, "Work Order", $"#{wo.Number}", new[]
                 {
-                    row.RelativeItem().Column(h =>
-                    {
-                        if (co.Logo is { Length: > 0 }) h.Item().Height(45).AlignLeft().Image(co.Logo).FitArea();
-                        h.Item().Text(co.Name).FontSize(16).Bold();
-                        if (!string.IsNullOrWhiteSpace(co.Address)) h.Item().Text(co.Address);
-                        h.Item().Text(string.Join(" · ", new[] { co.Phone, co.Email }.Where(s => !string.IsNullOrWhiteSpace(s))));
-                    });
-                    row.ConstantItem(200).AlignRight().Column(h =>
-                    {
-                        h.Item().AlignRight().Text("WORK ORDER").FontSize(16).Bold();
-                        h.Item().AlignRight().Text($"#{wo.Number}").Bold();
-                        h.Item().AlignRight().Text($"Scheduled: {(wo.ScheduledDate?.ToString("MM/dd/yyyy") ?? "—")}");
-                        h.Item().AlignRight().Text($"Priority: {wo.Priority} · {wo.Status}");
-                    });
-                });
-                col.Item().PaddingTop(8).LineHorizontal(1);
-            });
-            page.Content().PaddingTop(10).Column(col =>
-            {
-                col.Item().Text("Customer").Bold();
-                if (wo.Client != null)
-                {
-                    col.Item().Text(wo.Client.Name).SemiBold();
-                    if (!string.IsNullOrWhiteSpace(wo.Client.Contact)) col.Item().Text($"Attn: {wo.Client.Contact}");
-                    if (!string.IsNullOrWhiteSpace(wo.Client.Address)) col.Item().Text(wo.Client.Address);
-                    col.Item().Text(string.Join("  ", new[] { wo.Client.Phone, wo.Client.Email }.Where(s => !string.IsNullOrWhiteSpace(s))));
-                }
-                if (!string.IsNullOrWhiteSpace(wo.Job)) col.Item().PaddingTop(4).Text(t => { t.Span("Job location: ").Bold(); t.Span(wo.Job); });
-                if (wo.Project != null) col.Item().Text(t => { t.Span("Project: ").Bold(); t.Span(wo.Project.Name); });
-                col.Item().Text(t =>
-                {
-                    t.Span("Assigned to: ").Bold(); t.Span(string.IsNullOrWhiteSpace(wo.AssignedTo) ? "—" : wo.AssignedTo);
-                    if (wo.EstimatedHours > 0) { t.Span("  ·  Est. hours: ").Bold(); t.Span(wo.EstimatedHours.ToString("0.##")); }
+                    $"Scheduled: {(wo.ScheduledDate?.ToString("MM/dd/yyyy") ?? "—")}",
+                    $"Priority: {wo.Priority} · {wo.Status}",
                 });
 
-                col.Item().PaddingTop(12).Text("Work to be done").Bold().FontSize(12);
-                col.Item().Text(wo.Description);
+                col.Item().PaddingVertical(16.5f).Column(b =>
+                {
+                    Paper.Heading(b, "Customer", 0);
+                    var cl = wo.Client;
+                    var head = cl == null ? "—" : !string.IsNullOrWhiteSpace(cl.Company) ? cl.Company : cl.Name;
+                    b.Item().Text(string.IsNullOrWhiteSpace(head) ? "—" : head).Bold();
+                    if (cl != null && !string.IsNullOrWhiteSpace(cl.Company) && cl.Name != cl.Company) b.Item().Text(cl.Name);
+                    if (!string.IsNullOrWhiteSpace(cl?.Contact)) b.Item().Text($"Attn: {cl!.Contact}");
+                    var lines = new[] { cl?.Address, cl?.Phone, cl?.Email }.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+                    if (lines.Count > 0) b.Item().PaddingTop(9).Text(string.Join("\n", lines)).FontSize(Paper.Small);
+                    if (!string.IsNullOrWhiteSpace(wo.Job))
+                        b.Item().PaddingTop(6).Text(t => { t.Span("Job location: ").Bold().FontSize(Paper.Small); t.Span(wo.Job).FontSize(Paper.Small); });
+                    if (wo.Project != null)
+                        b.Item().Text(t => { t.Span("Project: ").Bold().FontSize(Paper.Small); t.Span(wo.Project.Name).FontSize(Paper.Small); });
+                    b.Item().PaddingTop(6).Text(t =>
+                    {
+                        t.Span("Assigned to: ").Bold().FontSize(Paper.Small); t.Span(string.IsNullOrWhiteSpace(wo.AssignedTo) ? "—" : wo.AssignedTo).FontSize(Paper.Small);
+                        if (wo.EstimatedHours > 0) { t.Span(" · ").FontSize(Paper.Small); t.Span("Est. hours: ").Bold().FontSize(Paper.Small); t.Span(wo.EstimatedHours.ToString("0.##")).FontSize(Paper.Small); }
+                    });
+                });
+
+                Paper.Heading(col, "Work to be done", 0);
+                Paper.Para(col, wo.Description);
                 if (wo.Tasks.Count > 0)
-                    col.Item().PaddingTop(6).Table(t =>
+                    col.Item().Table(t =>
                     {
                         t.ColumnsDefinition(cd => { cd.ConstantColumn(40); cd.RelativeColumn(); });
-                        t.Header(h => { h.Cell().Text("Done").Bold(); h.Cell().Text("Task").Bold(); });
+                        t.Header(h => { Paper.Th(h, "Done"); Paper.Th(h, "Task"); });
                         foreach (var x in wo.Tasks.OrderBy(x => x.SortOrder))
                         {
-                            t.Cell().Text(x.Done ? "☑" : "☐");
-                            t.Cell().Text(x.Text);
+                            Paper.TdText(t, x.Done ? "☑" : "☐");
+                            Paper.TdText(t, x.Text);
                         }
                     });
-                if (!string.IsNullOrWhiteSpace(wo.Materials)) { col.Item().PaddingTop(10).Text("Materials needed").Bold(); col.Item().Text(wo.Materials); }
-                if (!string.IsNullOrWhiteSpace(wo.Notes)) { col.Item().PaddingTop(10).Text("Notes").Bold(); col.Item().Text(wo.Notes); }
+                if (!string.IsNullOrWhiteSpace(wo.Materials)) { Paper.Heading(col, "Materials needed"); Paper.Para(col, wo.Materials); }
+                if (!string.IsNullOrWhiteSpace(wo.Notes)) { Paper.Heading(col, "Notes"); Paper.Para(col, wo.Notes); }
 
                 var photos = wo.Photos.Select(p => (p, full: Path.Combine(AppDbContext.FilesFolder, p.RelativePath)))
                     .Where(x => File.Exists(x.full)).ToList();
                 if (photos.Count > 0)
                 {
-                    col.Item().PaddingTop(10).Text("Photos").Bold();
+                    Paper.Heading(col, "Photos");
+                    // .pgrid: two columns, photos up to 3in tall, caption "Before · caption".
                     col.Item().Table(t =>
                     {
-                        t.ColumnsDefinition(cd => { cd.RelativeColumn(); cd.RelativeColumn(); cd.RelativeColumn(); });
+                        t.ColumnsDefinition(cd => { cd.RelativeColumn(); cd.RelativeColumn(); });
                         foreach (var (p, full) in photos)
-                            t.Cell().Padding(4).Column(pc =>
+                            t.Cell().Padding(3.75f).ShowEntire().Column(pc =>
                             {
-                                pc.Item().Height(110).Image(File.ReadAllBytes(full)).FitArea();
-                                pc.Item().Text(p.Kind + (string.IsNullOrWhiteSpace(p.Caption) ? "" : " · " + p.Caption)).FontSize(8);
+                                pc.Item().MaxHeight(216).Image(File.ReadAllBytes(full)).FitArea();
+                                pc.Item().Text(p.Kind + (string.IsNullOrWhiteSpace(p.Caption) ? "" : " · " + p.Caption)).FontSize(8.25f);
                             });
                     });
                 }
 
-                col.Item().PaddingTop(30).Row(row =>
-                {
-                    row.RelativeItem().BorderTop(1).PaddingTop(4).Text("Technician signature / date");
-                    row.ConstantItem(40);
-                    row.RelativeItem().Column(sc =>
-                    {
-                        if (wo.SignatureImage is { Length: > 0 }) sc.Item().Height(45).Image(wo.SignatureImage).FitArea();
-                        sc.Item().BorderTop(1).PaddingTop(4).Text("Customer sign-off / date" + (wo.SignedOn.HasValue ? $" · {wo.SignedOn:MM/dd/yyyy}" : ""));
-                    });
-                });
+                Paper.SignatureLines(col.Item(),
+                    ("Technician signature / date", null),
+                    ("Customer sign-off / date" + (wo.SignedOn.HasValue ? $" · {wo.SignedOn:MM/dd/yyyy}" : ""), wo.SignatureImage));
             });
-            page.Footer().AlignCenter().Text($"{co.Name} · {co.Address} · {co.Phone} · {co.Email}").FontSize(8).FontColor(Colors.Grey.Darken1);
+            Paper.Footer(page, co);
         })).GeneratePdf(path);
         return path;
     }

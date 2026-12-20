@@ -182,6 +182,33 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("BomItems");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.BomRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("HousePartId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LinesJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Rev")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HousePartId");
+
+                    b.ToTable("BomRevisions");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.Client", b =>
                 {
                     b.Property<int>("Id")
@@ -1281,6 +1308,10 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<DateTime?>("BaselineStart")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<bool?>("CriticalOverride")
                         .HasColumnType("INTEGER");
 
@@ -1664,6 +1695,32 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("SystemTypes");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.TaskTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("SavedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SavedFrom")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TasksJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TaskTemplates");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.TimeClockEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -1723,6 +1780,9 @@ namespace HandyPaperForces.Data.Migrations
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("DocumentId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ExcludedComponentIds")
                         .IsRequired()
@@ -2167,6 +2227,17 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("ComponentHousePart");
 
                     b.Navigation("ComponentPart");
+
+                    b.Navigation("HousePart");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.BomRevision", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.HousePart", "HousePart")
+                        .WithMany()
+                        .HasForeignKey("HousePartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("HousePart");
                 });

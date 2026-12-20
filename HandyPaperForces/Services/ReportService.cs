@@ -182,29 +182,19 @@ public static class ReportService
         QuestPDF.Settings.License = LicenseType.Community;
         var path = Path.Combine(AppDbContext.PdfFolder, $"{Safe(r.Title)}-{year}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
         var totals = r.Totals();
+        // Old Reports print preview (.rview): "Title · year" heading over the report table, total row in bold.
         QuestPDF.Fluent.Document.Create(c => c.Page(page =>
         {
-            page.Size(r.Head.Length > 6 ? PageSizes.Letter.Landscape() : PageSizes.Letter);
-            page.Margin(30);
-            page.DefaultTextStyle(x => x.FontSize(9));
-            page.Header().Column(col =>
+            Paper.Setup(page, r.Head.Length > 6, 0.4f);
+            page.DefaultTextStyle(x => x.FontFamily(Paper.Fonts).FontSize(10.5f).FontColor(QuestPDF.Helpers.Colors.Black));
+            page.Content().Column(col =>
             {
-                col.Item().Text(co.Name).FontSize(14).Bold();
-                col.Item().Text($"{r.Title} · {year}").FontSize(12);
-                col.Item().PaddingBottom(6).Text(r.Description).FontSize(8).FontColor(Colors.Grey.Darken1);
+                col.Item().PaddingVertical(14).Text($"{r.Title} · {year}").FontSize(15.75f).Bold();
+                Paper.ReportTable(col, r.Head,
+                    r.Rows.Select(row => Enumerable.Range(0, r.Head.Length).Select(i => r.Display(row[i], i)).ToArray()),
+                    totals == null || r.Rows.Count == 0 ? null : Enumerable.Range(0, r.Head.Length).Select(i => r.Display(totals[i], i)).ToArray());
+                if (r.Rows.Count == 0) col.Item().Padding(13.5f).Text($"Nothing recorded for {year}.");
             });
-            page.Content().Table(t =>
-            {
-                t.ColumnsDefinition(cd => { foreach (var _ in r.Head) cd.RelativeColumn(); });
-                t.Header(h => { foreach (var x in r.Head) h.Cell().BorderBottom(1).PaddingBottom(3).Text(x).Bold(); });
-                foreach (var row in r.Rows)
-                    for (int i = 0; i < r.Head.Length; i++)
-                        t.Cell().PaddingVertical(2).Text(r.Display(row[i], i));
-                if (totals != null)
-                    for (int i = 0; i < r.Head.Length; i++)
-                        t.Cell().BorderTop(1).PaddingTop(3).Text(r.Display(totals[i], i)).Bold();
-            });
-            page.Footer().AlignRight().Text(x => { x.Span("Page "); x.CurrentPageNumber(); });
         })).GeneratePdf(path);
         return path;
     }

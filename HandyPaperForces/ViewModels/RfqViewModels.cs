@@ -130,7 +130,7 @@ public class RfqEditViewModel : ViewModelBase
         }
         else
         {
-            Number = (db.Rfqs.Select(r => (int?)r.Number).Max() ?? 100) + 1;
+            Number = DocNumbers.Next(db.Rfqs.Select(r => r.Number).ToList());
             Items.Add(new RfqItem());
         }
 
@@ -206,7 +206,7 @@ public class RfqEditViewModel : ViewModelBase
         }
         var po = new PurchaseOrder
         {
-            Number = (db.PurchaseOrders.Select(p => (int?)p.Number).Max() ?? 4999) + 1,
+            Number = DocNumbers.Next(db.PurchaseOrders.Select(p => p.Number).ToList()),
             VendorId = vendorId,
             ProjectId = SelectedProject?.Id,   // old app's makePO keeps the RFQ's project
             Notes = $"From RFQ #{Number}: {Subject}",

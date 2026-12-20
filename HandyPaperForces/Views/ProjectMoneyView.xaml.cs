@@ -114,4 +114,8 @@ public partial class ProjectMoneyView : UserControl
         File.WriteAllText(dlg.FileName, CsvWriter.Build(rows));
         MessageBox.Show("Saved. It opens in Excel.", "Export CSV", MessageBoxButton.OK, MessageBoxImage.Information);
     }
+
+    private void LedgerPdf_Click(object sender, RoutedEventArgs e) =>
+        HandyPaperForces.Services.GridPdf.Export(Window.GetWindow(this), $"Cash flow ledger · {_projectName}",
+            "Actual money received and paid, oldest first. The balance runs across every entry.", (null, LedgerGrid));
 }

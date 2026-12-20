@@ -30,6 +30,8 @@ public class DataSettingsViewModel : ViewModelBase
     public RelayCommand ImportDataCommand { get; }
     public RelayCommand BackupNowCommand { get; }
     public RelayCommand OpenBackupsFolderCommand { get; }
+    public RelayCommand ChangeBackupFolderCommand { get; }
+    public string BackupFolderText => "Backup folder: " + BackupService.BackupsFolder;
 
     // Backups list
     public ObservableCollection<DataMaintenanceService.BackupFile> Backups { get; } = new();
@@ -69,6 +71,22 @@ public class DataSettingsViewModel : ViewModelBase
         ImportDataCommand = new RelayCommand(ImportData);
         BackupNowCommand = new RelayCommand(BackupNow);
         OpenBackupsFolderCommand = new RelayCommand(OpenBackupsFolder);
+        ChangeBackupFolderCommand = new RelayCommand(ChangeBackupFolder);
+    }
+
+    /// <summary>Old app: "Change backup folder" -- point backups at another drive or a cloud-synced folder.</summary>
+    private void ChangeBackupFolder()
+    {
+        var dlg = new OpenFolderDialog { Title = "Choose the folder for automatic backups" };
+        if (dlg.ShowDialog() != true) return;
+        var chosen = dlg.FolderName;
+        var def = Path.Combine(AppDbContext.DataFolder, "backups");
+        AppConfig.SetBackupFolder(string.Equals(Path.GetFullPath(chosen).TrimEnd('\\', '/'), Path.GetFullPath(def).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase) ? null : chosen);
+        OnPropertyChanged(nameof(BackupFolderText));
+        LoadBackups();
+        var ans = MessageBox.Show($"Automatic backups now go to:\n{BackupService.BackupsFolder}\n\nMake a backup there now?", "Backup folder",
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (ans == MessageBoxResult.Yes) BackupNow();
     }
 
     private void ChangeFolder()
