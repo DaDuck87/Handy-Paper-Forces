@@ -68,7 +68,7 @@ public class AppDbContext : DbContext
     /// (used by "Delete database" and by restoring from the trash).</summary>
     public bool SuppressTracking { get; set; }
 
-    public static string DefaultDataFolder => Path.Combine(
+    public static string DefaultDataFolder => AppConfig.TestRoot ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "HandyPaperForces");
 

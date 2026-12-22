@@ -40,7 +40,7 @@ public class FinanceData
     public decimal TaxCollected(int y, int m) => Invoices.Sum(d =>
     {
         var share = d.Total > 0 ? d.Tax / d.Total : 0;
-        return d.Payments.Where(p => InMonth(p.Date, y, m)).Sum(p => p.Amount * share);
+        return d.Payments.Where(p => InMonth(p.Date, y, m)).Sum(p => Math.Round(p.Amount * share, 2, MidpointRounding.AwayFromZero));
     });
 
     public decimal OutstandingReceivables => Invoices.Sum(d => Math.Max(0, d.Balance));

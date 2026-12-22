@@ -4,6 +4,111 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.26.0-beta — 2026-12-21
+
+Task editing overhaul.
+
+### Edit tasks right in the project's task list
+- Click a cell to change a task's **name, start date, start time, length, % complete, status, owner or estimated hours** without opening another window. Press Enter or click away to finish.
+- Start date and status are always-visible pickers: one click opens them.
+- After each change, linked tasks that would now start too early move, phases refit and the Gantt chart redraws at once. Nothing is saved until you click Save.
+- Double-click the kind, phase or depends-on cells (or use Edit task) to open the full task window for links, kind, phase, color and notes.
+- Phase rows take their dates and length from their tasks, so those cells are locked on phases.
+
+### Start times
+- **A start time can be set on any task** (except phases and milestones), in the list or the task window. A task measured in days starts at opening time. Give it a different start time and its length switches to hours (1 day = one shop day), so it can start partway through the day.
+- A start time outside shop hours is refused with a message instead of quietly moving the task to the next opening.
+- An hour task linked after a whole-day task may start any time on the day that task finishes.
+
+### Edit task window
+- **Depends on: one click ticks a box**, and the link type is a normal drop-down (both used to need several clicks to start editing).
+- The task window now opens over the project window, not over the main window.
+
+### Other
+- Change log entries no longer mention projects, tasks or other details entered in the program.
+- New tests for the task list cells (length, start time, start day, phases locked) and for an hour task starting partway through the day its predecessor finishes. 158 tests pass.
+
+## v0.25.2-beta — 2026-12-21
+
+Fixes to the Edit task window.
+
+- **Depends on: rows no longer tick themselves.** Scrolling the list was ticking every row it showed. Saving then failed with an "already waits on this task" message. Now only a row you tick, or whose link type or lag you change, is used.
+- **Depends on only lists tasks this one can wait on.** Tasks that already come after it in the chain are left out, so you can't pick one that would make a loop.
+- **% complete accepts decimals** like 13.75 (it rounds to 14), and a "%" sign. Before, anything that wasn't a whole number was quietly saved as 0. A value outside 0-100 now shows a message instead.
+
+## v0.25.1-beta — 2026-12-21
+
+Task start dates can be changed.
+
+### Why it happened
+The program treated a link as setting the exact start date, so the start date box was greyed out on every task linked to another. Dragging a linked bar changed the link's lag instead of the date. Saving a project would also have pulled every linked task up against the one before it, which would have erased the gaps planned in the old program.
+
+### What changed
+- **A link now sets the earliest a task may start, not the exact day.** Any later date you pick is kept, so planned gaps stay.
+- **The start date (and start time for hour tasks) can be edited on every task except phases**, including linked tasks, in the task window.
+- **Same-day hand-off is allowed.** A whole-day task linked finish-to-start may start on the day the task before it finishes, as in the old program. When the program places a task itself, it still uses the next working day.
+- **A date that's too early snaps to the earliest allowed day.** Moving a task later pushes any linked task that would now start too early, and everything after it follows. Tasks that still fit are left alone.
+- **Dragging a linked bar** on either Gantt chart now just moves it, and the same rules apply.
+- **Dragging on the all-projects schedule only saves the project you dragged in.** The other projects are left untouched.
+- Existing schedules that already follow the links keep their dates; only phase brackets are refitted over their tasks.
+
+### Tests
+- New test covering planned gaps, same-day hand-off, a task moved later pushing the next one, and a too-early date snapping forward. 157 tests pass.
+
+## v0.25.0-beta — 2026-12-21
+
+Scheduling and readability fixes.
+
+### Scheduling
+- **All-projects schedule can now be edited.** Drag a bar to move a task, or drag its right end to change its length. The change saves right away, and tasks linked to it move with it, using the same rules as the project window.
+- **Projects with no tasks now show up** on the all-projects schedule as "no tasks yet (double-click to add them)". Before, they were hidden, so they looked impossible to schedule.
+- **Double-click a project name or any of its tasks** on the all-projects schedule to open that project and add, remove or reorder tasks. The chart refreshes when you close it.
+- **Phase brackets now cover their tasks.** A phase starts with its first task and ends with its last one, on screen and in the saved data. Its % complete follows its tasks.
+- If someone else changed a project after the chart was opened, a drag on that project isn't saved. A message explains why, and the chart reloads.
+- Month names along the top of the chart no longer overlap. Narrow months get a short name ("Nov 26" or "Nov"), and week dates are thinned out at the zoomed-out scales.
+
+### Windows fit the screen
+- Every window now opens inside the usable part of the screen (above the taskbar). A window that would hang off the bottom is moved up or shrunk. This fixes the project window opening with Save, Close and Create invoice off-screen on a 1080-pixel-tall monitor.
+
+### Readable text (mostly dark mode)
+- Dashboard banner: now a fixed deep navy with light text in both themes. In dark mode its background used to be light, so the white text disappeared.
+- Date boxes (project start and target dates, and every other date picker) now use the theme's text color. They were dark grey on a dark background.
+- Close, Cancel, Clear and similar buttons now use the normal theme button instead of white text on grey.
+- Red warning text (overdue count, overdue title, schedule warnings, sign-in errors, "Short" and "Late" columns) uses a lighter red in dark mode.
+- Disabled buttons (such as "Remove task" with nothing selected) now show as a flat grey button with muted text instead of faded white-on-red.
+- Gantt phases and milestones are drawn in the brand blue, no longer in the text color (which was near-white in dark mode).
+- Calendar: "In progress" and "Completed" chips use darker colors so their white text is readable.
+
+### Under the hood
+- Shared `ScheduleMath` (cascade and phase fitting) is used by the project window and the all-projects chart. `ScheduleCascadeService.Recalculate` now also fits phases.
+- New tests: phase fitting on recalculate, and the chart's drag rules (linked tasks follow, the phase refits). The backup-while-saving test now waits for the other save to really start, so it no longer fails on a busy machine. 156 tests pass.
+
+## v0.24.0-beta — 2026-12-21
+Automated tests (Phase 6 of the debug checklist), plus the bugs they found.
+
+**Automated tests**
+- New test project in the repo (HandyPaperForces.Tests): 154 tests covering 91 rows of the debug checklist. One command runs them all before each release (`dotnet test HandyPaperForces.Tests`). Every test uses its own throwaway data folder.
+- **What's covered:**
+  - Database: upgrading every older database version with its records intact, an upgrade interrupted half-way, a power cut in the middle of a save, integrity checks, large data, the trash and the activity log.
+  - Sign-in, users, lockout, the recovery key, and Admin-only actions.
+  - Clients, vendors, estimates, invoices, conversions, payments, client credit, recurring invoices and statements.
+  - Tax, rounding, AR aging boundaries, year-end and leap-day dates, 1099 thresholds, payroll, mileage, job costing and reports.
+  - Every printout, rendered and read back: long multi-page invoices, accented and special characters, huge and negative amounts, no installed fonts.
+  - Stock history, backorders, reservations, POs, BOMs and roll-up cost, assemblies, project scheduling (FS/SS/FF/SF, lag, hour tasks, loops), attachments.
+  - Backups during saves, restores, bad backups, data-folder moves, CSV import/export, global search, and the update check and helper.
+
+**Fixed (found by the tests)**
+- **Sales tax and other money rounding:** exactly half a cent now rounds up, as sales tax does. $100 at 8.625% is $8.63 tax (it was $8.62). The same rule applies to deposits, withholding, markup and every other two-decimal amount.
+- **Backups while someone is saving:** a backup taken while another PC (or this one) was saving could fail with "database is locked". It now waits its turn, up to 30 seconds.
+- **Tax collected:** each payment's share of an invoice's tax is now rounded to the cent, so reports no longer carry stray fractions of a cent.
+- **Attachments outside the data folder:** a damaged or edited database could point an attachment at any file on the PC. Deleting such an attachment now never touches a file outside the program's files folder, and opening one is refused.
+- **Search by printed numbers:** global search and the invoice/estimate list search now find numbers the way they're printed (EST:2612007, WO:..., PO:..., RFQ:..., PRJ:..., with or without the colon or a space). Global search also finds purchase orders, RFQs and RFIs now.
+
+**Behind the scenes**
+- Recovery-key reset, estimate conversion, AR aging and search moved out of the windows into shared code, so the tests run them exactly as the program does. Nothing changes in how they look or work.
+
+---
+
 ## v0.23.0-beta — 2026-12-20
 Safe updates (Phase 5 of the debug checklist).
 
@@ -62,7 +167,7 @@ Data safety (Phase 4 of the debug checklist), built around your answers: several
 
 **Several PCs on one data folder**
 - More than one PC (or copy of the program) can have the same data folder open at the same time.
-- At start-up you're told who else has it open, e.g. "also open on OFFICE-PC (Ryan)".
+- At start-up you're told who else has it open, e.g. "also open on OFFICE-PC (Owner)".
 - **Edit-conflict warning:**
   - If someone else saved a record while you had it open, saving asks first. Yes = save yours anyway; No = don't save, reopen to see their changes.
   - Covers invoices, estimates, work orders, projects, POs, RFQs, RFIs, clients, vendors, employees, parts, house parts, time estimates, expenses and payroll runs.

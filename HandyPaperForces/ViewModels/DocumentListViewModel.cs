@@ -50,14 +50,10 @@ public class DocumentListViewModel : ViewModelBase
     {
         Documents.Clear();
         using var db = new AppDbContext();
-        var q = (Search ?? "").Trim().ToLowerInvariant();
         foreach (var d in db.Documents.Include(d => d.Items).Include(d => d.Payments).Include(d => d.Project)
                      .Where(d => d.Type == Type).OrderByDescending(d => d.Number).ToList())
-        {
-            if (q.Length > 0 && !($"{d.Number} {d.CustomerName} {d.CustomerCompany} {d.Status} {d.Job} {d.Project?.Name}").ToLowerInvariant().Contains(q))
-                continue;
-            Documents.Add(d);
-        }
+            if (SearchService.ListMatches(d, Search))
+                Documents.Add(d);
     }
 
     private void New()

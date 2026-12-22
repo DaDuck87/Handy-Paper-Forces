@@ -45,7 +45,7 @@ public static class AssemblyPlanner
         return a.Components
             .GroupBy(c => string.IsNullOrWhiteSpace(c.Component?.Style) ? "Other" : c.Component!.Style)
             .OrderBy(g => { var i = Array.IndexOf(OperationOrder, g.Key); return i < 0 ? 99 : i; })
-            .Select(g => (g.Key, Math.Max(0.25m, Math.Round(g.Sum(c => c.TotalMinutes) / 60m, 2))))
+            .Select(g => (g.Key, Math.Max(0.25m, Math.Round(g.Sum(c => c.TotalMinutes) / 60m, 2, System.MidpointRounding.AwayFromZero))))
             .ToList();
     }
 }

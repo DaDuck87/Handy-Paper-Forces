@@ -210,7 +210,7 @@ public class AssemblyEditViewModel : ViewModelBase
             .OrderBy(g => { var i = Array.IndexOf(OperationOrder, g.Key); return i < 0 ? 99 : i; });
         foreach (var g in groups)
         {
-            var hours = Math.Round(g.Sum(c => c.TotalMinutes) / 60m, 2);
+            var hours = Math.Round(g.Sum(c => c.TotalMinutes) / 60m, 2, System.MidpointRounding.AwayFromZero);
             AddTaskRow(g.Key, hours <= 0 ? 0.25m : hours);
         }
         Totals();

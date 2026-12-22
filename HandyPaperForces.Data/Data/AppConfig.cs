@@ -10,7 +10,11 @@ namespace HandyPaperForces.Data;
 /// </summary>
 public static class AppConfig
 {
-    private static string ConfigDir =>
+    /// <summary>For the automated tests only: puts the config file and the default data folder in a
+    /// throwaway folder instead of the user's AppData. Never set by the program itself.</summary>
+    public static string? TestRoot { get; set; }
+
+    private static string ConfigDir => TestRoot ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HandyPaperForces");
 
     private static string ConfigFile => Path.Combine(ConfigDir, "datalocation.txt");

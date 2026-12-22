@@ -25,117 +25,26 @@ public class GlobalSearchViewModel : ViewModelBase
     public void Search()
     {
         Results.Clear();
-        var term = SearchText.Trim();
-        if (term.Length == 0) return;
-
-        using var db = new AppDbContext();
-
-        bool Matches(string? s) => !string.IsNullOrEmpty(s) && s.Contains(term, StringComparison.OrdinalIgnoreCase);
-
-        foreach (var c in db.Clients.ToList())
-            if (Matches(c.Company) || Matches(c.Contact) || Matches(c.Email) || Matches(c.Phone))
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = "Client",
-                    Title = c.Company,
-                    Detail = c.Contact,
-                    OpenAction = () => { if (new ClientEditWindow(c).ShowDialog() == true) { } }
-                });
-
-        foreach (var v in db.Vendors.ToList())
-            if (Matches(v.Name) || Matches(v.Contact) || Matches(v.Email))
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = "Vendor",
-                    Title = v.Name,
-                    Detail = v.Contact,
-                    OpenAction = () => { if (new VendorEditWindow(v).ShowDialog() == true) { } }
-                });
-
-        foreach (var d in db.Documents.ToList())
-            if (Matches(d.CustomerName) || Matches(d.Job) || Matches(d.Number.ToString()))
+        foreach (var h in SearchService.Find(SearchText))
+        {
+            var hit = h;
+            Action open = hit.Record switch
             {
-                var docType = d.Type;
-                var docId = d.Id;
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = docType == DocType.Invoice ? "Invoice" : "Estimate",
-                    Title = $"{d.NumberLabel} - {d.CustomerName}",
-                    Detail = d.Job,
-                    OpenAction = () => new DocumentEditWindow(docType, docId).ShowDialog()
-                });
-            }
-
-        foreach (var w in db.WorkOrders.ToList())
-            if (Matches(w.Job) || Matches(w.Description) || Matches(w.Number.ToString()))
-            {
-                var woId = w.Id;
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = "Work Order",
-                    Title = $"WO:{w.Number} - {w.Job}",
-                    Detail = w.Description,
-                    OpenAction = () => new WorkOrderEditWindow(woId, null).ShowDialog()
-                });
-            }
-
-        foreach (var p in db.Projects.ToList())
-            if (Matches(p.Name))
-            {
-                var projId = p.Id;
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = "Project",
-                    Title = p.Name,
-                    Detail = "",
-                    OpenAction = () => new ProjectEditWindow(projId).ShowDialog()
-                });
-            }
-
-        foreach (var p in db.Parts.ToList())
-            if (Matches(p.PartNumber) || Matches(p.Name) || Matches(p.Description))
-            {
-                var partId = p.Id;
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = "Part",
-                    Title = p.ToString(),
-                    Detail = p.Description,
-                    OpenAction = () => new PartEditWindow(partId).ShowDialog()
-                });
-            }
-
-        foreach (var h in db.HouseParts.ToList())
-            if (Matches(h.PartNumber) || Matches(h.Name) || Matches(h.Description))
-            {
-                var hpId = h.Id;
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = "House Part",
-                    Title = string.IsNullOrWhiteSpace(h.PartNumber) ? h.Name : $"{h.PartNumber} - {h.Name}",
-                    Detail = h.Description,
-                    OpenAction = () => new HousePartEditWindow(hpId).ShowDialog()
-                });
-            }
-
-        foreach (var e in db.Employees.ToList())
-            if (Matches(e.Name) || Matches(e.Email))
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = "Employee",
-                    Title = e.Name,
-                    Detail = e.Email,
-                    OpenAction = () => { if (new EmployeeEditWindow(e).ShowDialog() == true) { } }
-                });
-
-        foreach (var ex in db.Expenses.ToList())
-            if (Matches(ex.Description) || Matches(ex.VendorName))
-                Results.Add(new SearchResultRow
-                {
-                    TypeLabel = "Expense",
-                    Title = ex.Description,
-                    Detail = $"{ex.VendorName} - {ex.Amount:C}",
-                    OpenAction = () => { if (new ExpenseEditWindow(ex).ShowDialog() == true) { } }
-                });
+                Client c => () => new ClientEditWindow(c).ShowDialog(),
+                Vendor v => () => new VendorEditWindow(v).ShowDialog(),
+                Document d => () => new DocumentEditWindow(d.Type, d.Id).ShowDialog(),
+                WorkOrder w => () => new WorkOrderEditWindow(w.Id, null).ShowDialog(),
+                Project p => () => new ProjectEditWindow(p.Id).ShowDialog(),
+                PurchaseOrder o => () => new PurchaseOrderEditWindow(o.Id).ShowDialog(),
+                Rfq q => () => new RfqEditWindow(q.Id).ShowDialog(),
+                Rfi r => () => new RfiEditWindow(r).ShowDialog(),
+                Part pt => () => new PartEditWindow(pt.Id).ShowDialog(),
+                HousePart hp => () => new HousePartEditWindow(hp.Id).ShowDialog(),
+                Employee e => () => new EmployeeEditWindow(e).ShowDialog(),
+                Expense x => () => new ExpenseEditWindow(x).ShowDialog(),
+                _ => () => { },
+            };
+            Results.Add(new SearchResultRow { TypeLabel = hit.Kind, Title = hit.Title, Detail = hit.Detail, OpenAction = open });
+        }
     }
 }

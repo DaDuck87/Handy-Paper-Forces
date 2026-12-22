@@ -161,7 +161,7 @@ public static class ReportService
                 {
                     var r = rates.TryGetValue(t.Id, out var x) ? x : co.LaborRate2;
                     var proj = t.Project?.Name ?? t.WorkOrder?.Project?.Name ?? "";
-                    return new object?[] { t.ClockIn.Date, t.Employee?.Name ?? "", LaborCostService.JobLabel(t), proj, Math.Round(t.Hours, 2), r, Math.Round(t.Hours * r, 2) };
+                    return new object?[] { t.ClockIn.Date, t.Employee?.Name ?? "", LaborCostService.JobLabel(t), proj, Math.Round(t.Hours, 2, System.MidpointRounding.AwayFromZero), r, Math.Round(t.Hours * r, 2, System.MidpointRounding.AwayFromZero) };
                 }).ToList(),
                 MoneyCols = new[] { 5, 6 }, SumCols = new[] { 4, 6 } },
             new() { Id = "tp", Title = "Tax Planning",

@@ -28,6 +28,6 @@ public static class CreditService
             .ToList();
         var over = docs.Sum(d => Math.Max(0, d.AmountPaid - d.Total));
         var used = docs.Sum(d => d.Payments.Where(p => p.Method == Method).Sum(p => p.Amount));
-        return Math.Max(0, Math.Round(over - used, 2));
+        return Math.Max(0, Math.Round(over - used, 2, System.MidpointRounding.AwayFromZero));
     }
 }

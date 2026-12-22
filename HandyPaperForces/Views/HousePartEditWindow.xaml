@@ -163,7 +163,7 @@
                         <DataGridTextColumn Header="Part" Binding="{Binding Label}" Width="3*"/>
                         <DataGridTextColumn Header="Required" Binding="{Binding Need, StringFormat={}{0:0.###}}" Width="0.7*"/>
                         <DataGridTextColumn Header="Available" Binding="{Binding Available, StringFormat={}{0:0.###}}" Width="0.7*"/>
-                        <DataGridTextColumn Header="Short" Binding="{Binding Short, StringFormat={}{0:0.###}}" Width="0.7*" Foreground="{StaticResource DangerBrush}"/>
+                        <DataGridTextColumn Header="Short" Binding="{Binding Short, StringFormat={}{0:0.###}}" Width="0.7*" Foreground="{DynamicResource DangerTextBrush}"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <Button Content="Create purchase orders / work orders for shortages" Command="{Binding OrderShortagesCommand}" HorizontalAlignment="Left" Margin="0,8,0,12"
@@ -172,7 +172,7 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
+            <Button Content="Close" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>

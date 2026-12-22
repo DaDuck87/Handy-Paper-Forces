@@ -323,11 +323,17 @@ public class ProjectEditViewModel : ViewModelBase
         OnPropertyChanged(nameof(TotalComponentHours));
     }
 
+    /// <summary>Task windows open over the project window that asked for them.</summary>
+    private static Window OwnerWindow()
+        => Application.Current.Windows.OfType<Views.ProjectEditWindow>().FirstOrDefault(w => w.IsActive)
+           ?? Application.Current.Windows.OfType<Views.ProjectEditWindow>().LastOrDefault() as Window
+           ?? Application.Current.MainWindow;
+
     private void AddTask()
     {
         var task = new ProjectTaskViewModel { DurationDays = 1, StartDate = DateTime.Today };
         if (Tasks.Any(t => t.SortOrder > 0)) task.SortOrder = Tasks.Max(t => t.SortOrder) + 1;
-        var win = new Views.ProjectTaskEditWindow(task, Tasks) { Owner = Application.Current.MainWindow };
+        var win = new Views.ProjectTaskEditWindow(task, Tasks) { Owner = OwnerWindow() };
         if (win.ShowDialog() == true)
         {
             Tasks.Add(task);
@@ -340,7 +346,7 @@ public class ProjectEditViewModel : ViewModelBase
     private void EditTask()
     {
         if (SelectedTask == null) return;
-        var win = new Views.ProjectTaskEditWindow(SelectedTask, Tasks) { Owner = Application.Current.MainWindow };
+        var win = new Views.ProjectTaskEditWindow(SelectedTask, Tasks) { Owner = OwnerWindow() };
         if (win.ShowDialog() == true)
         {
             FixTaskLinks();
@@ -382,6 +388,13 @@ public class ProjectEditViewModel : ViewModelBase
     }
 
     /// <summary>After dragging on the Gantt: reschedule dependent tasks right away (same rules as Save), refit phases, redraw.</summary>
+    /// <summary>A cell in the task list was changed: same rules as a drag, and the window counts as edited.</summary>
+    public void AfterListEdit()
+    {
+        AfterGanttEdit();
+        UserEdited?.Invoke();
+    }
+
     public void AfterGanttEdit()
     {
         CascadeInMemory();
@@ -390,40 +403,10 @@ public class ProjectEditViewModel : ViewModelBase
     }
 
     /// <summary>Dependent tasks start where their links put them (the same rules the save uses).</summary>
-    public void CascadeInMemory()
-    {
-        var done = new HashSet<ProjectTaskViewModel>(Tasks.Where(t => t.Deps.Count == 0 || t.IsPhase));
-        for (int pass = 0; pass <= Tasks.Count && done.Count < Tasks.Count; pass++)
-            foreach (var t in Tasks)
-            {
-                if (done.Contains(t) || !t.Deps.All(d => done.Contains(d.Task) || !Tasks.Contains(d.Task))) continue;
-                var links = t.Deps.Where(d => Tasks.Contains(d.Task)).ToList();
-                if (links.Count > 0)
-                {
-                    t.StartDate = links.Max(d => ProjectTask.Bound(d.Task.StartMoment, d.Task.EndMoment, d.Type, d.Lag, t.DurationDays, t.DurationHours));
-                    if (t.IsHourly) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
-                }
-                done.Add(t);
-            }
-    }
+    public void CascadeInMemory() => ScheduleMath.Cascade(Tasks);
 
     /// <summary>Phases stretch over the tasks in them.</summary>
-    private void FitPhases()
-    {
-        foreach (var ph in Tasks.Where(t => t.IsPhase))
-        {
-            var kids = Tasks.Where(t => t.Phase == ph).ToList();
-            if (kids.Count == 0) continue;
-            var start = kids.Min(k => k.StartDate);
-            var end = kids.Max(k => k.EndDate);
-            ph.StartDate = start;
-            int days = 1;
-            while (ShopCalendar.EndDate(start, days) < end && days < 2000) days++;
-            ph.DurationDays = days;
-            ph.PercentComplete = kids.Sum(k => k.DurationDays) is int total && total > 0
-                ? (int)Math.Round(kids.Sum(k => (double)k.PercentComplete * k.DurationDays) / total) : 0;
-        }
-    }
+    private void FitPhases() => ScheduleMath.FitPhases(Tasks);
 
     private void SetBaseline()
     {
@@ -478,7 +461,7 @@ public class ProjectEditViewModel : ViewModelBase
         var priced = SheetLines.Where(l => !string.IsNullOrWhiteSpace(l.Description) && l.UnitCost > 0).ToList();
         if (billed == 0 && priced.Count > 0)
             foreach (var l in priced)
-                inv.Items.Add(new DocItem { Category = DocCategory(l.Category), Description = l.Description, Qty = l.Qty, Rate = Math.Round(l.UnitCost * factor, 2) });
+                inv.Items.Add(new DocItem { Category = DocCategory(l.Category), Description = l.Description, Qty = l.Qty, Rate = Math.Round(l.UnitCost * factor, 2, System.MidpointRounding.AwayFromZero) });
         else if (ContractValue - billed > 0.005m)
             inv.Items.Add(new DocItem { Category = "Labor / Service", Description = billed > 0 ? $"Balance of contract: {Name}" : $"Contract: {Name}", Qty = 1, Rate = ContractValue - billed });
         db.Documents.Add(inv);
@@ -495,7 +478,7 @@ public class ProjectEditViewModel : ViewModelBase
         var est = NewDoc(db, DocType.Estimate);
         var factor = (1 + SheetContingency / 100m) * (1 + SheetMarkup / 100m);
         foreach (var l in SheetLines.Where(l => !string.IsNullOrWhiteSpace(l.Description)))
-            est.Items.Add(new DocItem { Category = DocCategory(l.Category), Description = l.Description, Qty = l.Qty, Rate = Math.Round(l.UnitCost * factor, 2) });
+            est.Items.Add(new DocItem { Category = DocCategory(l.Category), Description = l.Description, Qty = l.Qty, Rate = Math.Round(l.UnitCost * factor, 2, System.MidpointRounding.AwayFromZero) });
         if (est.Items.Count == 0)
         {
             MessageBox.Show("Add some lines with a description to the estimate sheet first.", "Create estimate", MessageBoxButton.OK, MessageBoxImage.Information);

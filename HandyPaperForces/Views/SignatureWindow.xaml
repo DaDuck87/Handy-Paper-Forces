@@ -20,8 +20,8 @@
         </Border>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Content="Clear" Background="#999" Foreground="White" Click="Clear_Click"/>
-            <Button Content="Cancel" Background="#999" Foreground="White" Click="Cancel_Click"/>
+            <Button Content="Clear" Click="Clear_Click"/>
+            <Button Content="Cancel" Click="Cancel_Click"/>
             <Button Content="Save signature" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>

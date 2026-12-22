@@ -72,7 +72,7 @@
             <Button Content="Reopen (Admin)" Command="{Binding ReopenCommand}"
                     Visibility="{Binding IsFinalized, Converter={StaticResource BoolToVisibility}}"/>
             <Button Content="Finalize" Command="{Binding FinalizeCommand}" Style="{StaticResource AccentButton}"/>
-            <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
+            <Button Content="Close" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>

@@ -21,6 +21,19 @@ public static class SafeOpen
 
     public static void Open(string path)
     {
+        // Attachments live in the data folder. A stored path that leads anywhere else (a damaged or
+        // edited database) is not opened.
+        try
+        {
+            var root = Path.GetFullPath(HandyPaperForces.Data.AppDbContext.DataFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("This attachment points outside the program's data folder, so it wasn't opened.", "Attachment",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+        catch { return; }
         if (IsRunnable(path) &&
             MessageBox.Show($"\"{Path.GetFileName(path)}\" is a program or script, not a document. Opening it would run it on this PC.\n\n" +
                             "Only run it if you know where it came from. Run it?", "Run this file?",

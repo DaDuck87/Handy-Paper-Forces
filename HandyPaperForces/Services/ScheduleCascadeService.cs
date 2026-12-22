@@ -9,10 +9,10 @@ namespace HandyPaperForces.Services;
 public static class ScheduleCascadeService
 {
     /// <summary>
-    /// Recomputes StartDate for every task in the project that depends on another task:
-    /// StartDate = predecessor.EndDate + 1 day. Root tasks (no DependsOnTaskId) keep
-    /// whatever start date was entered for them. Walks the dependency chain in order,
-    /// so a change to a root task cascades through everything that follows it.
+    /// Works out start dates from the links between tasks. A link sets the EARLIEST a task may start
+    /// (after its predecessor finishes, plus any lag): a task that would start before that is pushed
+    /// to it, and everything after it follows; a later date the user picked (a gap) is kept.
+    /// Phases are then stretched over their tasks.
     /// </summary>
     public static void Recalculate(int projectId)
     {
@@ -38,13 +38,40 @@ public static class ScheduleCascadeService
                 // Starts the next working day after the LAST of its predecessors finishes.
                 if (preds[t.Id].All(d => resolved.Contains(d.TaskId)))
                 {
-                    t.StartDate = preds[t.Id].Max(d => ProjectTask.Bound(byId[d.TaskId].StartMoment, byId[d.TaskId].EndMoment, d.Type, d.LagDays, t.DurationDays, t.DurationHours));
-                    if (t.IsHourly) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+                    // Links set the earliest start; a later date the user chose (a gap) is kept.
+                    var earliest = preds[t.Id].Max(d => ProjectTask.Bound(byId[d.TaskId].StartMoment, byId[d.TaskId].EndMoment, d.Type, d.LagDays, t.DurationDays, t.DurationHours));
+                    var allowed = preds[t.Id].Max(d => ProjectTask.Allowed(byId[d.TaskId].StartMoment, byId[d.TaskId].EndMoment, d.Type, d.LagDays, t.DurationDays, t.DurationHours, !byId[d.TaskId].IsHourly));
+                    if (ProjectTask.StartsTooEarly(t.StartDate, t.DurationDays, t.DurationHours, allowed))
+                    {
+                        t.StartDate = earliest;
+                        if (t.IsHourly) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+                    }
                     resolved.Add(t.Id);
                 }
             }
         }
 
+        FitPhases(tasks);
         db.SaveChanges();
+    }
+
+    /// <summary>Each phase stretches from its first task's start to its last task's finish.</summary>
+    public static void FitPhases(List<ProjectTask> tasks)
+    {
+        foreach (var ph in tasks.Where(t => t.IsPhase))
+        {
+            var kids = tasks.Where(t => t.ParentTaskId == ph.Id && !t.IsPhase).ToList();
+            if (kids.Count == 0) continue;
+            var start = kids.Min(k => k.StartDate).Date;
+            var end = kids.Max(k => k.IsHourly ? ProjectTask.Moments(k.StartDate, k.DurationDays, k.DurationHours).end.Date : k.EndDate);
+            int days = 1;
+            while (ShopCalendar.EndDate(start, days) < end.Date && days < 2000) days++;
+            if (ph.StartDate != start) ph.StartDate = start;
+            if (ph.DurationDays != days) ph.DurationDays = days;
+            if (ph.DurationHours != 0) ph.DurationHours = 0;
+            var total = kids.Sum(k => k.DurationDays);
+            var pct = total > 0 ? (int)System.Math.Round(kids.Sum(k => (double)k.PercentComplete * k.DurationDays) / total) : 0;
+            if (ph.PercentComplete != pct) ph.PercentComplete = pct;
+        }
     }
 }

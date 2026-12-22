@@ -113,6 +113,26 @@ public class ProjectTask
         return ShopCalendar.NextWorkDay(d);
     }
 
+    /// <summary>True when a task starting at <paramref name="start"/> begins before <paramref name="allowed"/>
+    /// (from <see cref="Allowed"/>). Whole-day tasks compare days; hour tasks compare times.</summary>
+    public static bool StartsTooEarly(DateTime start, int days, decimal hours, DateTime allowed)
+        => hours > 0 ? Moments(start, days, hours).start < allowed : start.Date < allowed.Date;
+
+    /// <summary>The earliest start a user may CHOOSE for a task given one link. Same as <see cref="Bound"/>,
+    /// except a whole-day task linked finish-to-start may be handed off on the day its predecessor
+    /// finishes (a short job done that morning -- the old program allowed this). Automatic placement still
+    /// uses <see cref="Bound"/> (the next working day).</summary>
+    /// An hour task after a whole-day task may likewise start any time on that finish day.
+    public static DateTime Allowed(DateTime predStartAt, DateTime predEndAt, string type, int lag, int days, decimal hours, bool predWholeDay = false)
+    {
+        if (type is "FS" or "" && (hours <= 0 || predWholeDay))
+        {
+            var day = lag == 0 ? predEndAt.Date : ShopCalendar.AddWorkDays(predEndAt.Date, lag);
+            return hours > 0 ? day + ShopCalendar.Open : day;
+        }
+        return Bound(predStartAt, predEndAt, type, lag, days, hours);
+    }
+
     public int? DependsOnTaskId { get; set; }
     public ProjectTask? DependsOnTask { get; set; }
 

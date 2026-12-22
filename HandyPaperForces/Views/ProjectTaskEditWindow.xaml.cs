@@ -53,12 +53,8 @@ public partial class ProjectTaskEditWindow : Window
         catch { /* owner list is a convenience */ }
         OwnerBox.Text = task.Owner;
 
-        DepTypeColumn.ItemsSource = new Dictionary<string, string>
-        {
-            ["FS"] = "Starts after it finishes", ["SS"] = "Starts when it starts",
-            ["FF"] = "Finishes when it finishes", ["SF"] = "Finishes when it starts",
-        };
-        _depRows = others.Where(t => !t.IsPhase).Select(t =>
+        // Tasks that already wait on this one (directly or down the chain) can't be picked -- that would be a loop.
+        _depRows = others.Where(t => !t.IsPhase && !ProjectEditViewModel.WaitsOn(t, task)).Select(t =>
         {
             var link = task.Deps.FirstOrDefault(d => d.Task == t);
             return new DepRow { Task = t, Use = link != null, Type = link?.Type ?? "FS", Lag = link?.Lag ?? 0 };
@@ -79,9 +75,9 @@ public partial class ProjectTaskEditWindow : Window
     {
         bool phase = KindBox.SelectedIndex == 1, milestone = KindBox.SelectedIndex == 2;
         var hasDependency = _depRows.Any(r => r.Use);
-        StartDateBox.IsEnabled = !hasDependency && !phase;
+        StartDateBox.IsEnabled = !phase;
         var hourly = ShopCalendar.TryParseLength(DurationBox.Text, out _, out var hh) && hh > 0;
-        StartTimeBox.IsEnabled = !hasDependency && !phase && hourly;
+        StartTimeBox.IsEnabled = !phase && !milestone;
         DependsOnBox.IsEnabled = !phase;
         PhaseBox.IsEnabled = !phase;
         DurationBox.IsEnabled = !phase && !milestone;
@@ -105,7 +101,7 @@ public partial class ProjectTaskEditWindow : Window
             return;
         }
         TimeSpan startTime = ShopCalendar.Open;
-        if (durHours > 0 && !string.IsNullOrWhiteSpace(StartTimeBox.Text))
+        if (!phase && !milestone && !string.IsNullOrWhiteSpace(StartTimeBox.Text))
         {
             if (DateTime.TryParse(StartTimeBox.Text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var tt)) startTime = tt.TimeOfDay;
             else if (!TimeSpan.TryParse(StartTimeBox.Text, out startTime))
@@ -114,6 +110,16 @@ public partial class ProjectTaskEditWindow : Window
                 return;
             }
         }
+        if (!phase && !milestone && (startTime < ShopCalendar.Open || startTime >= ShopCalendar.Close))
+        {
+            MessageBox.Show($"Pick a start time during shop hours ({DateTime.Today.Add(ShopCalendar.Open):h:mm tt} - {DateTime.Today.Add(ShopCalendar.Close):h:mm tt}). Shop hours are set in Settings.",
+                "Start time", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        // A start time other than opening time on a task measured in days: the task is measured in
+        // hours from then on (1 day = one shop day of hours), so it can start partway through the day.
+        if (!phase && !milestone && durHours <= 0 && startTime != ShopCalendar.Open)
+            durHours = duration * ShopCalendar.HoursPerDay;
         // A task can't (directly or through others) wait on itself: that loop makes the schedule
         // impossible to work out and stops the project from saving.
         DependsOnBox.CommitEdit(DataGridEditingUnit.Row, true);
@@ -125,7 +131,14 @@ public partial class ProjectTaskEditWindow : Window
                     "Depends on", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-        if (!int.TryParse(PercentBox.Text, out var pct)) pct = 0;
+        var pctText = (PercentBox.Text ?? "").Trim().TrimEnd('%').Trim();
+        if (pctText.Length == 0) pctText = "0";
+        if (!decimal.TryParse(pctText, NumberStyles.Number, CultureInfo.CurrentCulture, out var pctDec) || pctDec < 0 || pctDec > 100)
+        {
+            MessageBox.Show("Enter % complete as a number from 0 to 100.", "% complete", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var pct = (int)Math.Round(pctDec, MidpointRounding.AwayFromZero);
         decimal.TryParse(HoursBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var hours);
 
         Result.Name = NameBox.Text.Trim();
@@ -146,7 +159,7 @@ public partial class ProjectTaskEditWindow : Window
         Result.Color = ColorBox.SelectedValue as string ?? "";
         Result.SetDeps(links);
         Result.Phase = phase ? null : PhaseBox.SelectedItem as ProjectTaskViewModel;
-        if (Result.DependsOn == null && !phase && StartDateBox.SelectedDate.HasValue)
+        if (!phase && StartDateBox.SelectedDate.HasValue)
             Result.StartDate = StartDateBox.SelectedDate.Value.Date + (durHours > 0 ? startTime : TimeSpan.Zero);
         else if (!phase && durHours <= 0)
             Result.StartDate = Result.StartDate.Date;
@@ -162,12 +175,21 @@ public partial class ProjectTaskEditWindow : Window
         public event Action? Changed;
         public ProjectTaskViewModel Task { get; init; } = null!;
         public string Name => Task.Name;
+        private static readonly Dictionary<string, string> TypeNames = new()
+        {
+            ["FS"] = "Starts after it finishes", ["SS"] = "Starts when it starts",
+            ["FF"] = "Finishes when it finishes", ["SF"] = "Finishes when it starts",
+        };
+        public Dictionary<string, string> Types => TypeNames;
         private bool _use;
         public bool Use { get => _use; set { _use = value; PropertyChanged?.Invoke(this, new(nameof(Use))); Changed?.Invoke(); } }
         private string _type = "FS";
-        public string Type { get => _type; set { _type = value; if (!Use) Use = true; } }
+        // Changing a row's link type or lag ticks it. Only a real change counts: the grid writes the
+        // current value back as rows scroll into view, and that used to tick every row it showed
+        // (which then made "already waits on this task" errors).
+        public string Type { get => _type; set { if (value == null || value == _type) return; _type = value; if (!Use) Use = true; } }
         private int _lag;
-        public int Lag { get => _lag; set { _lag = value; if (value != 0 && !Use) Use = true; } }
+        public int Lag { get => _lag; set { if (value == _lag) return; _lag = value; if (value != 0 && !Use) Use = true; } }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)

@@ -1,0 +1,481 @@
+using HandyPaperForces.Data;
+using HandyPaperForces.Models;
+using HandyPaperForces.Services;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace HandyPaperForces.Tests;
+
+/// <summary>Parts, stock, backorders, reservations, purchase orders, BOMs, assemblies, projects,
+/// scheduling, work orders, RFQs and RFIs.</summary>
+public class OperationsTests : TestDb
+{
+    public OperationsTests()
+    {
+        ShopCalendar.Enabled = true;
+        ShopCalendar.WorkingDays = new[] { false, true, true, true, true, true, false };
+        ShopCalendar.Open = new TimeSpan(8, 0, 0); ShopCalendar.Close = new TimeSpan(16, 0, 0); ShopCalendar.HoursPerDay = 8;
+    }
+
+    private static int AddPart(string number, decimal onHand = 0, decimal cost = 0, decimal reorderPoint = 0, int? vendorId = null)
+    {
+        using var db = Db();
+        var p = new Part { PartNumber = number, Name = number, UnitCost = cost, ReorderPoint = reorderPoint, VendorId = vendorId };
+        db.Parts.Add(p); db.SaveChanges();
+        if (onHand != 0) InventoryTransactionService.Post(p.Id, null, "Receipt", onHand, "start", "", "MAIN", cost);
+        return p.Id;
+    }
+
+    private static StockItem Stock(int? partId, int? houseId = null) { using var db = Db(); return new StockCalculator(db).Get(partId, houseId)!; }
+
+    [Fact, Trait("HPF", "HPF-075")]
+    public void Parts_are_created_edited_deactivated_and_deleted()
+    {
+        var id = AddPart("BOLT-1", cost: 0.35m);
+        using (var db = Db()) { var p = db.Parts.Find(id)!; p.Name = "Hex bolt"; p.Active = false; db.SaveChanges(); }
+        using (var db = Db())
+        {
+            Assert.False(new StockCalculator(db).Get(id, null)!.Active);
+            db.Parts.Remove(db.Parts.Find(id)!); db.SaveChanges();
+            Assert.Empty(db.Parts); Assert.Single(db.Trash, t => t.Kind == "Part");
+        }
+    }
+
+    [Fact, Trait("HPF", "HPF-076"), Trait("HPF", "HPF-087")]
+    public void On_hand_always_equals_the_transaction_history()
+    {
+        var id = AddPart("PLATE", 0, 12);
+        InventoryTransactionService.Post(id, null, "Receipt", 10, "PO", "", "MAIN", 12);
+        InventoryTransactionService.Post(id, null, "Receipt", 5, "PO", "", "RACK-B", 15);
+        InventoryTransactionService.Post(id, null, "Issue", -3, "WO", "", "MAIN");
+        InventoryTransactionService.Post(id, null, "Adjustment", -1, "count", "found one bent", "RACK-B");
+        InventoryTransactionService.Transfer(id, null, 2, "MAIN", "TRUCK", "move", "");
+        InventoryTransactionService.Post(id, null, "Return", 1, "WO", "", "MAIN");
+        var s = Stock(id);
+        using var db = Db();
+        var history = db.InventoryTransactions.Where(t => t.PartId == id).ToList();
+        Assert.Equal(history.Sum(t => t.QuantityChange), s.OnHand);
+        Assert.Equal(12m, s.OnHand);
+        Assert.Equal(s.OnHand, s.Locations.Values.Sum());
+        Assert.Equal(6m, s.Locations["MAIN"]); Assert.Equal(4m, s.Locations["RACK-B"]); Assert.Equal(2m, s.Locations["TRUCK"]);
+        Assert.Equal((10 * 12m + 5 * 15m) / 15m, s.AvgCost);       // average of what was received
+        Assert.Equal(s.OnHand * s.AvgCost, s.Value);
+        Assert.Equal(db.Parts.Find(id)!.QuantityOnHand, s.OnHand);
+    }
+
+    [Fact, Trait("HPF", "HPF-077")]
+    public void Using_more_than_on_hand_issues_what_is_there_and_backorders_the_rest()
+    {
+        var id = AddPart("TUBE", 3);
+        var (issued, back) = InventoryTransactionService.IssueOrBackorder(id, null, 5, null, "WO WO:2612001", "");
+        Assert.Equal((3m, 2m), (issued, back));
+        Assert.Equal(0, Stock(id).OnHand); Assert.Equal(-2, Stock(id).Available);
+        Assert.NotNull(InventoryTransactionService.Post(id, null, "Receipt", 10, "PO", "", "MAIN"));
+        Assert.Equal(8, Stock(id).OnHand); Assert.Equal(8, Stock(id).Available);
+    }
+
+    [Fact, Trait("HPF", "HPF-078")]
+    public void Reservations_hold_stock_until_released()
+    {
+        var id = AddPart("GLASS", 10);
+        int resId;
+        using (var db = Db()) { var r = new PartReservation { PartId = id, Qty = 4 }; db.PartReservations.Add(r); db.SaveChanges(); resId = r.Id; }
+        Assert.Equal(4, Stock(id).Allocated); Assert.Equal(6, Stock(id).Available); Assert.Equal(10, Stock(id).OnHand);
+        using (var db = Db()) { db.PartReservations.Find(resId)!.Status = "Released"; db.SaveChanges(); }
+        Assert.Equal(0, Stock(id).Allocated); Assert.Equal(10, Stock(id).Available);
+    }
+
+    [Fact, Trait("HPF", "HPF-079")]
+    public void Purchase_orders_from_reorder_suggestions_and_their_lifecycle()
+    {
+        int vid; using (var db = Db()) { var v = new Vendor { Name = "Metro Steel" }; db.Vendors.Add(v); db.SaveChanges(); vid = v.Id; }
+        var id = AddPart("ANGLE", 2, 8, reorderPoint: 10, vendorId: vid);
+        var sug = PurchaseOrderService.Suggestions();
+        var line = Assert.Single(sug);
+        Assert.Equal(8m, line.Qty);                                  // back up to the reorder point
+        PurchaseOrderService.CreateFromShortages(sug);
+        Assert.Empty(PurchaseOrderService.Suggestions());           // on order now
+        Assert.Equal(8, Stock(id).OnOrder);
+        using (var db = Db())
+        {
+            var po = db.PurchaseOrders.Include(p => p.Items).Single();
+            Assert.Equal("Draft", po.Status); Assert.True(po.IsOpen); Assert.Equal(vid, po.VendorId);
+            po.Items.Single().QtyReceived = 3; po.Status = "Partially Received"; db.SaveChanges();
+            Assert.Equal(5, po.Items.Single().QtyRemaining);
+        }
+        Assert.Equal(5, Stock(id).OnOrder);
+        using (var db = Db()) { db.PurchaseOrders.Single().Status = "Cancelled"; db.SaveChanges(); }
+        Assert.Equal(0, Stock(id).OnOrder);
+    }
+
+    [Fact, Trait("HPF", "HPF-080")]
+    public void A_failed_receive_changes_nothing_and_cannot_double_count()
+    {
+        var id = AddPart("SHEET", 0);
+        try
+        {
+            AppDbContext.Batch(() =>
+            {
+                InventoryTransactionService.Post(id, null, "Receipt", 5, "PO PO:2612001", "", "MAIN");
+                throw new IOException("network share dropped (simulated)");
+            });
+        }
+        catch (IOException) { }
+        Assert.Equal(0, Stock(id).OnHand);
+        using var db = Db();
+        Assert.Empty(db.InventoryTransactions);
+    }
+
+    [Fact, Trait("HPF", "HPF-081")]
+    public void BOM_quantities_scrap_and_rolled_up_cost()
+    {
+        var bolt = AddPart("BOLT", 100, 0.50m); var plate = AddPart("PLATE", 20, 12m);
+        int bracket, frame;
+        using (var db = Db())
+        {
+            var b = new HousePart { PartNumber = "BRK-1", Name = "Bracket" };
+            b.BomItems.Add(new BomItem { ComponentPartId = plate, Quantity = 1, ScrapPct = 10 });
+            b.BomItems.Add(new BomItem { ComponentPartId = bolt, Quantity = 4 });
+            db.HouseParts.Add(b); db.SaveChanges(); bracket = b.Id;
+            var f = new HousePart { PartNumber = "FRM-1", Name = "Frame" };
+            f.BomItems.Add(new BomItem { ComponentHousePartId = bracket, Quantity = 2 });
+            f.BomItems.Add(new BomItem { ComponentPartId = bolt, Quantity = 8, ScrapPct = 5 });
+            db.HouseParts.Add(f); db.SaveChanges(); frame = f.Id;
+        }
+        using (var db = Db())
+        {
+            var calc = new StockCalculator(db);
+            Assert.Equal(1.1m * 12 + 4 * 0.5m, calc.RollCost(bracket));                     // 15.20
+            Assert.Equal(2 * (1.1m * 12 + 4 * 0.5m) + 8.4m * 0.5m, calc.RollCost(frame));    // 34.60
+            var needs = calc.Needs(frame, 3).ToDictionary(n => n.Label.Split(' ')[0], n => n.Need);
+            Assert.Equal(3 * 2 * 1.1m, needs["PLATE"]);                                       // 6.6 plates
+            Assert.Equal(3 * 2 * 4 + 3 * 8.4m, needs["BOLT"]);                                // 49.2 bolts
+            Assert.Contains("FRM-1 - Frame", calc.WhereUsed(null, bracket));
+        }
+    }
+
+    [Fact, Trait("HPF", "HPF-082"), Trait("HPF", "HPF-083"), Trait("HPF", "HPF-084")]
+    public void Assemblies_and_components_and_projects_keep_their_own_copy()
+    {
+        int asmId, projId;
+        using (var db = Db())
+        {
+            var fc = new FabricationComponent { Name = "Panel frame", MinutesPerUnit = 45 }; db.FabricationComponents.Add(fc);
+            var a = new Assembly { Name = "Case" };
+            a.Components.Add(new AssemblyComponent { Component = fc, Quantity = 2 });
+            db.Assemblies.Add(a);
+            var p = new Project { Number = 2612001, Name = "Museum" }; db.Projects.Add(p); db.SaveChanges();
+            asmId = a.Id; projId = p.Id;
+            var pa = new ProjectAssembly { ProjectId = p.Id, AssemblyId = a.Id, Name = a.Name, Quantity = 3 };
+            db.ProjectAssemblies.Add(pa); db.SaveChanges();
+            db.ProjectComponents.Add(new ProjectComponent { ProjectId = p.Id, ProjectAssemblyId = pa.Id, Name = "Panel frame", MinutesPerUnit = 45, Quantity = 6 });
+            db.SaveChanges();
+            Assert.Equal(90m, a.MinutesPerAssembly);
+        }
+        using (var db = Db())
+        {
+            var a = db.Assemblies.Include(x => x.Components).ThenInclude(c => c.Component).Single(x => x.Id == asmId);
+            a.Components.Single().Component!.MinutesPerUnit = 60;   // the library changes later...
+            db.SaveChanges();
+            Assert.Equal(45m, db.ProjectComponents.Single().MinutesPerUnit);   // ...the project keeps what it was quoted with
+            db.Assemblies.Remove(a); db.SaveChanges();                // even if the library assembly is deleted
+            Assert.Single(db.ProjectAssemblies.Where(x => x.ProjectId == projId));
+            Assert.Single(db.ProjectComponents);
+        }
+        Assert.Empty(DatabaseHealth.Check());
+    }
+
+    [Fact, Trait("HPF", "HPF-085")]
+    public void Preset_system_types_load_once()
+    {
+        AppDbContext.SeedSystemsIfNeeded();
+        int n; using (var db = Db()) n = db.SystemTypes.Count();
+        Assert.True(n > 0);
+        AppDbContext.SeedSystemsIfNeeded();
+        using (var db = Db()) Assert.Equal(n, db.SystemTypes.Count());
+    }
+
+    [Fact, Trait("HPF", "HPF-063"), Trait("HPF", "HPF-067")]
+    public void Projects_and_tasks_lifecycle()
+    {
+        int pid;
+        using (var db = Db())
+        {
+            var p = new Project { Number = 2612001, Name = "Museum cases", Status = "Planning" };
+            p.Tasks.Add(new ProjectTask { Name = "Design", Owner = "Owner", DurationDays = 3 });
+            p.Tasks.Add(new ProjectTask { Name = "Build", DurationDays = 5 });
+            db.Projects.Add(p); db.SaveChanges(); pid = p.Id;
+        }
+        using (var db = Db())
+        {
+            var t = db.ProjectTasks.Single(x => x.Name == "Design");
+            t.Status = "Done"; t.PercentComplete = 100; db.SaveChanges();
+            t.Status = "In progress"; t.PercentComplete = 50; db.SaveChanges();   // reopened
+            db.ProjectTasks.Remove(db.ProjectTasks.Single(x => x.Name == "Build")); db.SaveChanges();
+            Assert.Single(db.ProjectTasks.Where(x => x.ProjectId == pid));
+            var p = db.Projects.Find(pid)!; p.Status = "Completed"; db.SaveChanges();
+            db.Projects.Remove(p); db.SaveChanges();
+            Assert.Empty(db.ProjectTasks);
+        }
+        int tid; using (var db = Db()) tid = db.Trash.Single(t => t.Kind == "Project").Id;
+        Assert.Null(AppDbContext.RestoreFromTrash(tid));
+        using (var db = Db()) Assert.Equal("In progress", db.ProjectTasks.Single().Status);
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Phase_stretches_over_its_tasks_when_the_schedule_is_recalculated()
+    {
+        int pid;
+        var mon = new DateTime(2026, 12, 14);
+        using (var db = Db())
+        {
+            var p = new Project { Number = 2612010, Name = "Phases" }; db.Projects.Add(p); db.SaveChanges(); pid = p.Id;
+            // The phase's own saved dates are stale (a week early, one day long) -- older saves left these behind.
+            var ph = new ProjectTask { ProjectId = pid, Name = "Shop drawings", IsPhase = true, StartDate = mon.AddDays(-7), DurationDays = 1 };
+            db.ProjectTasks.Add(ph); db.SaveChanges();
+            var a = new ProjectTask { ProjectId = pid, Name = "A", StartDate = mon, DurationDays = 3, ParentTaskId = ph.Id, PercentComplete = 100 };
+            db.ProjectTasks.Add(a); db.SaveChanges();
+            db.ProjectTasks.Add(new ProjectTask { ProjectId = pid, Name = "B", StartDate = mon, DurationDays = 1, DependencySpec = $"{a.Id}:FS:0", ParentTaskId = ph.Id });
+            db.SaveChanges();
+        }
+        ScheduleCascadeService.Recalculate(pid);
+        using (var db = Db())
+        {
+            var phase = db.ProjectTasks.Single(x => x.ProjectId == pid && x.IsPhase);
+            Assert.Equal(mon, phase.StartDate.Date);                         // starts with A (Mon)
+            Assert.Equal(new DateTime(2026, 12, 17), phase.EndDate.Date);    // ends with B (Thu)
+            Assert.Equal(75, phase.PercentComplete);                         // 3 of 4 task-days done
+        }
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Chart_drag_rules_move_linked_tasks_and_refit_the_phase()
+    {
+        var mon = new DateTime(2026, 12, 14);
+        var ph = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Id = 1, Name = "Phase", IsPhase = true, StartDate = mon.AddDays(-20), DurationDays = 1 };
+        var a = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Id = 2, Name = "A", StartDate = mon, DurationDays = 2, Phase = ph };
+        var b = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Id = 3, Name = "B", StartDate = mon, DurationDays = 2, Phase = ph };
+        b.SetDeps(new[] { new HandyPaperForces.ViewModels.DepLink(a, "FS", 0) });
+        var list = new List<HandyPaperForces.ViewModels.ProjectTaskViewModel> { ph, a, b };
+        a.StartDate = mon.AddDays(7);   // A dragged a week later
+        HandyPaperForces.ViewModels.ScheduleMath.Cascade(list);
+        HandyPaperForces.ViewModels.ScheduleMath.FitPhases(list);
+        Assert.Equal(new DateTime(2026, 12, 23), b.StartDate.Date);   // B follows A (Mon-Tue) -> Wed
+        Assert.Equal(mon.AddDays(7), ph.StartDate.Date);
+        Assert.Equal(b.EndDate, ph.EndDate);
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Task_list_cells_set_length_start_time_and_day()
+    {
+        var mon = new DateTime(2026, 12, 14);
+        var t = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "T", StartDate = mon, DurationDays = 1 };
+        Assert.Equal("1d", t.LengthText);
+        Assert.Equal("8:00", t.StartTimeText);
+        t.LengthText = "3";                                   // days
+        Assert.Equal(3, t.DurationDays); Assert.Equal(0, t.DurationHours);
+        t.StartTimeText = "11:00";                            // a time other than opening: becomes an hour task
+        Assert.Equal(24, t.DurationHours);
+        Assert.Equal(mon.AddHours(11), t.StartMoment);
+        t.StartDay = mon.AddDays(1);                          // new day keeps the time
+        Assert.Equal(mon.AddDays(1).AddHours(11), t.StartMoment);
+        t.LengthText = "2";                                   // back to whole days: starts at opening
+        Assert.Equal(0, t.DurationHours); Assert.Equal(2, t.DurationDays); Assert.Equal(mon.AddDays(1), t.StartDate);
+        Assert.Throws<FormatException>(() => t.LengthText = "abc");
+        Assert.Throws<FormatException>(() => t.StartTimeText = "6:00");   // before shop opens
+        var ph = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "P", IsPhase = true, StartDate = mon, DurationDays = 5 };
+        ph.LengthText = "1";                                  // phases take their length from their tasks
+        Assert.Equal(5, ph.DurationDays);
+        Assert.False(ph.CanEditDates);
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Linked_task_start_date_can_be_changed_and_gaps_are_kept()
+    {
+        int pid, bId;
+        var mon = new DateTime(2026, 12, 14);
+        using (var db = Db())
+        {
+            var p = new Project { Number = 2612011, Name = "Gaps" }; db.Projects.Add(p); db.SaveChanges(); pid = p.Id;
+            var a = new ProjectTask { ProjectId = pid, Name = "A", StartDate = mon, DurationDays = 1 };
+            db.ProjectTasks.Add(a); db.SaveChanges();
+            var b = new ProjectTask { ProjectId = pid, Name = "B", StartDate = mon.AddDays(3), DurationDays = 1, DependencySpec = $"{a.Id}:FS:0" };  // Thu: a planned gap
+            db.ProjectTasks.Add(b); db.SaveChanges(); bId = b.Id;
+            db.ProjectTasks.Add(new ProjectTask { ProjectId = pid, Name = "C", StartDate = mon.AddDays(4), DurationDays = 1, DependencySpec = $"{b.Id}:FS:0" });
+            db.SaveChanges();
+        }
+        ScheduleCascadeService.Recalculate(pid);
+        using (var db = Db()) Assert.Equal(mon.AddDays(3), db.ProjectTasks.Single(x => x.Id == bId).StartDate);   // gap kept
+
+        // B moved later by hand: it stays there, and C (now too early) is pushed after it
+        using (var db = Db()) { db.ProjectTasks.Single(x => x.Id == bId).StartDate = mon.AddDays(8); db.SaveChanges(); }
+        ScheduleCascadeService.Recalculate(pid);
+        using (var db = Db())
+        {
+            Assert.Equal(mon.AddDays(8), db.ProjectTasks.Single(x => x.Id == bId).StartDate);
+            Assert.Equal(mon.AddDays(9), db.ProjectTasks.Single(x => x.Name == "C").StartDate);
+        }
+
+        // Same-day hand-off (B on the day A finishes, as the old program allowed) is kept
+        using (var db = Db()) { db.ProjectTasks.Single(x => x.Id == bId).StartDate = mon; db.SaveChanges(); }
+        ScheduleCascadeService.Recalculate(pid);
+        using (var db = Db()) Assert.Equal(mon, db.ProjectTasks.Single(x => x.Id == bId).StartDate);
+
+        // B given a start time (an hour task, 11:00 on the day A finishes) is kept as well
+        using (var db = Db()) { var bb = db.ProjectTasks.Single(x => x.Id == bId); bb.StartDate = mon.AddHours(11); bb.DurationHours = 8; db.SaveChanges(); }
+        ScheduleCascadeService.Recalculate(pid);
+        using (var db = Db()) Assert.Equal(mon.AddHours(11), db.ProjectTasks.Single(x => x.Id == bId).StartMoment);
+        using (var db = Db()) { var bb = db.ProjectTasks.Single(x => x.Id == bId); bb.DurationHours = 0; db.SaveChanges(); }
+
+        // B set before A finishes: it snaps to the earliest allowed day (Tue)
+        using (var db = Db()) { db.ProjectTasks.Single(x => x.Id == bId).StartDate = mon.AddDays(-3); db.SaveChanges(); }
+        ScheduleCascadeService.Recalculate(pid);
+        using (var db = Db()) Assert.Equal(mon.AddDays(1), db.ProjectTasks.Single(x => x.Id == bId).StartDate);
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Schedule_follows_dependencies_lag_and_working_days()
+    {
+        int pid;
+        var mon = new DateTime(2026, 12, 14);
+        using (var db = Db())
+        {
+            var p = new Project { Number = 2612001, Name = "Schedule" }; db.Projects.Add(p); db.SaveChanges(); pid = p.Id;
+            var a = new ProjectTask { ProjectId = pid, Name = "A", StartDate = mon, DurationDays = 3 };           // Mon-Wed
+            db.ProjectTasks.Add(a); db.SaveChanges();
+            db.ProjectTasks.Add(new ProjectTask { ProjectId = pid, Name = "B fs", DurationDays = 2, StartDate = mon, DependencySpec = $"{a.Id}:FS:0" });
+            db.ProjectTasks.Add(new ProjectTask { ProjectId = pid, Name = "C fs+2", DurationDays = 1, StartDate = mon, DependencySpec = $"{a.Id}:FS:2" });
+            db.ProjectTasks.Add(new ProjectTask { ProjectId = pid, Name = "D ss+1", DurationDays = 1, StartDate = mon, DependencySpec = $"{a.Id}:SS:1" });
+            db.ProjectTasks.Add(new ProjectTask { ProjectId = pid, Name = "E ff", DurationDays = 2, StartDate = mon, DependencySpec = $"{a.Id}:FF:0" });
+            db.ProjectTasks.Add(new ProjectTask { ProjectId = pid, Name = "F 4h", DurationHours = 4, StartDate = mon, DependencySpec = $"{a.Id}:FS:0" });
+            db.SaveChanges();
+        }
+        ScheduleCascadeService.Recalculate(pid);
+        using (var db = Db())
+        {
+            var t = db.ProjectTasks.Where(x => x.ProjectId == pid).ToDictionary(x => x.Name);
+            Assert.Equal(new DateTime(2026, 12, 17), t["B fs"].StartDate.Date);      // Thu
+            Assert.Equal(new DateTime(2026, 12, 21), t["C fs+2"].StartDate.Date);    // Thu + 2 working days = Mon
+            Assert.Equal(new DateTime(2026, 12, 15), t["D ss+1"].StartDate.Date);    // Tue
+            Assert.Equal(new DateTime(2026, 12, 15), t["E ff"].StartDate.Date);      // finishes with A on Wed
+            Assert.Equal(new DateTime(2026, 12, 17, 8, 0, 0), t["F 4h"].StartMoment); // hour task starts Thu 08:00
+        }
+        // moving the first task moves everything after it
+        using (var db = Db()) { db.ProjectTasks.Single(x => x.Name == "A").StartDate = mon.AddDays(7); db.SaveChanges(); }
+        ScheduleCascadeService.Recalculate(pid);
+        using (var db = Db()) Assert.Equal(new DateTime(2026, 12, 24), db.ProjectTasks.Single(x => x.Name == "B fs").StartDate.Date);
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void A_dependency_loop_does_not_hang()
+    {
+        int pid;
+        using (var db = Db())
+        {
+            var p = new Project { Number = 2612002, Name = "Loop" }; db.Projects.Add(p); db.SaveChanges(); pid = p.Id;
+            var a = new ProjectTask { ProjectId = pid, Name = "A" }; var b = new ProjectTask { ProjectId = pid, Name = "B" };
+            db.ProjectTasks.AddRange(a, b); db.SaveChanges();
+            a.DependencySpec = $"{b.Id}:FS:0"; b.DependencySpec = $"{a.Id}:FS:0"; db.SaveChanges();
+        }
+        var task = Task.Run(() => ScheduleCascadeService.Recalculate(pid));
+        Assert.True(task.Wait(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact, Trait("HPF", "HPF-068"), Trait("HPF", "HPF-051"), Trait("HPF", "HPF-089")]
+    public void Attached_files_are_copied_in_and_survive_the_original_being_moved()
+    {
+        var src = Path.Combine(Root, "photo of site.jpg");
+        File.WriteAllBytes(src, new byte[] { 1, 2, 3 });
+        var rel = AttachmentFileService.CopyIntoStorage("projects", 7, src);
+        File.Delete(src);                                                   // the original is gone
+        var stored = Path.Combine(AppDbContext.FilesFolder, rel);
+        Assert.True(File.Exists(stored));
+        Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(stored));
+        var rel2 = AttachmentFileService.CopyIntoStorage("projects", 7, stored);   // same name again: no overwrite
+        Assert.NotEqual(rel, rel2);
+        AttachmentFileService.Delete(rel);
+        Assert.False(File.Exists(stored));
+        AttachmentFileService.Delete(rel);                                  // deleting a missing file is harmless
+        var outside = Path.Combine(Root, "keep-me.txt"); File.WriteAllText(outside, "user file");
+        var sneaky = Path.GetRelativePath(AppDbContext.FilesFolder, outside);   // "../keep-me.txt"
+        Assert.False(AttachmentFileService.IsInsideStorage(sneaky));
+        AttachmentFileService.Delete(sneaky);                                // can't reach outside the files folder
+        AttachmentFileService.Delete(outside);                               // nor an absolute path
+        Assert.True(File.Exists(outside));
+    }
+
+    [Fact, Trait("HPF", "HPF-069")]
+    public void Project_money_reconciles_to_invoices_expenses_and_purchase_orders()
+    {
+        int pid; using (var db = Db()) { var p = new Project { Number = 2612001, Name = "Money", ContractValue = 10000 }; db.Projects.Add(p); db.SaveChanges(); pid = p.Id; }
+        AddDoc(DocType.Invoice, 2612001, rate: 4000, projectId: pid, taxRate: 8.625m, payments: new[] { 2000m });
+        AddDoc(DocType.Invoice, 2612002, rate: 1000, projectId: pid);
+        using (var db = Db())
+        {
+            db.Expenses.Add(new Expense { ProjectId = pid, Amount = 750.25m, Description = "Steel", Date = DateTime.Today });
+            var po = new PurchaseOrder { Number = 2612001, ProjectId = pid, Status = "Sent" };
+            po.Items.Add(new PurchaseOrderItem { Description = "Glass", Qty = 2, UnitCost = 300 });
+            db.PurchaseOrders.Add(po); db.SaveChanges();
+        }
+        var f = ProjectFinance.Build(pid);
+        Assert.Equal(4345m + 1000m, f.Billed);
+        Assert.Equal(2000m, f.Received);
+        Assert.Equal(f.Billed - f.Received, f.Owed);
+        Assert.Equal(750.25m, f.CashOut);
+        Assert.Equal(600m, f.Committed);
+        Assert.Equal(Math.Round(2000m * 345m / 4345m, 2, MidpointRounding.AwayFromZero), f.SalesTaxReceived);
+    }
+
+    [Fact, Trait("HPF", "HPF-070")]
+    public void Make_work_order_completes_into_stock_once()
+    {
+        var steel = AddPart("STEEL", 10, 5);
+        int hp;
+        using (var db = Db())
+        {
+            var h = new HousePart { PartNumber = "LEG", Name = "Leg" };
+            h.BomItems.Add(new BomItem { ComponentPartId = steel, Quantity = 2 });
+            db.HouseParts.Add(h); db.SaveChanges(); hp = h.Id;
+            var wo = PurchaseOrderService.MakeWorkOrder(db, hp, 4);
+            db.SaveChanges();
+            Assert.Equal(hp, wo.MakeHousePartId); Assert.Equal(4, wo.MakeQty); Assert.False(wo.MakeReceived);
+        }
+        Assert.Equal(4, Stock(null, hp).OnOrder);
+        // completing: components out, finished parts in, all at once
+        AppDbContext.Batch(() =>
+        {
+            InventoryTransactionService.IssueOrBackorder(steel, null, 8, null, "WO", "");
+            InventoryTransactionService.Post(null, hp, "Receipt", 4, "WO", "Made in-house", "MAIN", 10);
+            using var db = Db(); db.WorkOrders.Single().MakeReceived = true; db.WorkOrders.Single().Status = "Completed"; db.SaveChanges();
+        });
+        Assert.Equal(2, Stock(steel).OnHand);
+        Assert.Equal(4, Stock(null, hp).OnHand);
+        Assert.Equal(0, Stock(null, hp).OnOrder);
+    }
+
+    [Fact, Trait("HPF", "HPF-072"), Trait("HPF", "HPF-073")]
+    public void RFQs_and_RFIs()
+    {
+        using (var db = Db())
+        {
+            var rfq = new Rfq { Number = 2612001, Subject = "Laser cut plates" };
+            rfq.Items.Add(new RfqItem { Description = "Plate", Qty = 10 });
+            rfq.Vendors.Add(new RfqVendor { Name = "Cutter A", Quote = 950 });
+            rfq.Vendors.Add(new RfqVendor { Name = "Cutter B", Quote = 875.50m });
+            rfq.Vendors.Add(new RfqVendor { Name = "No reply", Quote = 0 });
+            db.Rfqs.Add(rfq);
+            db.Rfis.Add(new Rfi { Number = 2612001, Subject = "Wall?", Status = "Open" });
+            db.SaveChanges();
+        }
+        using (var db = Db())
+        {
+            var rfq = db.Rfqs.Include(r => r.Vendors).Single();
+            var quoted = rfq.Vendors.Where(v => v.Quote > 0).OrderBy(v => v.Quote).ToList();
+            Assert.Equal("Cutter B", quoted.First().Name);
+            var rfi = db.Rfis.Single(); rfi.Response = "4 inches"; rfi.Status = "Answered"; rfi.ResponseDate = DateTime.Today; db.SaveChanges();
+            rfi.Status = "Closed"; db.SaveChanges();
+            Assert.Contains(db.ActivityLog, a => a.Text.Contains("status Answered -> Closed"));
+            Assert.Equal(new[] { 2612001 }, db.UsedNumbers("Rfq").ToArray());
+        }
+    }
+}

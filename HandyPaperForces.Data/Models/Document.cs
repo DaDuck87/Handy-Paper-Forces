@@ -54,9 +54,9 @@ public class Document : IVersioned
     public List<DocItem> Items { get; set; } = new();
 
     public decimal Subtotal => Items.Sum(i => i.Amount);
-    public decimal Tax => Math.Round(Subtotal * TaxRate / 100m, 2);
+    public decimal Tax => Math.Round(Subtotal * TaxRate / 100m, 2, System.MidpointRounding.AwayFromZero);
     public decimal Total => Subtotal + Tax;
-    public decimal DepositAmount => Math.Round(Total * DepositPct / 100m, 2);
+    public decimal DepositAmount => Math.Round(Total * DepositPct / 100m, 2, System.MidpointRounding.AwayFromZero);
 
     /// <summary>Payment terms printed on the document (same wording as the original app).</summary>
     public string Terms => Type == DocType.Estimate

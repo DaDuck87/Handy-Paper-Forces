@@ -23,9 +23,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Services.AppLifetime.Shutdown = () => Current.Shutdown();
         Services.KeyboardShortcuts.Register();
         Services.UnsavedChangesGuard.Register();
         Services.DoubleClickGuard.Register();
+        Services.WindowFit.Register();
 
         // Make sure that *any* unhandled exception, anywhere in the app, shows a message
         // box instead of the app silently vanishing with no explanation.
@@ -376,7 +378,7 @@ public partial class App : Application
         }
     }
 
-    private static void LogError(object error) =>
+    internal static void LogError(object error) =>
         ErrorLog.Append(AppDbContext.DataFolder,
             $"---- {DateTime.Now:yyyy-MM-dd HH:mm:ss} (v{UpdateService.CurrentVersion}) ----{Environment.NewLine}{error}");
 

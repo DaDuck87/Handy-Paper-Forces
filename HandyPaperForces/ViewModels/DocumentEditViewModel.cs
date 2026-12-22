@@ -119,9 +119,9 @@ public class DocumentEditViewModel : ViewModelBase
     public ObservableCollection<DocItemEditViewModel> Items { get; } = new();
 
     public decimal Subtotal => Items.Sum(i => i.Amount);
-    public decimal Tax => Math.Round(Subtotal * TaxRate / 100m, 2);
+    public decimal Tax => Math.Round(Subtotal * TaxRate / 100m, 2, System.MidpointRounding.AwayFromZero);
     public decimal Total => Subtotal + Tax;
-    public decimal DepositAmount => Math.Round(Total * DepositPct / 100m, 2);
+    public decimal DepositAmount => Math.Round(Total * DepositPct / 100m, 2, System.MidpointRounding.AwayFromZero);
     // Job costs for this invoice (owners): billed, expenses, labor, profit.
     public string JobCostText
     {
@@ -471,26 +471,7 @@ public class DocumentEditViewModel : ViewModelBase
     }
 
     /// <summary>Old app's woFromEstimate: labor/service lines become the checklist, material lines the materials list.</summary>
-    private static WorkOrder WorkOrderFromEstimate(AppDbContext db, Document est)
-    {
-        var work = est.Items.Where(i => i.Category != "Material" && !string.IsNullOrWhiteSpace(i.Description)).ToList();
-        var mats = est.Items.Where(i => i.Category == "Material" && !string.IsNullOrWhiteSpace(i.Description)).ToList();
-        var wo = new WorkOrder
-        {
-            Number = DocNumbers.Next(db.UsedNumbers("WorkOrder")),
-            Date = DateTime.Today, ClientId = est.ClientId, ProjectId = est.ProjectId,
-            Job = est.Job,
-            Description = $"Work per Estimate EST:{est.Number}.",
-            Materials = string.Join(Environment.NewLine, mats.Select(i => $"{i.Qty:0.##} × {i.Description}")),
-            Notes = $"From estimate EST:{est.Number}",
-            SourceEstimateId = est.Id,
-        };
-        int n = 0;
-        foreach (var i in work) wo.Tasks.Add(new WorkOrderTask { Text = i.Description, Done = false, SortOrder = n++ });
-        db.WorkOrders.Add(wo);
-        db.SaveChanges();
-        return wo;
-    }
+    private static WorkOrder WorkOrderFromEstimate(AppDbContext db, Document est) => DocumentConversion.ToWorkOrder(db, est);
 
     /// <summary>Estimate → invoice / work order / project (the old app's Convert buttons).</summary>
     private void Convert(string target)
@@ -504,17 +485,7 @@ public class DocumentEditViewModel : ViewModelBase
         {
             case "invoice":
             {
-                var inv = new Document
-                {
-                    Type = DocType.Invoice,
-                    Number = DocNumbers.Next(db.UsedNumbers(DocType.Invoice)),
-                    Date = DateTime.Today,
-                    ClientId = est.ClientId, CustomerName = est.CustomerName, CustomerCompany = est.CustomerCompany,
-                    CustomerContact = est.CustomerContact, CustomerAddress = est.CustomerAddress, CustomerPhone = est.CustomerPhone,
-                    CustomerEmail = est.CustomerEmail, Job = est.Job, Notes = est.Notes, ProjectId = est.ProjectId,
-                    TaxOption = est.TaxOption, TaxRate = est.TaxRate, SourceEstimateId = est.Id,
-                };
-                foreach (var it in est.Items) inv.Items.Add(new DocItem { Category = it.Category, Description = it.Description, Qty = it.Qty, Rate = it.Rate });
+                var inv = DocumentConversion.ToInvoice(db, est);
                 db.Documents.Add(inv);
                 est.Status = "Converted";
                 db.SaveChanges();
@@ -560,7 +531,7 @@ public class DocumentEditViewModel : ViewModelBase
                     Location = est.Job.Trim(),
                     ClientId = est.ClientId, StartDate = DateTime.Today, Status = "Planning",
                     // Old app: the contract value is the estimate's subtotal (before tax).
-                    ContractValue = Math.Round(est.Subtotal, 2), Notes = $"Converted from Estimate EST:{est.Number}",
+                    ContractValue = Math.Round(est.Subtotal, 2, System.MidpointRounding.AwayFromZero), Notes = $"Converted from Estimate EST:{est.Number}",
                     SheetContingency = 0, SheetMarkup = 0,
                 };
                 int order = 0;

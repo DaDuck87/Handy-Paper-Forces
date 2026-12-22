@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Automated tests for Handy Paper Forces. Run before every release:  dotnet test HandyPaperForces.Tests
+    Each test is tagged [Trait("HPF", "HPF-0xx")] with the row of the debug checklist it covers.
+    The program's window-free code is compiled in directly (linked below); the few window-only
+    pieces it touches are replaced by small stand-ins in Stubs/. Every test uses its own
+    throwaway data folder; nothing touches real data.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>HandyPaperForces.Tests</RootNamespace>
+    <NoWarn>CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HandyPaperForces.Data\HandyPaperForces.Data.csproj" />
+  </ItemGroup>
+
+  <!-- The program's window-free code, compiled into the tests. -->
+  <ItemGroup>
+    <Compile Include="..\HandyPaperForces\Services\AccountantReportPdfBuilder.cs;..\HandyPaperForces\Services\AttachmentFileService.cs;..\HandyPaperForces\Services\BackupService.cs;..\HandyPaperForces\Services\CreditService.cs;..\HandyPaperForces\Services\CsvService.cs;..\HandyPaperForces\Services\DocumentPdfBuilder.cs;..\HandyPaperForces\Services\FinanceService.cs;..\HandyPaperForces\Services\InventoryTransactionService.cs;..\HandyPaperForces\Services\JobCostService.cs;..\HandyPaperForces\Services\LaborCostService.cs;..\HandyPaperForces\Services\Paper.cs;..\HandyPaperForces\Services\ProjectFinanceService.cs;..\HandyPaperForces\Services\PurchaseOrderPdfBuilder.cs;..\HandyPaperForces\Services\PurchaseOrderService.cs;..\HandyPaperForces\Services\RecurringInvoiceService.cs;..\HandyPaperForces\Services\ReportService.cs;..\HandyPaperForces\Services\RfqRfiPdfBuilder.cs;..\HandyPaperForces\Services\SafeFile.cs;..\HandyPaperForces\Services\ScheduleCascadeService.cs;..\HandyPaperForces\Services\SessionPresence.cs;..\HandyPaperForces\Services\StatementPdfBuilder.cs;..\HandyPaperForces\Services\TaskTemplateService.cs;..\HandyPaperForces\Services\TimeEstimatePdfBuilder.cs;..\HandyPaperForces\Services\WorkOrderPdfBuilder.cs;..\HandyPaperForces\Services\DataMaintenanceService.cs;..\HandyPaperForces\Services\UpdateService.cs;..\HandyPaperForces\Services\AppLifetime.cs;..\HandyPaperForces\Services\GanttPdfSheet.cs;..\HandyPaperForces\Services\ARAgingService.cs" LinkBase="App\Services" />
+    <Compile Include="..\HandyPaperForces\ViewModels\ViewModelBase.cs;..\HandyPaperForces\ViewModels\LoginViewModel.cs;..\HandyPaperForces\ViewModels\UserEditViewModel.cs;..\HandyPaperForces\ViewModels\ClientEditViewModel.cs;..\HandyPaperForces\ViewModels\VendorEditViewModel.cs;..\HandyPaperForces\ViewModels\EmployeeEditViewModel.cs;..\HandyPaperForces\ViewModels\ARAgingBucket.cs;..\HandyPaperForces\ViewModels\AROverdueRow.cs;..\HandyPaperForces\ViewModels\Report1099ViewModel.cs;..\HandyPaperForces\ViewModels\Report1099Row.cs;..\HandyPaperForces\ViewModels\JobProfitViewModel.cs;..\HandyPaperForces\ViewModels\JobProfitRow.cs;..\HandyPaperForces\ViewModels\AccountantCategoryRow.cs;..\HandyPaperForces\ViewModels\PayrollRunItemEditViewModel.cs;..\HandyPaperForces\ViewModels\TimeEstimateItemEditViewModel.cs;..\HandyPaperForces\ViewModels\TimeEstimateSummaryRow.cs;..\HandyPaperForces\ViewModels\MileageEditViewModel.cs;..\HandyPaperForces\ViewModels\DocItemEditViewModel.cs;..\HandyPaperForces\ViewModels\PaymentEditViewModel.cs;..\HandyPaperForces\ViewModels\JobOption.cs;..\HandyPaperForces\ViewModels\FabricationComponentEditViewModel.cs;..\HandyPaperForces\ViewModels\ProjectTaskViewModel.cs;..\HandyPaperForces\ViewModels\ProjectAssemblyItems.cs;..\HandyPaperForces\ViewModels\ScheduleMath.cs" LinkBase="App\ViewModels" />
+  </ItemGroup>
+</Project>

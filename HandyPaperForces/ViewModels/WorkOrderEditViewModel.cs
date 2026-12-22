@@ -59,7 +59,7 @@ public class TimeRow
     public string Note { get; set; } = "";
     public decimal Hours { get; set; }
     public decimal Rate { get; set; }
-    public decimal Cost => Math.Round(Hours * Rate, 2);
+    public decimal Cost => Math.Round(Hours * Rate, 2, System.MidpointRounding.AwayFromZero);
     public string ChargedTo { get; set; } = "";
 }
 
@@ -249,7 +249,7 @@ public class WorkOrderEditViewModel : ViewModelBase
             Time.Add(new TimeRow
             {
                 Id = t.Id, Date = t.ClockIn.Date, Employee = names.TryGetValue(t.EmployeeId, out var n) ? n : "Removed employee",
-                Note = t.Notes, Hours = Math.Round(t.Hours, 2), Rate = rates.TryGetValue(t.Id, out var r) ? r : 0,
+                Note = t.Notes, Hours = Math.Round(t.Hours, 2, System.MidpointRounding.AwayFromZero), Rate = rates.TryGetValue(t.Id, out var r) ? r : 0,
             });
         OnPropertyChanged(nameof(TimeSummary));
     }
@@ -309,7 +309,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         using var db = new AppDbContext();
         var ph = db.WorkOrderPhotos.Find(SelectedPhoto.Id);
         if (ph != null) { db.WorkOrderPhotos.Remove(ph); db.SaveChanges(); }
-        try { File.Delete(SelectedPhoto.FullPath); } catch { }
+        AttachmentFileService.Delete(SelectedPhoto.RelativePath); // refuses paths outside the files folder
         Photos.Remove(SelectedPhoto);
     }
 

@@ -39,23 +39,38 @@
                     <TextBox x:Name="HoursBox"/>
                 </StackPanel>
             </Grid>
-            <Label Content="Depends on (tick one or more; lag is in working days)"/>
+            <Label Content="Depends on (tick one or more; lag is in working days; tasks that come after this one aren't listed)"/>
             <DataGrid x:Name="DependsOnBox" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
                       MaxHeight="170" Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal">
                 <DataGrid.Columns>
-                    <DataGridCheckBoxColumn Header="USE" Binding="{Binding Use, UpdateSourceTrigger=PropertyChanged}" Width="45"/>
+                    <DataGridTemplateColumn Header="USE" Width="45">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Use, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="TASK" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="2*"/>
-                    <DataGridComboBoxColumn x:Name="DepTypeColumn" Header="LINK" SelectedValueBinding="{Binding Type}" SelectedValuePath="Key" DisplayMemberPath="Value" Width="2*"/>
-                    <DataGridTextColumn Header="LAG" Binding="{Binding Lag}" Width="50"/>
+                    <DataGridTemplateColumn Header="LINK" Width="2*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ComboBox ItemsSource="{Binding Types}" SelectedValuePath="Key" DisplayMemberPath="Value" Margin="0" Padding="4,1"
+                                          SelectedValue="{Binding Type, UpdateSourceTrigger=PropertyChanged}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="LAG" Binding="{Binding Lag, UpdateSourceTrigger=LostFocus}" Width="50"/>
                 </DataGrid.Columns>
             </DataGrid>
-            <Label Content="Start date (and start time for tasks measured in hours)" x:Name="StartDateLabel"/>
+            <Label Content="Start date and time" x:Name="StartDateLabel"/>
             <StackPanel Orientation="Horizontal">
                 <DatePicker x:Name="StartDateBox" Width="160"/>
-                <TextBox x:Name="StartTimeBox" Width="80" Margin="8,0,0,0" ToolTip="Start time, e.g. 8:00 or 1:30 PM (hour tasks only)"/>
+                <TextBox x:Name="StartTimeBox" Width="80" Margin="8,0,0,0" ToolTip="Start time, e.g. 8:00 or 1:30 PM. On a task measured in days, a time other than opening time changes its length to hours (1 day = one shop day)."/>
             </StackPanel>
+            <TextBlock FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                       Text="A task measured in days starts at opening time. Give it a different start time and its length switches to hours (1 day = one shop day), so it can start partway through the day."/>
             <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
-                       Text="Start date is computed automatically from the task it depends on, once saved."/>
+                       Text="This task can't start before the task it depends on allows. Pick any later date to leave a gap; a date that's too early moves to the earliest allowed day when the project saves."/>
             <TextBlock x:Name="PhaseNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
                        Text="A phase's dates stretch to cover the tasks in it when you save the project."/>
             <Grid>
@@ -87,7 +102,7 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Cancel" Background="#999" Foreground="White" Click="Cancel_Click"/>
+            <Button Content="Cancel" Click="Cancel_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>

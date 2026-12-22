@@ -79,7 +79,7 @@ public class ProjectsViewModel : ViewModelBase
             Projects.Add(new ProjectListRow
             {
                 Project = p, Billed = billed, Received = received, Spent = spent,
-                ContractOrEstimate = p.ContractValue > 0 ? p.ContractValue : System.Math.Round(sheetPrice, 2),
+                ContractOrEstimate = p.ContractValue > 0 ? p.ContractValue : System.Math.Round(sheetPrice, 2, System.MidpointRounding.AwayFromZero),
             });
         }
     }

@@ -115,7 +115,7 @@ public class TimeClockViewModel : ViewModelBase
         decimal Rate(TimeClockEntry t) => rates.TryGetValue(t.Id, out var r) ? r : 0;
 
         foreach (var t in all.OrderByDescending(t => t.ClockIn).Take(300))
-            Entries.Add(new TimeLogRow { Entry = t, Job = LaborCostService.JobLabel(t), Cost = Math.Round(t.Hours * Rate(t), 2) });
+            Entries.Add(new TimeLogRow { Entry = t, Job = LaborCostService.JobLabel(t), Cost = Math.Round(t.Hours * Rate(t), 2, System.MidpointRounding.AwayFromZero) });
 
         var year = DateTime.Today.Year;
         foreach (var g in all.Where(t => t.Hours > 0 && t.ClockIn.Year == year).GroupBy(t => LaborCostService.JobLabel(t))
@@ -125,14 +125,14 @@ public class TimeClockViewModel : ViewModelBase
                 Job = g.Key,
                 Project = g.Select(t => t.Project?.Name ?? t.WorkOrder?.Project?.Name).FirstOrDefault(n => n != null) ?? "—",
                 People = g.Select(t => t.EmployeeId).Distinct().Count(),
-                Hours = Math.Round(g.Sum(t => t.Hours), 2),
-                Cost = Math.Round(g.Sum(t => t.Hours * Rate(t)), 2),
+                Hours = Math.Round(g.Sum(t => t.Hours), 2, System.MidpointRounding.AwayFromZero),
+                Cost = Math.Round(g.Sum(t => t.Hours * Rate(t)), 2, System.MidpointRounding.AwayFromZero),
             });
 
         var since = DateTime.Today.AddDays(-6);
         LastSevenDays = all.Where(t => t.Hours > 0 && t.ClockIn.Date >= since)
             .GroupBy(t => t.Employee?.Name ?? "Removed employee")
-            .Select(g => (g.Key, Math.Round(g.Sum(t => t.Hours), 2))).OrderByDescending(x => x.Item2).ToList();
+            .Select(g => (g.Key, Math.Round(g.Sum(t => t.Hours), 2, System.MidpointRounding.AwayFromZero))).OrderByDescending(x => x.Item2).ToList();
 
         OnPropertyChanged(nameof(SelectedEmployeeStatus));
         Reloaded?.Invoke();

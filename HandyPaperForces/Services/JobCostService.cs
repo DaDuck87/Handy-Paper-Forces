@@ -104,7 +104,7 @@ public class JobCostData
                 exp += share * (poolE.TryGetValue(p, out var pe) ? pe : 0);
                 lab += share * (poolL.TryGetValue(p, out var pl) ? pl : 0);
             }
-            r.Invoices.Add(new InvoiceCostRow { Invoice = d, Project = d.Project?.Name ?? "", Billed = d.Subtotal, Expenses = Math.Round(exp, 2), Labor = Math.Round(lab, 2) });
+            r.Invoices.Add(new InvoiceCostRow { Invoice = d, Project = d.Project?.Name ?? "", Billed = d.Subtotal, Expenses = Math.Round(exp, 2, System.MidpointRounding.AwayFromZero), Labor = Math.Round(lab, 2, System.MidpointRounding.AwayFromZero) });
         }
         r.Invoices.Sort((x, y) => y.Profit.CompareTo(x.Profit));
 
@@ -116,7 +116,7 @@ public class JobCostData
             var row = new ProjectCostRow
             {
                 Project = p.Name, Client = p.Client?.Name ?? "", Billed = billed.Sum(d => d.Subtotal), Received = billed.Sum(d => d.AmountPaid),
-                Expenses = exp, Labor = Math.Round(labT.Sum(Cost), 2), Hours = Math.Round(labT.Sum(t => t.Hours), 2),
+                Expenses = exp, Labor = Math.Round(labT.Sum(Cost), 2, System.MidpointRounding.AwayFromZero), Hours = Math.Round(labT.Sum(t => t.Hours), 2, System.MidpointRounding.AwayFromZero),
             };
             if (row.Billed != 0 || row.Expenses != 0 || row.Labor != 0) r.Projects.Add(row);
         }
@@ -127,7 +127,7 @@ public class JobCostData
             r.UnbilledWorkOrders.Add(new UnbilledWoRow
             {
                 WorkOrder = $"WO:{wo.Number} {wo.Job}", Customer = wo.Client?.Name ?? "",
-                Hours = Math.Round(g.Sum(t => t.Hours), 2), Labor = Math.Round(g.Sum(Cost), 2),
+                Hours = Math.Round(g.Sum(t => t.Hours), 2, System.MidpointRounding.AwayFromZero), Labor = Math.Round(g.Sum(Cost), 2, System.MidpointRounding.AwayFromZero),
             });
         }
         return r;

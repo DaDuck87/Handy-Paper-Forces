@@ -352,23 +352,13 @@ public class SettingsViewModel : ViewModelBase
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
-        var chars = new char[16];
-        for (int i = 0; i < chars.Length; i++) chars[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
-        var key = string.Join("-", Enumerable.Range(0, 4).Select(g => new string(chars, g * 4, 4)));
-
-        using var db = new AppDbContext();
-        var company = db.Companies.Find(_id);
-        if (company == null) return;
-        company.RecoveryKeyHash = AuthService.HashPassword(NormalizeRecoveryKey(key));
-        db.SaveChanges();
+        var key = RecoveryService.CreateKey(_id);
 
         HasRecoveryKey = true;
         NewRecoveryKey = key;
     }
 
-    public static string NormalizeRecoveryKey(string key) =>
-        new string(key.ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
+    public static string NormalizeRecoveryKey(string key) => RecoveryService.Normalize(key);
 
     private void SavePriceList()
     {

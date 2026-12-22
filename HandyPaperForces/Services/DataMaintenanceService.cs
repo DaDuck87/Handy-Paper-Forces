@@ -313,6 +313,6 @@ public static class DataMaintenanceService
         var exe = Environment.ProcessPath;
         if (!string.IsNullOrEmpty(exe))
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
-        System.Windows.Application.Current.Shutdown();
+        AppLifetime.Shutdown();
     }
 }

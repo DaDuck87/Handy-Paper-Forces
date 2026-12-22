@@ -65,9 +65,47 @@ public partial class ProjectEditWindow : Window
         if (Tabs.SelectedIndex >= 1 && _vm.IsSaved) _vm.RefreshFinance();
     }
 
+    /// <summary>Double-click opens the task window, except on cells that are edited right in the list.</summary>
     private void Tasks_DoubleClick(object sender, MouseButtonEventArgs e)
     {
+        for (DependencyObject? d = e.OriginalSource as DependencyObject; d != null; d = d is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+        {
+            if (d is System.Windows.Controls.Primitives.DataGridColumnHeader || d is System.Windows.Controls.Primitives.ScrollBar) return;
+            if (d is DataGridCell cell) { if (!cell.Column.IsReadOnly && cell.Column is not DataGridTemplateColumn) return; break; }
+            if (d is DatePicker || d is ComboBox) return;
+        }
         if (_vm.EditTaskCommand.CanExecute(null)) _vm.EditTaskCommand.Execute(null);
+    }
+
+    private bool _listEditQueued;
+    /// <summary>After a change in the task list, linked tasks and phases follow (once the edit has gone in).</summary>
+    private void QueueListEdit()
+    {
+        if (_listEditQueued) return;
+        _listEditQueued = true;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            _listEditQueued = false;
+            _vm.AfterListEdit();
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void Tasks_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction == DataGridEditAction.Commit) QueueListEdit();
+    }
+
+    private void TaskDate_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (e.RemovedItems.Count == 0 || sender is not DatePicker dp || !(dp.IsKeyboardFocusWithin || dp.IsMouseOver || dp.IsDropDownOpen)) return;
+        QueueListEdit();
+    }
+
+    private void TaskStatus_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (e.RemovedItems.Count == 0 || sender is not ComboBox cb || !(cb.IsKeyboardFocusWithin || cb.IsMouseOver || cb.IsDropDownOpen)) return;
+        if (cb.DataContext is ProjectTaskViewModel t && t.Status == "Done" && t.PercentComplete < 100) t.PercentComplete = 100;
+        QueueListEdit();
     }
 
     private bool Validate()

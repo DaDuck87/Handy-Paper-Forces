@@ -50,7 +50,7 @@ public class ExpenseEditViewModel : ViewModelBase
     public bool CanChangeInvoice => !IsBilled;
     public string BillingPreview => AssignInvoice == null || IsBilled ? "" :
         $"Saving adds a line to invoice {AssignInvoice.Number}: {Category} - {(string.IsNullOrWhiteSpace(Description) ? "Expense" : Description)} - " +
-        $"{Math.Round(Amount * (Markup ? 1.2m : 1m), 2):C}. The vendor{(Markup ? ", original cost and markup" : " and cost")} stay private.";
+        $"{Math.Round(Amount * (Markup ? 1.2m : 1m), 2, System.MidpointRounding.AwayFromZero):C}. The vendor{(Markup ? ", original cost and markup" : " and cost")} stay private.";
 
     private DateTime _date = DateTime.Today;
     public DateTime Date { get => _date; set => Set(ref _date, value); }

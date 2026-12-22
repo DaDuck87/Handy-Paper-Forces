@@ -114,7 +114,7 @@
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Save PDF" Click="Pdf_Click"/>
             <Button Content="Email to vendor" Click="Email_Click"/>
-            <Button Content="Close" Background="#999" Foreground="White" Click="Close_Click"/>
+            <Button Content="Close" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </StackPanel>
     </Grid>

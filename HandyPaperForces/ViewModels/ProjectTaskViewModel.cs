@@ -28,8 +28,66 @@ public class ProjectTaskViewModel : ViewModelBase
     private int _sortOrder;
     public int SortOrder { get => _sortOrder; set => Set(ref _sortOrder, value); }
 
+    /// <summary>Start day for the task list's date box (keeps an hour task's start time).</summary>
+    public DateTime? StartDay
+    {
+        get => StartDate.Date;
+        set { if (value is DateTime d && d.Date != StartDate.Date) StartDate = d.Date + StartDate.TimeOfDay; }
+    }
+
+    /// <summary>Start time for the task list ("8:00", "1:30 PM"). Day tasks show opening time; a different
+    /// time turns the task into an hour task (one shop day per day) so it can start partway through a day.</summary>
+    public string StartTimeText
+    {
+        get => (IsHourly ? StartMoment.TimeOfDay : HandyPaperForces.Models.ShopCalendar.Open).ToString(@"h\:mm");
+        set
+        {
+            var txt = (value ?? "").Trim();
+            if (txt.Length == 0 || IsPhase || IsMilestone) { OnPropertyChanged(nameof(StartTimeText)); return; }
+            TimeSpan t;
+            if (DateTime.TryParse(txt, System.Globalization.CultureInfo.CurrentCulture, System.Globalization.DateTimeStyles.None, out var dt)) t = dt.TimeOfDay;
+            else if (!TimeSpan.TryParse(txt, out t)) throw new FormatException("Enter a start time like 8:00 or 1:30 PM.");
+            var open = HandyPaperForces.Models.ShopCalendar.Open; var close = HandyPaperForces.Models.ShopCalendar.Close;
+            if (t < open || t >= close) throw new FormatException($"Pick a time during shop hours ({DateTime.Today.Add(open):h:mm tt} - {DateTime.Today.Add(close):h:mm tt}).");
+            if (!IsHourly)
+            {
+                if (t == open) return;
+                DurationHours = DurationDays * HandyPaperForces.Models.ShopCalendar.HoursPerDay;
+            }
+            StartDate = StartDate.Date + t;
+            DurationDays = HandyPaperForces.Models.ProjectTask.DaysFor(StartDate, DurationHours);
+        }
+    }
+
+    /// <summary>Length for the task list: 3 or 3d = days, 4h = hours, 90m = minutes.</summary>
+    public string LengthText
+    {
+        get => DurationLabel;
+        set
+        {
+            if (IsPhase || IsMilestone) { OnPropertyChanged(nameof(LengthText)); return; }
+            if (!HandyPaperForces.Models.ShopCalendar.TryParseLength(value, out var days, out var hours))
+                throw new FormatException("Enter a length like 3 (days), 3d, 4h, 1.5h or 90m.");
+            if (hours > 0)
+            {
+                if (!IsHourly) StartDate = StartDate.Date + HandyPaperForces.Models.ShopCalendar.Open;
+                DurationHours = hours;
+                DurationDays = HandyPaperForces.Models.ProjectTask.DaysFor(StartDate, hours);
+            }
+            else
+            {
+                DurationHours = 0;
+                StartDate = StartDate.Date;
+                DurationDays = Math.Max(1, days);
+            }
+        }
+    }
+
     private void DatesChanged()
     {
+        OnPropertyChanged(nameof(StartDay));
+        OnPropertyChanged(nameof(StartTimeText));
+        OnPropertyChanged(nameof(LengthText));
         OnPropertyChanged(nameof(DurationLabel));
         OnPropertyChanged(nameof(StartLabel));
         OnPropertyChanged(nameof(EndLabel));
@@ -64,7 +122,9 @@ public class ProjectTaskViewModel : ViewModelBase
     public string AssemblyLabel => FromAssembly?.ToString() ?? "";
 
     private bool _isPhase;
-    public bool IsPhase { get => _isPhase; set { Set(ref _isPhase, value); OnPropertyChanged(nameof(KindLabel)); } }
+    public bool IsPhase { get => _isPhase; set { Set(ref _isPhase, value); OnPropertyChanged(nameof(KindLabel)); OnPropertyChanged(nameof(CanEditDates)); } }
+    /// <summary>Phases take their dates from the tasks in them.</summary>
+    public bool CanEditDates => !IsPhase;
     private bool _isMilestone;
     public bool IsMilestone { get => _isMilestone; set { Set(ref _isMilestone, value); OnPropertyChanged(nameof(KindLabel)); } }
     private ProjectTaskViewModel? _phase;

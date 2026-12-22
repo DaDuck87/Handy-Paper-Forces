@@ -25,6 +25,6 @@ public class PayrollRunItem
     public decimal WithholdingPct { get; set; }          // withholding / deductions you enter (not calculated)
 
     public decimal GrossPay => RegularHours * HourlyRate + OvertimeHours * HourlyRate * 1.5m + FlatPay + MileageReimbursement;
-    public decimal Withheld => System.Math.Round(GrossPay * WithholdingPct / 100m, 2);
+    public decimal Withheld => System.Math.Round(GrossPay * WithholdingPct / 100m, 2, System.MidpointRounding.AwayFromZero);
     public decimal NetPay => GrossPay - Withheld;
 }

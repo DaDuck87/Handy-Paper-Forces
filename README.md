@@ -55,6 +55,22 @@ dotnet publish -r win-x64 --self-contained true -p:PublishSingleFile=true -c Rel
 ```
 This produces a single `HandyPaperForces.exe` in `publish/` (plus a handful of native WPF/SQLite DLLs and a `LatoFont/` folder that QuestPDF needs alongside it) that runs on any Windows machine with no prerequisites (the .NET runtime is bundled in).
 
+## Running the automated tests
+
+Run these before every release (on Windows, macOS or Linux; no display needed):
+
+```
+dotnet test HandyPaperForces.Tests
+```
+
+Every test works in its own throwaway data folder and never touches real data. Each test is tagged with the
+debug-checklist row it covers (`[Trait("HPF", "HPF-0xx")]`). To see results by checklist row:
+
+```
+dotnet test HandyPaperForces.Tests --logger "trx;LogFileName=results.trx"
+python3 HandyPaperForces.Tests/checklist-map.py
+```
+
 ## Data storage
 Data lives in a SQLite database file at `%APPDATA%\HandyPaperForces\handypaperforces.db`, created and upgraded automatically on startup via EF Core migrations. Generated PDFs are saved under `%APPDATA%\HandyPaperForces\pdf\`, and estimate attachments under `%APPDATA%\HandyPaperForces\files\`.
 

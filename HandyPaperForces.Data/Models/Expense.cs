@@ -47,5 +47,5 @@ public class Expense : IVersioned
     public bool AttachReceiptToInvoice { get; set; }
 
     public const decimal MarkupRate = 0.20m;
-    public decimal PriceToBill => Math.Round(Amount * (Markup ? 1 + MarkupRate : 1m), 2);
+    public decimal PriceToBill => Math.Round(Amount * (Markup ? 1 + MarkupRate : 1m), 2, System.MidpointRounding.AwayFromZero);
 }

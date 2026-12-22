@@ -104,12 +104,22 @@ public static class BackupService
     public static string SnapshotDatabase()
     {
         var temp = Path.Combine(Path.GetTempPath(), "hpf-snapshot-" + Guid.NewGuid().ToString("N") + ".db");
-        using (var src = new SqliteConnection($"Data Source={AppDbContext.DbPath}"))
+        using (var src = new SqliteConnection($"Data Source={AppDbContext.DbPath};Pooling=False"))
         using (var dst = new SqliteConnection($"Data Source={temp};Pooling=False"))
         {
             src.Open();
             dst.Open();
-            src.BackupDatabase(dst);
+            // Another PC (or this one) may be saving at this moment; in the shared-folder-safe journal
+            // mode the copy has to wait its turn. Wait up to ~30 seconds instead of failing.
+            using (var bt = src.CreateCommand()) { bt.CommandText = "PRAGMA busy_timeout = 5000;"; bt.ExecuteNonQuery(); }
+            for (int attempt = 0; ; attempt++)
+            {
+                try { src.BackupDatabase(dst); break; }
+                catch (SqliteException ex) when ((ex.SqliteErrorCode == 5 || ex.SqliteErrorCode == 6) && attempt < 60)
+                {
+                    System.Threading.Thread.Sleep(500);
+                }
+            }
             // Leave a plain single-file database (no -wal side file needed to read it).
             using var cmd = dst.CreateCommand();
             cmd.CommandText = "PRAGMA journal_mode = DELETE;";

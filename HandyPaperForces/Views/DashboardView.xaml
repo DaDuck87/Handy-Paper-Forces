@@ -51,7 +51,7 @@
         </StackPanel>
 
         <!-- Hero + this month's money, as on the original dashboard -->
-        <Border Grid.Row="1" Background="{StaticResource DarkBrush}" CornerRadius="10" Padding="22,18" Margin="0,0,0,12">
+        <Border Grid.Row="1" Background="{StaticResource HeroBrush}" CornerRadius="10" Padding="22,18" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock Text="{Binding CompanyNameUpper}" Foreground="#FFB08A" FontSize="11" FontWeight="Bold"/>
                 <TextBlock Foreground="White" FontSize="22" FontWeight="Bold" TextWrapping="Wrap">
@@ -88,7 +88,7 @@
             </Border>
             <Border Style="{StaticResource CardBorder}" Width="220">
                 <StackPanel>
-                    <TextBlock Text="{Binding OverdueInvoiceCount}" Style="{StaticResource CardNumber}" Foreground="#B4232D"/>
+                    <TextBlock Text="{Binding OverdueInvoiceCount}" Style="{StaticResource CardNumber}" Foreground="{DynamicResource DangerTextBrush}"/>
                     <TextBlock Text="Overdue invoices" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
@@ -127,7 +127,7 @@
         <Border Grid.Row="3" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch"
                 Visibility="{Binding HasOverdue, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
-                <TextBlock Text="{Binding OverdueTitle}" FontWeight="Bold" Margin="0,0,0,8" Foreground="#B4232D"/>
+                <TextBlock Text="{Binding OverdueTitle}" FontWeight="Bold" Margin="0,0,0,8" Foreground="{DynamicResource DangerTextBrush}"/>
                 <DataGrid ItemsSource="{Binding Overdue}" SelectedItem="{Binding SelectedOverdue}" MouseDoubleClick="Overdue_DoubleClick"
                           AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
                     <DataGrid.Columns>

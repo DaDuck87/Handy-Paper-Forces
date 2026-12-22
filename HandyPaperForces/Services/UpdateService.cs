@@ -295,7 +295,7 @@ public static class UpdateService
                 ". It wasn't given, so nothing was changed. Try again and choose Yes, or move the program to a folder you own (e.g. Documents).");
         }
 
-        System.Windows.Application.Current.Shutdown();
+        AppLifetime.Shutdown();
     }
 
     /// <summary>The helper script that swaps the files once this process has exited (see DownloadAndInstallAsync).</summary>

@@ -126,7 +126,7 @@ public class ProjectFinance
             var total = inv.Total;
             foreach (var pay in inv.Payments)
             {
-                var tax = total != 0 ? Math.Round(pay.Amount * inv.Tax / total, 2) : 0;
+                var tax = total != 0 ? Math.Round(pay.Amount * inv.Tax / total, 2, System.MidpointRounding.AwayFromZero) : 0;
                 f.Received += pay.Amount;
                 f.SalesTaxReceived += tax;
                 f.Ins.Add(new CashRow

@@ -93,8 +93,8 @@ public partial class CalendarView : UserControl
             {
                 var (bg, fg) = w.Status switch
                 {
-                    "In Progress" => (Hex("#FF5910"), Brushes.White),
-                    "Completed" => (Hex("#8A99A6"), Brushes.White),
+                    "In Progress" => (Hex("#C2410C"), Brushes.White),
+                    "Completed" => (Hex("#5F7485"), Brushes.White),
                     _ => (Hex("#0038A8"), Brushes.White),
                 };
                 var name = w.Client?.Name;

@@ -33,44 +33,9 @@ public class ARAgingViewModel : ViewModelBase
         Invoices.Clear();
         Buckets.Clear();
 
-        using var db = new AppDbContext();
-        var today = DateTime.Today;
-
-        var openInvoices = db.Documents
-            .Include(d => d.Items)
-            .Include(d => d.Payments)
-            .Where(d => d.Type == DocType.Invoice)
-            .AsEnumerable()
-            .Where(d => d.Balance > 0)
-            .OrderBy(d => d.EffectiveDue)
-            .ToList();
-
-        foreach (var d in openInvoices)
-        {
-            int daysOverdue = (int)(today - d.EffectiveDue).TotalDays; // no due date = 30 days after the invoice date
-            string bucket = daysOverdue <= 0 ? "Current" :
-                             daysOverdue <= 30 ? "1-30 days" :
-                             daysOverdue <= 60 ? "31-60 days" :
-                             daysOverdue <= 90 ? "61-90 days" : "90+ days";
-
-            Invoices.Add(new AROverdueRow
-            {
-                DocumentId = d.Id,
-                Number = d.Number,
-                CustomerName = d.CustomerName,
-                CustomerEmail = d.CustomerEmail,
-                Due = d.EffectiveDue,
-                Balance = d.Balance,
-                DaysOverdue = daysOverdue,
-                Bucket = bucket
-            });
-        }
-
-        foreach (var label in new[] { "Current", "1-30 days", "31-60 days", "61-90 days", "90+ days" })
-        {
-            var rows = Invoices.Where(i => i.Bucket == label).ToList();
-            Buckets.Add(new ARAgingBucket { Label = label, Count = rows.Count, Total = rows.Sum(r => r.Balance) });
-        }
+        var (rows, buckets) = Services.ARAgingService.Build(DateTime.Today);
+        foreach (var r in rows) Invoices.Add(r);
+        foreach (var b in buckets) Buckets.Add(b);
 
         OnPropertyChanged(nameof(GrandTotal));
     }

@@ -30,8 +30,23 @@ public static class AttachmentFileService
 
     public static string FullPath(string relativePath) => Path.Combine(AppDbContext.FilesFolder, relativePath);
 
+    /// <summary>True when a stored path really points inside the files folder (a damaged or edited
+    /// database could hold "..\..\" paths pointing anywhere on the PC).</summary>
+    public static bool IsInsideStorage(string relativePath)
+    {
+        try
+        {
+            var root = Path.GetFullPath(AppDbContext.FilesFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var full = Path.GetFullPath(FullPath(relativePath));
+            return full.StartsWith(root, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Deletes a stored attachment. Paths that lead outside the files folder are ignored.</summary>
     public static void Delete(string relativePath)
     {
+        if (string.IsNullOrWhiteSpace(relativePath) || !IsInsideStorage(relativePath)) return;
         var full = FullPath(relativePath);
         if (File.Exists(full)) File.Delete(full);
     }

@@ -32,6 +32,6 @@
             <local:GanttChartControl x:Name="Gantt"/>
         </DockPanel>
         <TextBlock Grid.Row="3" x:Name="Footer" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" TextWrapping="Wrap"
-                   Text="Orange outline = critical path · red outline = late · dashed orange line = today · grey line = baseline. Double-click a project in Projects to change its tasks."/>
+                   Text="Drag a bar to move a task, or drag its right end to change its length; the change saves right away and the tasks linked to it follow. Double-click a project name or task to open the project (add, remove or reorder tasks there). Orange outline = critical path · red outline = late · dashed orange line = today · grey line = baseline."/>
     </Grid>
 </UserControl>

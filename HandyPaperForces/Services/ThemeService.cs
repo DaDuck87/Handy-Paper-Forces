@@ -54,6 +54,7 @@ public static class ThemeService
         r["MutedBrush"] = B(muted);
         r["ChipBrush"] = B(chip);
         r["BrandBrush"] = B(brand);
+        r["DangerTextBrush"] = B(IsDark ? C("#FF7A7A") : C("#B4232D"));
 
         // Default text color for every window (inherited by all text inside it).
         var inkBrush = B(ink);

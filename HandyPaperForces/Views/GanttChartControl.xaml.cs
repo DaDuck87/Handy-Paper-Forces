@@ -96,10 +96,18 @@ public partial class GanttChartControl : UserControl
             }
 
         // Month labels on top, week ticks below.
+        // Labels never overlap: a month too narrow for its name gets a short one, and a label that
+        // would run into the one before it is left off.
+        double lastRight = double.MinValue;
         for (var m = new DateTime(minDate.Year, minDate.Month, 1); m <= maxDate; m = m.AddMonths(1))
         {
             var x = Math.Max(LabelWidth, X(m));
-            Add(new TextBlock { Text = m.ToString("MMM yyyy"), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = muted }, x + 2, 0);
+            var monthEnd = Math.Min(X(m.AddMonths(1)), X(maxDate.AddDays(1)));
+            var room = monthEnd - x;
+            var text = room >= 58 ? m.ToString("MMM yyyy") : room >= 30 ? m.ToString("MMM yy") : room >= 22 ? m.ToString("MMM") : "";
+            if (text.Length == 0 || x + 2 < lastRight + 6) continue;
+            Add(new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = muted }, x + 2, 0);
+            lastRight = x + 2 + text.Length * 6.5;
         }
         if (_hourScale)
             for (int d = 0; d < totalDays; d++)
@@ -122,7 +130,8 @@ public partial class GanttChartControl : UserControl
         for (int d = 0; d <= totalDays; d += 7)
         {
             var date = minDate.AddDays(d);
-            Add(new TextBlock { Text = date.ToString("MM/dd"), FontSize = 9, Foreground = muted }, X(date) + 2, 16);
+            if (7 * _dayWidth >= 34 || d % (7 * (int)Math.Ceiling(34 / (7 * _dayWidth))) == 0)
+                Add(new TextBlock { Text = date.ToString("MM/dd"), FontSize = 9, Foreground = muted }, X(date) + 2, 16);
             RootCanvas.Children.Add(new Line { X1 = X(date), Y1 = HeaderHeight, X2 = X(date), Y2 = HeaderHeight + bodyH, Stroke = line, StrokeThickness = 1 });
         }
 
@@ -138,21 +147,34 @@ public partial class GanttChartControl : UserControl
                 Canvas.SetLeft(band, 0);
                 Canvas.SetTop(band, y);
                 RootCanvas.Children.Add(band);
-                Add(new TextBlock { Text = t.Label, FontWeight = FontWeights.Bold, FontSize = 12, Width = RootCanvas.Width - 8 }, 6, y + 5);
+                var head = new TextBlock { Text = t.Label, FontWeight = FontWeights.Bold, FontSize = 12, Width = RootCanvas.Width - 8, Background = Brushes.Transparent };
+                if (RowDoubleClicked != null)
+                {
+                    var headRow = t;
+                    head.Cursor = System.Windows.Input.Cursors.Hand;
+                    head.ToolTip = "Double-click to open this project";
+                    head.MouseLeftButtonDown += (_, me) => { if (me.ClickCount == 2) { me.Handled = true; RowDoubleClicked?.Invoke(headRow); } };
+                }
+                Add(head, 6, y + 5);
                 continue;
             }
 
             var lbl = new TextBlock
             {
                 Text = t.Label, Width = LabelWidth - 10 - t.Indent * 14, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 12,
-                FontWeight = t.Kind == "phase" ? FontWeights.Bold : FontWeights.Normal, ToolTip = AllowEditing && t.Source != null ? t.Label + "\n(drag up or down to reorder)" : t.Label,
+                FontWeight = t.Kind == "phase" ? FontWeights.Bold : FontWeights.Normal, ToolTip = AllowEditing && AllowRowReorder && t.Source != null ? t.Label + "\n(drag up or down to reorder)" : t.Label,
                 Background = Brushes.Transparent,
             };
-            if (AllowEditing && t.Source is ProjectTaskViewModel)
+            if (AllowEditing && AllowRowReorder && t.Source is ProjectTaskViewModel)
             {
                 var rowIndex = i;
                 lbl.Cursor = System.Windows.Input.Cursors.SizeNS;
                 lbl.MouseLeftButtonDown += (_, me) => BeginDrag(me, "row", rowIndex, lbl);
+            }
+            else if (RowDoubleClicked != null)
+            {
+                var lblRow = t;
+                lbl.MouseLeftButtonDown += (_, me) => { if (me.ClickCount == 2) { me.Handled = true; RowDoubleClicked?.Invoke(lblRow); } };
             }
             Add(lbl, 4 + t.Indent * 14, y + 5);
 
@@ -187,7 +209,7 @@ public partial class GanttChartControl : UserControl
                 var dia = new Polygon
                 {
                     Points = new PointCollection { new(cx, cy - s), new(cx + s, cy), new(cx, cy + s), new(cx - s, cy) },
-                    Fill = t.Percent >= 100 ? Done : Res("DarkBrush"), Stroke = outline, StrokeThickness = outline == null ? 0 : 2, ToolTip = t.Tip,
+                    Fill = t.Percent >= 100 ? Done : Res("BrandBrush"), Stroke = outline, StrokeThickness = outline == null ? 0 : 2, ToolTip = t.Tip,
                 };
                 RootCanvas.Children.Add(dia);
                 if (AllowEditing && t.Source is ProjectTaskViewModel)
@@ -212,7 +234,7 @@ public partial class GanttChartControl : UserControl
             }
             if (t.Kind == "phase")
             {
-                var phFill = Hex(t.Color) ?? Res("DarkBrush");
+                var phFill = Hex(t.Color) ?? Res("BrandBrush");
                 var ph = new Rectangle { Width = bw, Height = 7, Fill = phFill, ToolTip = t.Tip };
                 Canvas.SetLeft(ph, bx);
                 Canvas.SetTop(ph, y + 8);
@@ -289,6 +311,10 @@ public partial class GanttChartControl : UserControl
     public bool AllowEditing { get; set; }
     /// <summary>Raised after a drag changed tasks (the editor reschedules and redraws).</summary>
     public event Action? TasksEdited;
+    /// <summary>Rows can be dragged up and down to reorder them (off in the all-projects chart).</summary>
+    public bool AllowRowReorder { get; set; } = true;
+    /// <summary>Raised when a row's name, header or bar is double-clicked.</summary>
+    public event Action<GanttRow>? RowDoubleClicked;
 
     private bool _hourScale;
     private IList<GanttRow> _rowsDrawn = new List<GanttRow>();
@@ -297,7 +323,11 @@ public partial class GanttChartControl : UserControl
 
     private void BeginDrag(System.Windows.Input.MouseButtonEventArgs e, string mode, int row, FrameworkElement el)
     {
-        if (e.ClickCount > 1) return;
+        if (e.ClickCount > 1)
+        {
+            if (RowDoubleClicked != null && row < _rowsDrawn.Count) { e.Handled = true; RowDoubleClicked(_rowsDrawn[row]); }
+            return;
+        }
         _drag = new DragState
         {
             Mode = mode, Row = row, From = e.GetPosition(RootCanvas), El = el,
@@ -401,22 +431,12 @@ public partial class GanttChartControl : UserControl
         else RenderRows(_lastRows, _emptyText);
     }
 
-    /// <summary>Moves a task. A task that waits on others moves by changing the lag on its links,
-    /// so it stays tied to them; other tasks just get a new start.</summary>
+    /// <summary>Moves a task to a new start. Its links only set the earliest it may start, so a task
+    /// dragged too early snaps back to that day when the schedule is worked out.</summary>
     private static void ShiftTask(ProjectTaskViewModel t, TimeSpan by)
     {
-        if (t.Deps.Count == 0)
-        {
-            var ns = t.StartDate + by;
-            t.StartDate = t.IsHourly ? ns : ShopCalendar.NextWorkDay(ns.Date);
-            return;
-        }
-        var days = (int)Math.Round(by.TotalDays);
-        if (days == 0 && t.IsHourly) days = by.TotalHours > 0 ? 1 : -1;   // links are in whole working days
-        var moved = days > 0 ? ShopCalendar.WorkDaysSpanned(t.StartDate.AddDays(1), t.StartDate.AddDays(days))
-                             : -ShopCalendar.WorkDaysSpanned(t.StartDate.AddDays(days), t.StartDate.AddDays(-1));
-        if (moved == 0) moved = Math.Sign(days);
-        t.SetDeps(t.Deps.Select(l => l with { Lag = l.Lag + moved }).ToList());
+        var ns = t.StartDate + by;
+        t.StartDate = t.IsHourly ? ns : ShopCalendar.NextWorkDay(ns.Date);
     }
 
     private IList<GanttRow> _lastRows = new List<GanttRow>();

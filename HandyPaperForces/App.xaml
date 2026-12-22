@@ -18,6 +18,10 @@
         <SolidColorBrush x:Key="MutedBrush" Color="#5F7485"/>
         <SolidColorBrush x:Key="ChipBrush" Color="#EDF3F6"/>
         <SolidColorBrush x:Key="DangerBrush" Color="#B4232D"/>
+        <!-- Red for warning TEXT on the page (dark mode swaps in a lighter red so it reads on the dark background). -->
+        <SolidColorBrush x:Key="DangerTextBrush" Color="#B4232D"/>
+        <!-- The dashboard banner: deep navy in both themes, always with light text on it. -->
+        <SolidColorBrush x:Key="HeroBrush" Color="#0F2A5E"/>
 
         <conv:NullToVisibilityConverter x:Key="NullToVisibility"/>
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
@@ -33,7 +37,7 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="6" SnapsToDevicePixels="True">
-                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                <ContentPresenter x:Name="Cp" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                   Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
             </Border>
@@ -44,8 +48,13 @@
                 <Trigger Property="IsPressed" Value="True">
                     <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
                 </Trigger>
+                <!-- Disabled: a flat grey chip with muted text (fading the button's own colors left
+                     white-on-faded-red text that was hard to read, mostly in dark mode). -->
                 <Trigger Property="IsEnabled" Value="False">
-                    <Setter TargetName="Bd" Property="Opacity" Value="0.5"/>
+                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ChipBrush}"/>
+                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Line2Brush}"/>
+                    <Setter TargetName="Cp" Property="TextElement.Foreground" Value="{DynamicResource MutedBrush}"/>
+                    <Setter TargetName="Cp" Property="Opacity" Value="0.85"/>
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -179,7 +188,9 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- The stock date picker draws its text dark grey whatever the theme; use the theme's ink. -->
         <Style TargetType="DatePicker">
+            <Setter Property="Foreground" Value="{DynamicResource DarkBrush}"/>
             <Setter Property="Padding" Value="8,6"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Line2Brush}"/>
