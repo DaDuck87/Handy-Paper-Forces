@@ -6,9 +6,14 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ## Unreleased
 
-- **H-1 Hollow ell cut time is now 1.5 minutes per piece** (was 25) in the component library. The Systems estimator and new time estimates use it.
-  - An existing library entry still at the old preloaded 25 minutes is updated automatically when the program starts. A time already changed by hand is left alone.
-  - Existing project task hours and saved time estimates aren't recalculated.
+### Steps for each component
+- **A component's time per piece can be broken into steps**: for example Cut, Weld, Drill detail, Deburr, Install inserts. Each step has its own minutes per piece.
+  - A step only some pieces get can be set to a % of pieces (50 = half). It then adds that share of its time.
+  - The component's total minutes per piece is the sum of its steps and is filled in automatically. Without steps, the total is typed in as before.
+  - Set them up under Manufacturing > Components > Edit, in "Steps for each piece" (+ Add step / Remove step). The component list shows each component's steps.
+- **Building an assembly's tasks now makes one task per step**, in shop order: cut, bend, drill, drill detail, deburr, install inserts, weld, grind, assemble, finish, paint. Each task's hours come from that step's time across all the assembly's components. A component without steps still counts under its main operation.
+- **H-1 Hollow ell:** its 25 minutes per piece was the whole manufacturing time, with cutting at 5. Cutting is now 1.5 minutes, so it becomes Cut 1.5 + Other work 20 (to be split into weld, drill detail, deburr and inserts) = 21.5 minutes per piece. This is applied automatically at start-up, only if the library entry still has the old 25.
+- Existing project task hours and saved time estimates aren't recalculated.
 
 ## v0.27.0-beta — 2026-12-21
 

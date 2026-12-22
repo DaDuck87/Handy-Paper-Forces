@@ -411,6 +411,35 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ComponentOperation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ComponentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("MinutesPerPiece")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SharePercent")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Step")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComponentId");
+
+                    b.ToTable("ComponentOperations");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.DocItem", b =>
                 {
                     b.Property<int>("Id")
@@ -2538,6 +2567,17 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("HousePart");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ComponentOperation", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.FabricationComponent", "Component")
+                        .WithMany("Operations")
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Component");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.DocItem", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.Document", "Document")
@@ -3036,6 +3076,11 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.FabricationComponent", b =>
+                {
+                    b.Navigation("Operations");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.HousePart", b =>

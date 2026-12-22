@@ -132,10 +132,19 @@ public static class SystemEstimator
     public static readonly string[] DefaultSystems =
         { "Signature System", "Perfect Fit System", "Free Standing System", "Transporter System", "Signature Panel", "Perfect Fit Panel" };
 
+    /// <summary>Preloaded step breakdowns (step, minutes per piece).</summary>
+    public static readonly Dictionary<string, (string Step, decimal Min)[]> DefaultOperations = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["H-1 Hollow ell"] = new[] { ("Cut", 1.5m), (OtherWorkStep, 20m) },
+    };
+
+    /// <summary>Step name for the part of a time that hasn't been split into steps yet.</summary>
+    public const string OtherWorkStep = "Other work (split into weld, drill detail, deburr, inserts)";
+
     // (group, name, minEach, qtyPer, scalesBy, structuresOnly, oversizeOnly, system, note, operation)
     public static readonly (string Group, string Name, decimal Min, decimal QtyPer, string ScalesBy, bool StructOnly, bool Oversize, string System, string Note, string Op)[] DefaultComponents =
     {
-        ("Panels", "H-1 Hollow ell", 1.5m, 4, "Panels", false, false, "", "", "Cut"),
+        ("Panels", "H-1 Hollow ell", 21.5m, 4, "Panels", false, false, "", "", "Cut"),
         ("Panels", "H-2 Clamp bar", 6, 6, "Panels", false, false, "", "Choose 4 / 6 per panel", "Cut"),
         ("Panels", "H-12 Hollow T", 5, 1, "Panels", false, true, "", "Only counts if panel is over 144\" (12').", "Cut"),
         ("Panels", "Screen", 20, 4, "Panels", false, false, "", "Choose 1 / 2 / 4 per panel", "Assemble"),

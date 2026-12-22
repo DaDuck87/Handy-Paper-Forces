@@ -35,17 +35,22 @@ public class ProjectComponentItem
 /// one task per operation built from its components' times.</summary>
 public static class AssemblyPlanner
 {
-    private static readonly string[] OperationOrder = { "Cut", "Bend", "Drill", "Weld", "Grind", "Assemble", "Finish", "Paint", "Other" };
+    private static readonly string[] OperationOrder =
+        { "Cut", "Bend", "Drill", "Drill detail", "Deburr", "Install inserts", "Weld", "Grind", "Assemble", "Finish", "Paint", "Other" };
+
+    /// <summary>Shop order of a step name (unknown steps go last, in name order).</summary>
+    public static int StepRank(string step) { var i = Array.IndexOf(OperationOrder, step); return i < 0 ? 99 : i; }
 
     public static List<(string Name, decimal HoursPerAssembly)> TaskPlan(Assembly a)
     {
         if (a.Tasks.Count > 0)
             return a.Tasks.OrderBy(t => t.SortOrder).ThenBy(t => t.Id).Select(t => (t.Name, t.HoursPerAssembly)).ToList();
 
-        return a.Components
-            .GroupBy(c => string.IsNullOrWhiteSpace(c.Component?.Style) ? "Other" : c.Component!.Style)
-            .OrderBy(g => { var i = Array.IndexOf(OperationOrder, g.Key); return i < 0 ? 99 : i; })
-            .Select(g => (g.Key, Math.Max(0.25m, Math.Round(g.Sum(c => c.TotalMinutes) / 60m, 2, System.MidpointRounding.AwayFromZero))))
+        return a.Components.Where(c => c.Component != null)
+            .SelectMany(c => c.Component!.Breakdown().Select(b => (b.Step, Minutes: b.Minutes * c.Quantity)))
+            .GroupBy(x => x.Step)
+            .OrderBy(g => StepRank(g.Key))
+            .Select(g => (g.Key, Math.Max(0.25m, Math.Round(g.Sum(x => x.Minutes) / 60m, 2, System.MidpointRounding.AwayFromZero))))
             .ToList();
     }
 }

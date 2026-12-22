@@ -32,6 +32,7 @@ public class AppDbContext : DbContext
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
     public DbSet<FabricationComponent> FabricationComponents => Set<FabricationComponent>();
+    public DbSet<ComponentOperation> ComponentOperations => Set<ComponentOperation>();
     public DbSet<TimeEstimate> TimeEstimates => Set<TimeEstimate>();
     public DbSet<TimeEstimateItem> TimeEstimateItems => Set<TimeEstimateItem>();
     public DbSet<Expense> Expenses => Set<Expense>();
@@ -480,6 +481,8 @@ public class AppDbContext : DbContext
 
         // ---- System types ----
         modelBuilder.Entity<FabricationComponent>().HasOne(c => c.SystemType).WithMany().HasForeignKey(c => c.SystemTypeId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<FabricationComponent>().HasMany(c => c.Operations).WithOne(o => o.Component!).HasForeignKey(o => o.ComponentId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<FabricationComponent>().Navigation(c => c.Operations).AutoInclude();
         modelBuilder.Entity<TimeEstimate>().HasOne(t => t.SystemType).WithMany().HasForeignKey(t => t.SystemTypeId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<TimeEstimate>().HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.SetNull);
 
@@ -858,6 +861,8 @@ public class AppDbContext : DbContext
             db.FabricationComponents.Add(new FabricationComponent
             {
                 Name = d.Name, Group = d.Group, Style = d.Op, MinutesPerUnit = d.Min, QtyPer = d.QtyPer,
+                Operations = SystemEstimator.DefaultOperations.TryGetValue(d.Name, out var ops)
+                    ? ops.Select((o, i) => new ComponentOperation { Step = o.Step, MinutesPerPiece = o.Min, SortOrder = i }).ToList() : new(),
                 ScalesBy = d.ScalesBy, StructuresOnly = d.StructOnly, OversizeOnly = d.Oversize, Notes = d.Note,
                 SystemTypeId = string.IsNullOrEmpty(d.System) ? null : systems.First(s => s.Name == d.System).Id,
             });

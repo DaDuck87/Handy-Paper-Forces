@@ -1,7 +1,7 @@
 <Window x:Class="HandyPaperForces.Views.FabricationComponentEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Component" Height="720" Width="460" WindowStartupLocation="CenterOwner"
+        Title="Component" Height="820" Width="640" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}">
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -15,10 +15,37 @@
             <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
             <Label Content="Group"/>
             <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}"/>
-            <Label Content="Operation (used to build tasks)"/>
+            <Label Content="Main operation (used when no steps are listed)"/>
             <ComboBox ItemsSource="{Binding StyleOptions}" SelectedItem="{Binding Style}"/>
-            <Label Content="Minutes per unit"/>
-            <TextBox Text="{Binding MinutesPerUnit, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,8"/>
+            <TextBlock Text="Steps for each piece" FontWeight="Bold" Margin="0,0,0,2"/>
+            <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,6"
+                       Text="List what every piece goes through, in order, with the minutes for one piece: e.g. Cut 1.5, Weld, Drill detail, Deburr, Install inserts. If only some pieces get a step, set its % of pieces (50 = half). The total below is the sum, and building an assembly's tasks makes one task per step."/>
+            <DataGrid ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep}" AutoGenerateColumns="False"
+                      CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      MinHeight="60" MaxHeight="220" Margin="0,0,0,6">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Step" Width="2*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ComboBox IsEditable="True" Margin="0" Padding="4,1"
+                                          ItemsSource="{Binding DataContext.StepOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                          Text="{Binding Step, UpdateSourceTrigger=LostFocus}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Min per piece" Binding="{Binding MinutesPerPiece, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="*"/>
+                    <DataGridTextColumn Header="% of pieces" Binding="{Binding SharePercent, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <Button Content="+ Add step" Command="{Binding AddStepCommand}"/>
+                <Button Content="Remove step" Command="{Binding RemoveStepCommand}"/>
+            </StackPanel>
+            <Label Content="Total minutes per piece"/>
+            <TextBox Text="{Binding MinutesPerUnit, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsReadOnly="{Binding TotalIsComputed, Mode=OneWay}"
+                     ToolTip="With steps listed, this is their total; without steps, type the whole time here."/>
             <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,8"/>
             <TextBlock Text="System calculator" FontWeight="Bold" Margin="0,0,0,2"/>
             <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4"

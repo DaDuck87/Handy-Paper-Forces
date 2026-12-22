@@ -137,7 +137,6 @@ public class AssemblyEditViewModel : ViewModelBase
     public RelayCommand GenerateTasksCommand { get; }
 
     // Order operations normally happen in on the shop floor.
-    private static readonly string[] OperationOrder = { "Cut", "Bend", "Drill", "Weld", "Grind", "Assemble", "Finish", "Paint", "Other" };
 
     public AssemblyEditViewModel(int? id)
     {
@@ -206,11 +205,13 @@ public class AssemblyEditViewModel : ViewModelBase
                 "Generate tasks", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         Tasks.Clear();
-        var groups = Components.GroupBy(c => string.IsNullOrWhiteSpace(c.Style) ? "Other" : c.Style)
-            .OrderBy(g => { var i = Array.IndexOf(OperationOrder, g.Key); return i < 0 ? 99 : i; });
+        // One task per step (a component's own steps, or its main operation), in shop order.
+        var groups = Components.SelectMany(c => c.Component.Breakdown().Select(b => (b.Step, Minutes: b.Minutes * c.Quantity)))
+            .GroupBy(x => x.Step)
+            .OrderBy(g => AssemblyPlanner.StepRank(g.Key));
         foreach (var g in groups)
         {
-            var hours = Math.Round(g.Sum(c => c.TotalMinutes) / 60m, 2, System.MidpointRounding.AwayFromZero);
+            var hours = Math.Round(g.Sum(x => x.Minutes) / 60m, 2, System.MidpointRounding.AwayFromZero);
             AddTaskRow(g.Key, hours <= 0 ? 0.25m : hours);
         }
         Totals();

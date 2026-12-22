@@ -266,10 +266,40 @@ public class OperationsTests : TestDb
     }
 
     [Fact]
-    public void Hollow_ell_cut_time_is_one_and_a_half_minutes_per_piece()
+    public void Component_steps_hollow_ell_cuts_in_one_and_a_half_minutes()
     {
-        var d = SystemEstimator.DefaultComponents.Single(c => c.Name == "H-1 Hollow ell");
-        Assert.Equal(1.5m, d.Min);
+        using (Db()) { }
+        AppDbContext.SeedSystemsIfNeeded();
+        using (var db = Db())
+        {
+            var ell = db.FabricationComponents.Single(c => c.Name == "H-1 Hollow ell");   // preloaded library
+            Assert.Equal(21.5m, ell.MinutesPerUnit);
+            Assert.Equal(new[] { ("Cut", 1.5m), (SystemEstimator.OtherWorkStep, 20m) }, ell.Breakdown());
+        }
+
+        // Steps with a share of the pieces, and assembly tasks built one per step
+        var comp = new FabricationComponent
+        {
+            Name = "Part", Style = "Cut", MinutesPerUnit = 99,
+            Operations =
+            {
+                new ComponentOperation { Step = "Cut", MinutesPerPiece = 1.5m, SortOrder = 0 },
+                new ComponentOperation { Step = "Weld", MinutesPerPiece = 4, SharePercent = 50, SortOrder = 1 },
+                new ComponentOperation { Step = "Deburr", MinutesPerPiece = 1, SortOrder = 2 },
+            },
+        };
+        Assert.Equal(4.5m, ComponentOperation.Total(comp.Operations));   // 1.5 + 4 x 50% + 1
+        var plain = new FabricationComponent { Name = "Plain", Style = "Cut", MinutesPerUnit = 6 };
+        var asm = new Assembly
+        {
+            Name = "A",
+            Components = { new AssemblyComponent { Component = comp, Quantity = 40 }, new AssemblyComponent { Component = plain, Quantity = 10 } },
+        };
+        var plan = HandyPaperForces.ViewModels.AssemblyPlanner.TaskPlan(asm);
+        Assert.Equal(new[] { "Cut", "Deburr", "Weld" }, plan.Select(p => p.Name).ToArray());   // shop order
+        Assert.Equal(2m, plan[0].HoursPerAssembly);      // (40 x 1.5 + 10 x 6) / 60
+        Assert.Equal(0.67m, plan[1].HoursPerAssembly);   // 40 x 1 / 60
+        Assert.Equal(1.33m, plan[2].HoursPerAssembly);   // 40 x 2 / 60
     }
 
     [Fact, Trait("HPF", "HPF-064")]

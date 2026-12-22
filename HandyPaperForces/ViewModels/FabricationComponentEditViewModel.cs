@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Collections.ObjectModel;
 using System.Linq;
 using HandyPaperForces.Data;
@@ -22,7 +23,54 @@ public class FabricationComponentEditViewModel : ViewModelBase
     public string Style { get => _style; set => Set(ref _style, value); }
 
     private decimal _minutesPerUnit = 1;
-    public decimal MinutesPerUnit { get => _minutesPerUnit; set => Set(ref _minutesPerUnit, value); }
+    /// <summary>Total minutes per piece: typed in when there are no steps, otherwise the steps' total.</summary>
+    public decimal MinutesPerUnit
+    {
+        get => Steps.Count > 0 ? ComponentOperation.Total(Steps.Select(r => r.ToOperation())) : _minutesPerUnit;
+        set { if (Steps.Count == 0) Set(ref _minutesPerUnit, value); }
+    }
+    public bool TotalIsTyped => Steps.Count == 0;
+    public bool TotalIsComputed => Steps.Count > 0;
+
+    /// <summary>The steps each piece goes through, each with its own time.</summary>
+    public ObservableCollection<StepRow> Steps { get; } = new();
+    public string[] StepOptions { get; } =
+        { "Cut", "Weld", "Drill detail", "Deburr", "Install inserts", "Bend", "Drill", "Grind", "Assemble", "Finish", "Paint", "Other" };
+    public RelayCommand AddStepCommand { get; }
+    public RelayCommand RemoveStepCommand { get; }
+    private StepRow? _selectedStep;
+    public StepRow? SelectedStep { get => _selectedStep; set => Set(ref _selectedStep, value); }
+
+    public class StepRow : ViewModelBase
+    {
+        private string _step = "Cut";
+        public string Step { get => _step; set => Set(ref _step, value ?? ""); }
+        private decimal _minutes;
+        public decimal MinutesPerPiece { get => _minutes; set => Set(ref _minutes, value); }
+        private decimal _share = 100;
+        public decimal SharePercent { get => _share; set => Set(ref _share, value); }
+        public ComponentOperation ToOperation() => new() { Step = Step.Trim(), MinutesPerPiece = MinutesPerPiece, SharePercent = SharePercent };
+    }
+
+    private void StepsChanged()
+    {
+        OnPropertyChanged(nameof(MinutesPerUnit));
+        OnPropertyChanged(nameof(TotalIsTyped));
+        OnPropertyChanged(nameof(TotalIsComputed));
+    }
+
+    /// <summary>A problem to fix before saving, or null.</summary>
+    public string? Problem()
+    {
+        foreach (var r in Steps)
+        {
+            if (string.IsNullOrWhiteSpace(r.Step)) return "Every step needs a name (e.g. Cut, Weld, Deburr).";
+            if (r.MinutesPerPiece < 0) return $"\"{r.Step}\": minutes can't be negative.";
+            if (r.SharePercent <= 0 || r.SharePercent > 100) return $"\"{r.Step}\": % of pieces must be from 1 to 100.";
+        }
+        if (MinutesPerUnit < 0) return "Minutes per piece can't be negative.";
+        return null;
+    }
 
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
@@ -48,6 +96,23 @@ public class FabricationComponentEditViewModel : ViewModelBase
         _group = component.Group;
         _style = string.IsNullOrWhiteSpace(component.Style) ? "Cut" : component.Style;
         _minutesPerUnit = component.MinutesPerUnit;
+        foreach (var o in component.Operations.OrderBy(o => o.SortOrder).ThenBy(o => o.Id))
+            AddStepRow(new StepRow { Step = o.Step, MinutesPerPiece = o.MinutesPerPiece, SharePercent = o.SharePercent });
+        Steps.CollectionChanged += (_, _) => StepsChanged();
+        AddStepCommand = new RelayCommand(() =>
+        {
+            // The first step starts with the whole current time, so the total doesn't jump.
+            var row = new StepRow { Step = Steps.Count == 0 ? (string.IsNullOrWhiteSpace(Style) ? "Cut" : Style) : "Weld",
+                                    MinutesPerPiece = Steps.Count == 0 ? _minutesPerUnit : 0 };
+            AddStepRow(row);
+            SelectedStep = row;
+        });
+        RemoveStepCommand = new RelayCommand(() =>
+        {
+            if (SelectedStep == null) return;
+            if (Steps.Count == 1) _minutesPerUnit = MinutesPerUnit;   // keep the total when the last step goes
+            Steps.Remove(SelectedStep);
+        }, () => SelectedStep != null);
         _notes = component.Notes;
         _scalesBy = string.IsNullOrWhiteSpace(component.ScalesBy) ? "Manual only" : component.ScalesBy;
         _qtyPer = component.QtyPer;
@@ -59,15 +124,24 @@ public class FabricationComponentEditViewModel : ViewModelBase
         _system = Systems.FirstOrDefault(x => x?.Id == component.SystemTypeId);
     }
 
+    private void AddStepRow(StepRow row)
+    {
+        row.PropertyChanged += (_, _) => StepsChanged();
+        Steps.Add(row);
+    }
+
     public void Save()
     {
         using var db = new AppDbContext();
-        FabricationComponent entity = _id == 0 ? new FabricationComponent() : db.FabricationComponents.Find(_id) ?? new FabricationComponent();
+        FabricationComponent entity = _id == 0 ? new FabricationComponent()
+            : db.FabricationComponents.Include(c => c.Operations).FirstOrDefault(c => c.Id == _id) ?? new FabricationComponent();
 
         entity.Name = Name.Trim();
         entity.Group = Group.Trim();
         entity.Style = Style;
         entity.MinutesPerUnit = MinutesPerUnit;
+        db.ComponentOperations.RemoveRange(entity.Operations);
+        entity.Operations = Steps.Select((r, i) => { var o = r.ToOperation(); o.SortOrder = i; return o; }).ToList();
         entity.Notes = Notes.Trim();
         entity.ScalesBy = ScalesBy;
         entity.QtyPer = QtyPer;
