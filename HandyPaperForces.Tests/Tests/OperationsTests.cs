@@ -265,6 +265,13 @@ public class OperationsTests : TestDb
         Assert.Equal(b.EndDate, ph.EndDate);
     }
 
+    [Fact]
+    public void Hollow_ell_cut_time_is_one_and_a_half_minutes_per_piece()
+    {
+        var d = SystemEstimator.DefaultComponents.Single(c => c.Name == "H-1 Hollow ell");
+        Assert.Equal(1.5m, d.Min);
+    }
+
     [Fact, Trait("HPF", "HPF-064")]
     public void Tasks_land_on_working_time_and_phases_move_their_tasks()
     {

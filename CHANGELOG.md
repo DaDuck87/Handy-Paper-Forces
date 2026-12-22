@@ -4,6 +4,12 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## Unreleased
+
+- **H-1 Hollow ell cut time is now 1.5 minutes per piece** (was 25) in the component library. The Systems estimator and new time estimates use it.
+  - An existing library entry still at the old preloaded 25 minutes is updated automatically when the program starts. A time already changed by hand is left alone.
+  - Existing project task hours and saved time estimates aren't recalculated.
+
 ## v0.27.0-beta — 2026-12-21
 
 ### Scrolling

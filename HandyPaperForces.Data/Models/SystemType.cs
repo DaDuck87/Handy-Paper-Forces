@@ -135,7 +135,7 @@ public static class SystemEstimator
     // (group, name, minEach, qtyPer, scalesBy, structuresOnly, oversizeOnly, system, note, operation)
     public static readonly (string Group, string Name, decimal Min, decimal QtyPer, string ScalesBy, bool StructOnly, bool Oversize, string System, string Note, string Op)[] DefaultComponents =
     {
-        ("Panels", "H-1 Hollow ell", 25, 4, "Panels", false, false, "", "", "Cut"),
+        ("Panels", "H-1 Hollow ell", 1.5m, 4, "Panels", false, false, "", "", "Cut"),
         ("Panels", "H-2 Clamp bar", 6, 6, "Panels", false, false, "", "Choose 4 / 6 per panel", "Cut"),
         ("Panels", "H-12 Hollow T", 5, 1, "Panels", false, true, "", "Only counts if panel is over 144\" (12').", "Cut"),
         ("Panels", "Screen", 20, 4, "Panels", false, false, "", "Choose 1 / 2 / 4 per panel", "Assemble"),
