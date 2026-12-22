@@ -154,9 +154,37 @@ public class SettingsViewModel : ViewModelBase
     /// <summary>Set when the theme was changed, so the window can offer a restart.</summary>
     public bool ThemeChanged => Theme != _themeAtOpen;
 
+    /// <summary>Days off and short days (holidays, shutdowns, half days, a Saturday worked).</summary>
+    public ObservableCollection<DayExceptionRow> DayExceptions { get; } = new();
+    private DayExceptionRow? _selectedDayException;
+    public DayExceptionRow? SelectedDayException { get => _selectedDayException; set => Set(ref _selectedDayException, value); }
+    public RelayCommand AddDayOffCommand => new(() =>
+    {
+        var last = DayExceptions.Count > 0 ? DayExceptions.Max(d => d.Date) : DateTime.Today;
+        var row = new DayExceptionRow { Date = last.AddDays(DayExceptions.Count > 0 ? 1 : 0).Date, Closed = true, Open = ShopOpen, Close = ShopClose };
+        DayExceptions.Add(row);
+        SelectedDayException = row;
+    });
+    public RelayCommand RemoveDayOffCommand => new(() => { if (SelectedDayException != null) DayExceptions.Remove(SelectedDayException); });
+
+    public class DayExceptionRow : ViewModelBase
+    {
+        private DateTime _date = DateTime.Today;
+        public DateTime Date { get => _date; set { if (Set(ref _date, value.Date)) OnPropertyChanged(nameof(DayName)); } }
+        public string DayName => Date.ToString("ddd");
+        private bool _closed = true;
+        public bool Closed { get => _closed; set { if (Set(ref _closed, value)) OnPropertyChanged(nameof(IsOpen)); } }
+        public bool IsOpen => !Closed;
+        public string Open { get; set; } = "";
+        public string Close { get; set; } = "";
+        public string Note { get; set; } = "";
+    }
+
     public SettingsViewModel()
     {
         using var db = new AppDbContext();
+        foreach (var x in db.ShopDayExceptions.OrderBy(x => x.Date).ToList())
+            DayExceptions.Add(new DayExceptionRow { Date = x.Date, Closed = x.Closed, Open = x.Open, Close = x.Close, Note = x.Note });
         var company = db.Companies.Find(1);
         if (company == null)
         {
@@ -258,6 +286,13 @@ public class SettingsViewModel : ViewModelBase
             return "Shop open/close times must look like 07:00 or 15:30, with closing after opening.";
         if (!_days.Any(d => d))
             return "Pick at least one working day.";
+        foreach (var x in DayExceptions)
+        {
+            if (!x.Closed && (!IsTime(x.Open) || !IsTime(x.Close) || TimeSpan.Parse(x.Close.Trim()) <= TimeSpan.Parse(x.Open.Trim())))
+                return $"Days off and short days, {x.Date:MM/dd/yyyy}: open and close times must look like 08:00 or 12:00, with closing after opening (or tick Closed).";
+        }
+        if (DayExceptions.GroupBy(x => x.Date.Date).FirstOrDefault(g => g.Count() > 1) is { } dup)
+            return $"Days off and short days: {dup.Key:MM/dd/yyyy} is listed more than once.";
 
         using var db = new AppDbContext();
         var company = db.Companies.Find(_id) ?? new Company { Id = _id };
@@ -283,9 +318,17 @@ public class SettingsViewModel : ViewModelBase
 
         if (db.Entry(company).State == Microsoft.EntityFrameworkCore.EntityState.Detached)
             db.Companies.Add(company);
+        db.ShopDayExceptions.RemoveRange(db.ShopDayExceptions.ToList());
+        foreach (var x in DayExceptions.OrderBy(x => x.Date))
+            db.ShopDayExceptions.Add(new ShopDayException
+            {
+                Date = x.Date.Date, Closed = x.Closed, Note = (x.Note ?? "").Trim(),
+                Open = x.Closed ? "" : x.Open.Trim(), Close = x.Closed ? "" : x.Close.Trim(),
+            });
         db.SaveChanges();
 
         ShopCalendar.Load(company);
+        ShopCalendar.LoadExceptions(db.ShopDayExceptions.ToList());
         return null;
     }
 

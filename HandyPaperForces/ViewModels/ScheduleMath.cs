@@ -8,6 +8,9 @@ namespace HandyPaperForces.ViewModels;
 /// <summary>Schedule rules shared by the project editor and the all-projects chart.</summary>
 public static class ScheduleMath
 {
+    /// <summary>A finished task (100% or Done) no longer holds back the tasks linked after it.</summary>
+    public static bool IsFinished(ProjectTaskViewModel t) => t.PercentComplete >= 100 || t.Status == "Done";
+
     /// <summary>Links set the EARLIEST a task may start: a task that would start too early is pushed to
     /// that day, while a later date the user picked (a gap) is kept. Same rules as the save.</summary>
     public static void Cascade(IList<ProjectTaskViewModel> tasks)
@@ -23,8 +26,8 @@ public static class ScheduleMath
         for (int pass = 0; pass <= tasks.Count && done.Count < tasks.Count; pass++)
             foreach (var t in tasks)
             {
-                if (done.Contains(t) || !t.Deps.All(d => done.Contains(d.Task) || !tasks.Contains(d.Task))) continue;
-                var links = t.Deps.Where(d => tasks.Contains(d.Task)).ToList();
+                if (done.Contains(t) || !t.Deps.All(d => done.Contains(d.Task) || !tasks.Contains(d.Task) || IsFinished(d.Task))) continue;
+                var links = t.Deps.Where(d => tasks.Contains(d.Task) && !IsFinished(d.Task)).ToList();
                 if (links.Count > 0)
                 {
                     var earliest = links.Max(d => ProjectTask.Bound(d.Task.StartMoment, d.Task.EndMoment, d.Type, d.Lag, t.DurationDays, t.DurationHours));
@@ -56,6 +59,41 @@ public static class ScheduleMath
             ph.PercentComplete = kids.Sum(k => k.DurationDays) is int total && total > 0
                 ? (int)Math.Round(kids.Sum(k => (double)k.PercentComplete * k.DurationDays) / total) : 0;
         }
+    }
+
+    /// <summary>
+    /// Lines up the remaining work: every task under 100% is placed as early as its links allow, but no
+    /// earlier than <paramref name="start"/>, back to back (gaps closed), on working time. Finished tasks
+    /// stay put. A task that has no links starts at <paramref name="start"/>.
+    /// </summary>
+    public static void LineUp(IList<ProjectTaskViewModel> tasks, DateTime start)
+    {
+        bool Done(ProjectTaskViewModel t) => IsFinished(t);
+        var open = tasks.Where(t => !t.IsPhase && !Done(t)).ToList();
+        var placed = new HashSet<ProjectTaskViewModel>(tasks.Where(t => t.IsPhase || Done(t)));
+        for (int pass = 0; pass <= open.Count && placed.Count < tasks.Count; pass++)
+            foreach (var t in open)
+            {
+                if (placed.Contains(t)) continue;
+                var links = t.Deps.Where(d => tasks.Contains(d.Task) && !IsFinished(d.Task)).ToList();
+                if (links.Any(d => !placed.Contains(d.Task))) continue;
+                var earliest = links.Count == 0 ? start
+                    : links.Max(d => ProjectTask.Bound(d.Task.StartMoment, d.Task.EndMoment, d.Type, d.Lag, t.DurationDays, t.DurationHours));
+                if (earliest < start) earliest = start;
+                if (t.IsHourly)
+                {
+                    t.StartDate = ShopCalendar.NextWorkMoment(earliest);
+                    t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+                }
+                else
+                {
+                    // A whole-day task starts on the next whole working day at or after that moment.
+                    var day = earliest.TimeOfDay > ShopCalendar.OpenOn(earliest) ? earliest.Date.AddDays(1) : earliest.Date;
+                    t.StartDate = ShopCalendar.NextWorkDay(day);
+                }
+                placed.Add(t);
+            }
+        FitPhases(tasks);
     }
 
     /// <summary>Moves a phase that has tasks: every task in it moves by the same number of working days

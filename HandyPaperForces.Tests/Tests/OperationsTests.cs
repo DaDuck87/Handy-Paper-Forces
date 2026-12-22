@@ -233,7 +233,7 @@ public class OperationsTests : TestDb
             // The phase's own saved dates are stale (a week early, one day long) -- older saves left these behind.
             var ph = new ProjectTask { ProjectId = pid, Name = "Shop drawings", IsPhase = true, StartDate = mon.AddDays(-7), DurationDays = 1 };
             db.ProjectTasks.Add(ph); db.SaveChanges();
-            var a = new ProjectTask { ProjectId = pid, Name = "A", StartDate = mon, DurationDays = 3, ParentTaskId = ph.Id, PercentComplete = 100 };
+            var a = new ProjectTask { ProjectId = pid, Name = "A", StartDate = mon, DurationDays = 3, ParentTaskId = ph.Id, PercentComplete = 60 };
             db.ProjectTasks.Add(a); db.SaveChanges();
             db.ProjectTasks.Add(new ProjectTask { ProjectId = pid, Name = "B", StartDate = mon, DurationDays = 1, DependencySpec = $"{a.Id}:FS:0", ParentTaskId = ph.Id });
             db.SaveChanges();
@@ -244,7 +244,7 @@ public class OperationsTests : TestDb
             var phase = db.ProjectTasks.Single(x => x.ProjectId == pid && x.IsPhase);
             Assert.Equal(mon, phase.StartDate.Date);                         // starts with A (Mon)
             Assert.Equal(new DateTime(2026, 12, 17), phase.EndDate.Date);    // ends with B (Thu)
-            Assert.Equal(75, phase.PercentComplete);                         // 3 of 4 task-days done
+            Assert.Equal(45, phase.PercentComplete);                         // A 60% of 3 days, B 0% of 1 day
         }
     }
 
@@ -263,6 +263,57 @@ public class OperationsTests : TestDb
         Assert.Equal(new DateTime(2026, 12, 23), b.StartDate.Date);   // B follows A (Mon-Tue) -> Wed
         Assert.Equal(mon.AddDays(7), ph.StartDate.Date);
         Assert.Equal(b.EndDate, ph.EndDate);
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Days_off_and_short_days_shape_the_schedule()
+    {
+        // Mon-Fri 8:00-14:00; 12/24-12/27 off, 12/31 8:00-12:00, 1/1 off.
+        var (o0, c0, h0) = (ShopCalendar.Open, ShopCalendar.Close, ShopCalendar.HoursPerDay);
+        ShopCalendar.Open = new TimeSpan(8, 0, 0); ShopCalendar.Close = new TimeSpan(14, 0, 0); ShopCalendar.HoursPerDay = 6;
+        ShopCalendar.LoadExceptions(new[]
+        {
+            new ShopDayException { Date = new DateTime(2026, 12, 24) }, new ShopDayException { Date = new DateTime(2026, 12, 25) },
+            new ShopDayException { Date = new DateTime(2026, 12, 26) }, new ShopDayException { Date = new DateTime(2026, 12, 27) },
+            new ShopDayException { Date = new DateTime(2026, 12, 31), Closed = false, Open = "08:00", Close = "12:00" },
+            new ShopDayException { Date = new DateTime(2027, 1, 1) },
+        });
+        try
+        {
+            var wed = new DateTime(2026, 12, 23);
+            Assert.False(ShopCalendar.IsWorkDay(wed.AddDays(1)));                      // Christmas Eve off
+            Assert.Equal(new DateTime(2026, 12, 28), ShopCalendar.NextWorkDay(wed.AddDays(1)));
+            Assert.Equal(4m, ShopCalendar.HoursOn(new DateTime(2026, 12, 31)));
+            // Day tasks: 23rd, then 28, 29, 30, 31, then Jan 4 (1/1 off, 1/2-3 weekend)
+            Assert.Equal(new DateTime(2027, 1, 4), ShopCalendar.EndDate(wed, 6));
+            // Hour tasks: 10 hours from 12/30 8:00 = 6 on the 30th + 4 on the short 31st, finishing at noon
+            Assert.Equal(new DateTime(2026, 12, 31, 12, 0, 0), ShopCalendar.AddWorkHours(new DateTime(2026, 12, 30, 8, 0, 0), 10));
+            Assert.Equal(new DateTime(2027, 1, 4, 9, 0, 0), ShopCalendar.AddWorkHours(new DateTime(2026, 12, 30, 8, 0, 0), 11));
+            Assert.Equal(new DateTime(2026, 12, 30, 8, 0, 0), ShopCalendar.SubtractWorkHours(new DateTime(2026, 12, 31, 12, 0, 0), 10));
+            // A day task on the short day ends at its closing time
+            var (s, e) = ProjectTask.Moments(new DateTime(2026, 12, 31), 1, 0);
+            Assert.Equal(new DateTime(2026, 12, 31, 12, 0, 0), e);
+        }
+        finally { ShopCalendar.Exceptions = new(); (ShopCalendar.Open, ShopCalendar.Close, ShopCalendar.HoursPerDay) = (o0, c0, h0); }
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Line_up_closes_gaps_from_a_start_and_leaves_finished_tasks()
+    {
+        var mon = new DateTime(2026, 12, 14);
+        var a = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "A", StartDate = mon, DurationDays = 1, PercentComplete = 100 };
+        var b = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "B", StartDate = mon.AddDays(10), DurationDays = 1 };
+        var c = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "C", StartDate = mon.AddDays(20), DurationDays = 2 };
+        var d = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "D", StartDate = mon, DurationHours = 3 };
+        b.SetDeps(new[] { new HandyPaperForces.ViewModels.DepLink(a, "FS", 0) });
+        c.SetDeps(new[] { new HandyPaperForces.ViewModels.DepLink(b, "FS", 0) });
+        d.SetDeps(new[] { new HandyPaperForces.ViewModels.DepLink(c, "FS", 0) });
+        var list = new List<HandyPaperForces.ViewModels.ProjectTaskViewModel> { a, b, c, d };
+        HandyPaperForces.ViewModels.ScheduleMath.LineUp(list, new DateTime(2026, 12, 16, 8, 0, 0));   // Wed 8:00
+        Assert.Equal(mon, a.StartDate);                                    // finished: stays
+        Assert.Equal(new DateTime(2026, 12, 16), b.StartDate);             // Wed
+        Assert.Equal(new DateTime(2026, 12, 17), c.StartDate);             // Thu-Fri
+        Assert.Equal(new DateTime(2026, 12, 21, 8, 0, 0), d.StartMoment);  // Mon 8:00 (weekend skipped)
     }
 
     [Fact]

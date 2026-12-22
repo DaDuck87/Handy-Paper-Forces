@@ -18,6 +18,31 @@ public static class ShopCalendar
     public static TimeSpan Open { get; set; } = new(8, 0, 0);
     public static TimeSpan Close { get; set; } = new(16, 0, 0);
 
+    /// <summary>Dates that differ from the normal week: closed (holidays, shutdowns) or open with their
+    /// own hours (a short day like 8:00-12:00, or a Saturday worked).</summary>
+    public static System.Collections.Generic.Dictionary<DateTime, (bool Closed, TimeSpan Open, TimeSpan Close)> Exceptions { get; set; } = new();
+
+    /// <summary>Loads the shop's date exceptions (call after <see cref="Load"/>).</summary>
+    public static void LoadExceptions(System.Collections.Generic.IEnumerable<ShopDayException> rows)
+    {
+        var map = new System.Collections.Generic.Dictionary<DateTime, (bool, TimeSpan, TimeSpan)>();
+        foreach (var r in rows)
+        {
+            if (r.Closed) { map[r.Date.Date] = (true, Open, Close); continue; }
+            var o = TimeSpan.TryParse(r.Open, out var oo) ? oo : Open;
+            var c = TimeSpan.TryParse(r.Close, out var cc) ? cc : Close;
+            map[r.Date.Date] = c > o ? (false, o, c) : (true, Open, Close);
+        }
+        Exceptions = map;
+    }
+
+    /// <summary>Opening time on a given day (its own hours on a short day).</summary>
+    public static TimeSpan OpenOn(DateTime d) => Exceptions.TryGetValue(d.Date, out var x) && !x.Closed ? x.Open : Open;
+    /// <summary>Closing time on a given day.</summary>
+    public static TimeSpan CloseOn(DateTime d) => Exceptions.TryGetValue(d.Date, out var x) && !x.Closed ? x.Close : Close;
+    /// <summary>Shop hours on a given day (0 on a day off).</summary>
+    public static decimal HoursOn(DateTime d) => IsWorkDay(d) ? (decimal)(CloseOn(d) - OpenOn(d)).TotalHours : 0;
+
     public static void Load(Company c)
     {
         // Shop hours and working days always apply to scheduling (the old on/off switch is gone).
@@ -39,9 +64,9 @@ public static class ShopCalendar
     {
         for (int i = 0; i < 400; i++)
         {
-            if (IsWorkDay(t.Date) && t.TimeOfDay < Close)
-                return t.TimeOfDay < Open ? t.Date + Open : t;
-            t = t.Date.AddDays(1) + Open;
+            if (IsWorkDay(t.Date) && t.TimeOfDay < CloseOn(t))
+                return t.TimeOfDay < OpenOn(t) ? t.Date + OpenOn(t) : t;
+            t = t.Date.AddDays(1);
         }
         return t;
     }
@@ -54,10 +79,10 @@ public static class ShopCalendar
         var left = (double)Math.Max(0, hours);
         for (int i = 0; i < 2000 && left > 1e-9; i++)
         {
-            var avail = (Close - t.TimeOfDay).TotalHours;
+            var avail = (CloseOn(t) - t.TimeOfDay).TotalHours;
             if (left <= avail + 1e-9) return t.AddHours(left);
             left -= avail;
-            t = NextWorkMoment(t.Date.AddDays(1) + Open);
+            t = NextWorkMoment(t.Date.AddDays(1));
         }
         return t;
     }
@@ -67,18 +92,18 @@ public static class ShopCalendar
     {
         var t = end;
         // Step back to a working moment.
-        for (int i = 0; i < 400 && (!IsWorkDay(t.Date) || t.TimeOfDay <= Open); i++)
-            t = t.Date.AddDays(-1) + Close;
-        if (t.TimeOfDay > Close) t = t.Date + Close;
+        for (int i = 0; i < 400 && (!IsWorkDay(t.Date) || t.TimeOfDay <= OpenOn(t)); i++)
+            t = t.Date.AddDays(-1) + CloseOn(t.Date.AddDays(-1));
+        if (t.TimeOfDay > CloseOn(t)) t = t.Date + CloseOn(t);
         var left = (double)Math.Max(0, hours);
         for (int i = 0; i < 2000 && left > 1e-9; i++)
         {
-            var avail = (t.TimeOfDay - Open).TotalHours;
+            var avail = (t.TimeOfDay - OpenOn(t)).TotalHours;
             if (left <= avail + 1e-9) return t.AddHours(-left);
             left -= avail;
             var d = t.Date.AddDays(-1);
-            while (!IsWorkDay(d)) d = d.AddDays(-1);
-            t = d + Close;
+            for (int g = 0; g < 400 && !IsWorkDay(d); g++) d = d.AddDays(-1);
+            t = d + CloseOn(d);
         }
         return t;
     }
@@ -134,12 +159,17 @@ public static class ShopCalendar
         return days;
     }
 
-    public static bool IsWorkDay(DateTime d) => !Enabled || WorkingDays[(int)d.DayOfWeek];
+    public static bool IsWorkDay(DateTime d)
+    {
+        if (!Enabled) return true;
+        if (Exceptions.TryGetValue(d.Date, out var x)) return !x.Closed;
+        return WorkingDays[(int)d.DayOfWeek];
+    }
 
     public static DateTime NextWorkDay(DateTime d)
     {
         var x = d.Date;
-        for (int i = 0; i < 14 && !IsWorkDay(x); i++) x = x.AddDays(1);
+        for (int i = 0; i < 400 && !IsWorkDay(x); i++) x = x.AddDays(1);
         return x;
     }
 
@@ -176,7 +206,7 @@ public static class ShopCalendar
     public static DateTime StartForEnd(DateTime end, int durationDays)
     {
         var e = end.Date;
-        while (Enabled && !IsWorkDay(e)) e = e.AddDays(-1);
+        for (int i = 0; i < 400 && Enabled && !IsWorkDay(e); i++) e = e.AddDays(-1);
         return AddWorkDays(e, -(Math.Max(1, durationDays) - 1));
     }
 }

@@ -127,6 +127,7 @@
                         <Button Content="+ Add task" Command="{Binding AddTaskCommand}"/>
                         <Button Content="Edit task" Command="{Binding EditTaskCommand}"/>
                         <Button Content="Remove task" Command="{Binding RemoveTaskCommand}" Background="#B4232D" Foreground="White"/>
+                        <Button Content="Line up tasks..." Command="{Binding LineUpTasksCommand}" ToolTip="Puts every unfinished task back to back from a start date and time you pick (finished tasks stay)"/>
                         <Button Content="Set baseline" Command="{Binding SetBaselineCommand}" ToolTip="Saves the current dates so later changes show against them"/>
                         <Button Content="Use as template..." Click="UseTemplate_Click" ToolTip="Copy another project's tasks, or a saved template, into this project (shifted to its start date)"/>
                         <Button Content="Save as template..." Click="SaveTemplate_Click" ToolTip="Save this project's tasks as a reusable named template"/>

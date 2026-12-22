@@ -37,14 +37,15 @@ public class ProjectTask
             return (s, ShopCalendar.AddWorkHours(s, hours));
         }
         var d0 = ShopCalendar.NextWorkDay(start.Date);
-        return (d0 + ShopCalendar.Open, ShopCalendar.EndDate(d0, days).Date + ShopCalendar.Close);
+        var last = ShopCalendar.EndDate(d0, days).Date;
+        return (d0 + ShopCalendar.OpenOn(d0), last + ShopCalendar.CloseOn(last));
     }
 
     /// <summary>Working days an hour task touches.</summary>
     public static int DaysFor(DateTime start, decimal hours)
     {
         var (s, e) = Moments(start, 1, hours);
-        return ShopCalendar.WorkDaysSpanned(s, e.TimeOfDay == ShopCalendar.Open && e.Date > s.Date ? e.AddDays(-1) : e);
+        return ShopCalendar.WorkDaysSpanned(s, e.TimeOfDay == ShopCalendar.OpenOn(e) && e.Date > s.Date ? e.AddDays(-1) : e);
     }
     /// <summary>Phase bar color (#RRGGBB) -- old app's phase color picker. Empty = default.</summary>
     public string Color { get; set; } = "";
@@ -103,13 +104,13 @@ public class ProjectTask
         DateTime m = type switch
         {
             "SS" => ShopCalendar.NextWorkMoment(Shift(predStartAt)),
-            "FF" => hours > 0 ? ShopCalendar.SubtractWorkHours(Shift(predEndAt), hours) : ShopCalendar.StartForEnd(Shift(predEndAt).Date, days) + ShopCalendar.Open,
-            "SF" => hours > 0 ? ShopCalendar.SubtractWorkHours(Shift(predStartAt), hours) : ShopCalendar.StartForEnd(Shift(predStartAt).Date, days) + ShopCalendar.Open,
+            "FF" => hours > 0 ? ShopCalendar.SubtractWorkHours(Shift(predEndAt), hours) : OpenAt(ShopCalendar.StartForEnd(Shift(predEndAt).Date, days)),
+            "SF" => hours > 0 ? ShopCalendar.SubtractWorkHours(Shift(predStartAt), hours) : OpenAt(ShopCalendar.StartForEnd(Shift(predStartAt).Date, days)),
             _ => ShopCalendar.NextWorkMoment(Shift(predEndAt)),
         };
         if (hours > 0) return m;
         // A whole-day task can't start partway through a day the predecessor is still using.
-        var d = type is "FS" or "" && m.TimeOfDay > ShopCalendar.Open ? m.Date.AddDays(1) : m.Date;
+        var d = type is "FS" or "" && m.TimeOfDay > ShopCalendar.OpenOn(m) ? m.Date.AddDays(1) : m.Date;
         return ShopCalendar.NextWorkDay(d);
     }
 
@@ -128,13 +129,16 @@ public class ProjectTask
         if (type is "FS" or "" && (hours <= 0 || predWholeDay))
         {
             var day = lag == 0 ? predEndAt.Date : ShopCalendar.AddWorkDays(predEndAt.Date, lag);
-            return hours > 0 ? day + ShopCalendar.Open : day;
+            return hours > 0 ? OpenAt(day) : day;
         }
         return Bound(predStartAt, predEndAt, type, lag, days, hours);
     }
 
     /// <summary>A start moved onto working time: a whole-day task on a day off moves to the next working day;
     /// an hour task outside shop hours moves to the next opening.</summary>
+    /// <summary>Opening time on that day.</summary>
+    public static DateTime OpenAt(DateTime day) => day.Date + ShopCalendar.OpenOn(day);
+
     public static DateTime WorkStart(DateTime start, decimal hours)
         => hours > 0 ? ShopCalendar.NextWorkMoment(start) : ShopCalendar.NextWorkDay(start.Date);
 

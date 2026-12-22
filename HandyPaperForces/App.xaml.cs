@@ -186,6 +186,7 @@ public partial class App : Application
             {
                 var co = db.Companies.FirstOrDefault();
                 if (co != null) Models.ShopCalendar.Load(co);
+                Models.ShopCalendar.LoadExceptions(db.ShopDayExceptions.ToList());
             }
             catch { }
 

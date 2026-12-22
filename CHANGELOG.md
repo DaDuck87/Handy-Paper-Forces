@@ -4,7 +4,20 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
-## Unreleased
+## v0.28.0-beta — 2026-12-22
+
+### Days off and short days
+- **Settings > Shop hours has a "Days off and short days" list** for holidays, shutdowns and half days.
+  - Tick Closed for a day off. Untick it and give the hours for a short day (for example 08:00 - 12:00), or for a Saturday worked.
+- Scheduling skips closed days and only uses a short day's hours.
+  - An hour task gets just those hours that day and carries the rest to the next working day.
+  - A whole-day task on a short day ends at that day's closing time.
+- The Gantt chart's shop-hours shading follows each day's own hours.
+- A start time is checked against that day's hours.
+
+### Line up tasks
+- **New "Line up tasks..." button on a project's schedule.** Pick a start date and time, and every unfinished task (under 100%) is placed back to back from there, following its links, shop hours, days off and short days. Gaps are closed and finished tasks stay where they are. Nothing is saved until you click Save.
+- **A finished task (100% or Done) no longer holds back the tasks linked after it**, so the remaining work can start before a finished task's planned dates.
 
 ### Steps for each component
 - **A component's time per piece can be broken into steps**: for example Cut, Weld, Drill detail, Deburr, Install inserts. Each step has its own minutes per piece.
@@ -12,8 +25,11 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
   - The component's total minutes per piece is the sum of its steps and is filled in automatically. Without steps, the total is typed in as before.
   - Set them up under Manufacturing > Components > Edit, in "Steps for each piece" (+ Add step / Remove step). The component list shows each component's steps.
 - **Building an assembly's tasks now makes one task per step**, in shop order: cut, bend, drill, drill detail, deburr, install inserts, weld, grind, assemble, finish, paint. Each task's hours come from that step's time across all the assembly's components. A component without steps still counts under its main operation.
-- **H-1 Hollow ell:** its 25 minutes per piece was the whole manufacturing time, with cutting at 5. Cutting is now 1.5 minutes, so it becomes Cut 1.5 + Other work 20 (to be split into weld, drill detail, deburr and inserts) = 21.5 minutes per piece. This is applied automatically at start-up, only if the library entry still has the old 25.
+- **Preloaded H-1 Hollow ell:** cutting is now 1.5 minutes per piece (was 5 inside the 25-minute total). It becomes Cut 1.5 + Other work 20 (to be split into weld, drill detail, deburr and inserts) = 21.5 minutes per piece. This is applied automatically at start-up, only if the library entry still has the original 25 minutes.
 - Existing project task hours and saved time estimates aren't recalculated.
+
+### Tests
+- New tests for days off and short days (day tasks, hour tasks carrying over a half day, closing time on a short day), lining up tasks, and component steps. 164 tests pass.
 
 ## v0.27.0-beta — 2026-12-21
 

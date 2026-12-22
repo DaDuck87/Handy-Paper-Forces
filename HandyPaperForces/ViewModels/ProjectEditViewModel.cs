@@ -395,6 +395,16 @@ public class ProjectEditViewModel : ViewModelBase
     }
 
     /// <summary>After dragging on the Gantt: reschedule dependent tasks right away (same rules as Save), refit phases, redraw.</summary>
+    public RelayCommand LineUpTasksCommand => _lineUp ??= new RelayCommand(() =>
+    {
+        if (Tasks.Count == 0) return;
+        var w = new Views.LineUpTasksWindow { Owner = OwnerWindow() };
+        if (w.ShowDialog() != true) return;
+        ScheduleMath.LineUp(Tasks, w.Start);
+        AfterListEdit();
+    });
+    private RelayCommand? _lineUp;
+
     /// <summary>A phase's start date or time was changed: its tasks move with it.</summary>
     private void OnPhaseMove(ProjectTaskViewModel phase, DateTime newStart)
     {

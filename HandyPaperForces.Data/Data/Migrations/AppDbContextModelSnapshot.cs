@@ -1895,6 +1895,35 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("RfqVendors");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.ShopDayException", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Close")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Closed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Open")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShopDayExceptions");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.SystemType", b =>
                 {
                     b.Property<int>("Id")

@@ -64,7 +64,7 @@ public class ProjectTaskViewModel : ViewModelBase
             TimeSpan t;
             if (DateTime.TryParse(txt, System.Globalization.CultureInfo.CurrentCulture, System.Globalization.DateTimeStyles.None, out var dt)) t = dt.TimeOfDay;
             else if (!TimeSpan.TryParse(txt, out t)) throw new FormatException("Enter a start time like 8:00 or 1:30 PM.");
-            var open = HandyPaperForces.Models.ShopCalendar.Open; var close = HandyPaperForces.Models.ShopCalendar.Close;
+            var open = HandyPaperForces.Models.ShopCalendar.OpenOn(StartDate); var close = HandyPaperForces.Models.ShopCalendar.CloseOn(StartDate);
             if (t < open || t >= close) throw new FormatException($"Pick a time during shop hours ({DateTime.Today.Add(open):h:mm tt} - {DateTime.Today.Add(close):h:mm tt}).");
             if (IsPhase && PhaseHasTasks)
             {

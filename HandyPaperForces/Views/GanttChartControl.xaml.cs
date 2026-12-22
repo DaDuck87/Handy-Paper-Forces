@@ -121,8 +121,8 @@ public partial class GanttChartControl : UserControl
                     RootCanvas.Children.Add(new Line { X1 = hx, Y1 = HeaderHeight, X2 = hx, Y2 = HeaderHeight + bodyH, Stroke = line, StrokeThickness = h == 0 ? 1 : 0.4 });
                 }
                 // Shop hours band
-                var open = new Rectangle { Width = (ShopCalendar.Close - ShopCalendar.Open).TotalHours * _dayWidth / 24, Height = bodyH, Fill = Res("AccentBrush"), Opacity = ShopCalendar.IsWorkDay(day) ? 0.05 : 0 };
-                Canvas.SetLeft(open, X(day) + ShopCalendar.Open.TotalHours * _dayWidth / 24);
+                var open = new Rectangle { Width = (ShopCalendar.CloseOn(day) - ShopCalendar.OpenOn(day)).TotalHours * _dayWidth / 24, Height = bodyH, Fill = Res("AccentBrush"), Opacity = ShopCalendar.IsWorkDay(day) ? 0.05 : 0 };
+                Canvas.SetLeft(open, X(day) + ShopCalendar.OpenOn(day).TotalHours * _dayWidth / 24);
                 Canvas.SetTop(open, HeaderHeight);
                 RootCanvas.Children.Add(open);
             }
@@ -229,8 +229,8 @@ public partial class GanttChartControl : UserControl
             }
             else if (_hourScale)
             {
-                bx = XT(t.Start.Date + ShopCalendar.Open);
-                bw = Math.Max(4, XT(t.End.Date + ShopCalendar.Close) - bx);
+                bx = XT(t.Start.Date + ShopCalendar.OpenOn(t.Start));
+                bw = Math.Max(4, XT(t.End.Date + ShopCalendar.CloseOn(t.End)) - bx);
             }
             if (t.Kind == "phase")
             {

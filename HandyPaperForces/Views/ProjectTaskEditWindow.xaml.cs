@@ -114,9 +114,10 @@ public partial class ProjectTaskEditWindow : Window
                 return;
             }
         }
-        if (!milestone && (startTime < ShopCalendar.Open || startTime >= ShopCalendar.Close))
+        var onDay = StartDateBox.SelectedDate ?? DateTime.Today;
+        if (!milestone && ShopCalendar.IsWorkDay(onDay) && (startTime < ShopCalendar.OpenOn(onDay) || startTime >= ShopCalendar.CloseOn(onDay)))
         {
-            MessageBox.Show($"Pick a start time during shop hours ({DateTime.Today.Add(ShopCalendar.Open):h:mm tt} - {DateTime.Today.Add(ShopCalendar.Close):h:mm tt}). Shop hours are set in Settings.",
+            MessageBox.Show($"Pick a start time during shop hours on {onDay:MM/dd} ({DateTime.Today.Add(ShopCalendar.OpenOn(onDay)):h:mm tt} - {DateTime.Today.Add(ShopCalendar.CloseOn(onDay)):h:mm tt}). Shop hours, days off and short days are set in Settings.",
                 "Start time", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }

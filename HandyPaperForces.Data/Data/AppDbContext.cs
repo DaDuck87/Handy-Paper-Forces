@@ -33,6 +33,7 @@ public class AppDbContext : DbContext
     public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
     public DbSet<FabricationComponent> FabricationComponents => Set<FabricationComponent>();
     public DbSet<ComponentOperation> ComponentOperations => Set<ComponentOperation>();
+    public DbSet<ShopDayException> ShopDayExceptions => Set<ShopDayException>();
     public DbSet<TimeEstimate> TimeEstimates => Set<TimeEstimate>();
     public DbSet<TimeEstimateItem> TimeEstimateItems => Set<TimeEstimateItem>();
     public DbSet<Expense> Expenses => Set<Expense>();
