@@ -66,10 +66,19 @@ public static class ScheduleMath
     /// earlier than <paramref name="start"/>, back to back (gaps closed), on working time. Finished tasks
     /// stay put. A task that has no links starts at <paramref name="start"/>.
     /// </summary>
-    public static void LineUp(IList<ProjectTaskViewModel> tasks, DateTime start)
+    public static void LineUp(IList<ProjectTaskViewModel> tasks, DateTime start, bool useEstimatedHours = false)
     {
         bool Done(ProjectTaskViewModel t) => IsFinished(t);
         var open = tasks.Where(t => !t.IsPhase && !Done(t)).ToList();
+        // Each task takes the time it needs: its estimated hours become its length in shop hours, so
+        // the next task picks up in the same day where this one ends.
+        if (useEstimatedHours)
+            foreach (var t in open.Where(t => !t.IsMilestone && t.EstimatedHours > 0))
+            {
+                t.DurationHours = t.EstimatedHours;
+                t.StartDate = t.StartDate.Date + ShopCalendar.OpenOn(t.StartDate);
+                t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+            }
         var placed = new HashSet<ProjectTaskViewModel>(tasks.Where(t => t.IsPhase || Done(t)));
         for (int pass = 0; pass <= open.Count && placed.Count < tasks.Count; pass++)
             foreach (var t in open)

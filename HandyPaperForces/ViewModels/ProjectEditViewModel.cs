@@ -400,7 +400,7 @@ public class ProjectEditViewModel : ViewModelBase
         if (Tasks.Count == 0) return;
         var w = new Views.LineUpTasksWindow { Owner = OwnerWindow() };
         if (w.ShowDialog() != true) return;
-        ScheduleMath.LineUp(Tasks, w.Start);
+        ScheduleMath.LineUp(Tasks, w.Start, w.UseEstimatedHours);
         AfterListEdit();
     });
     private RelayCommand? _lineUp;

@@ -316,6 +316,29 @@ public class OperationsTests : TestDb
         Assert.Equal(new DateTime(2026, 12, 21, 8, 0, 0), d.StartMoment);  // Mon 8:00 (weekend skipped)
     }
 
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Line_up_by_estimated_hours_fills_each_day()
+    {
+        // 6-hour days: 2.75 h then 13.5 h -> the second task gets 3.25 h on day 1, 6 h on day 2, 4.25 h on day 3.
+        var (o0, c0, h0) = (ShopCalendar.Open, ShopCalendar.Close, ShopCalendar.HoursPerDay);
+        ShopCalendar.Open = new TimeSpan(8, 0, 0); ShopCalendar.Close = new TimeSpan(14, 0, 0); ShopCalendar.HoursPerDay = 6;
+        try
+        {
+            var mon = new DateTime(2026, 12, 14);
+            var a = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "Cut", StartDate = mon, DurationDays = 1, EstimatedHours = 2.75m };
+            var b = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "Drill", StartDate = mon, DurationDays = 1, EstimatedHours = 13.5m };
+            b.SetDeps(new[] { new HandyPaperForces.ViewModels.DepLink(a, "FS", 0) });
+            var list = new List<HandyPaperForces.ViewModels.ProjectTaskViewModel> { a, b };
+            HandyPaperForces.ViewModels.ScheduleMath.LineUp(list, mon.AddHours(8), useEstimatedHours: true);
+            Assert.Equal(mon.AddHours(8), a.StartMoment);
+            Assert.Equal(mon.AddHours(10.75), a.EndMoment);
+            Assert.Equal(mon.AddHours(10.75), b.StartMoment);
+            Assert.Equal(mon.AddDays(2).AddHours(12.25), b.EndMoment);   // Wed 12:15
+            Assert.Equal(3, b.DurationDays);
+        }
+        finally { (ShopCalendar.Open, ShopCalendar.Close, ShopCalendar.HoursPerDay) = (o0, c0, h0); }
+    }
+
     [Fact]
     public void Component_steps_hollow_ell_cuts_in_one_and_a_half_minutes()
     {
