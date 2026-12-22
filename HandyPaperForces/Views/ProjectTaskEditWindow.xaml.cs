@@ -21,13 +21,15 @@ public partial class ProjectTaskEditWindow : Window
         Result = task;
         Title = string.IsNullOrEmpty(task.Name) ? "New task" : "Edit task";
         var others = otherTasks.Where(t => t != task).ToList();
+        _all = others.Append(task).ToList();
+        _phaseHasTasks = task.IsPhase && others.Any(t => t.Phase == task && !t.IsPhase);
 
         NameBox.Text = task.Name;
         DurationBox.Text = task.IsHourly ? task.DurationLabel : task.DurationDays.ToString();
-        StartTimeBox.Text = (task.IsHourly ? task.StartMoment.TimeOfDay : ShopCalendar.Open).ToString(@"h\:mm");
+        StartTimeBox.Text = task.StartTimeText;
         DurationBox.TextChanged += (_, _) => UpdateEnabled();
         HoursBox.Text = task.EstimatedHours == 0 ? "" : task.EstimatedHours.ToString("0.##");
-        StartDateBox.SelectedDate = task.StartDate;
+        StartDateBox.SelectedDate = _phaseHasTasks && task.PhaseFirstStart is DateTime pf ? pf.Date : task.StartDate.Date;
         PercentBox.Text = task.PercentComplete.ToString();
         NotesBox.Text = task.Notes;
         KindBox.SelectedIndex = task.IsPhase ? 1 : task.IsMilestone ? 2 : 0;
@@ -75,12 +77,12 @@ public partial class ProjectTaskEditWindow : Window
     {
         bool phase = KindBox.SelectedIndex == 1, milestone = KindBox.SelectedIndex == 2;
         var hasDependency = _depRows.Any(r => r.Use);
-        StartDateBox.IsEnabled = !phase;
+        StartDateBox.IsEnabled = true;
         var hourly = ShopCalendar.TryParseLength(DurationBox.Text, out _, out var hh) && hh > 0;
-        StartTimeBox.IsEnabled = !phase && !milestone;
+        StartTimeBox.IsEnabled = !milestone;
         DependsOnBox.IsEnabled = !phase;
         PhaseBox.IsEnabled = !phase;
-        DurationBox.IsEnabled = !phase && !milestone;
+        DurationBox.IsEnabled = !milestone && !(phase && _phaseHasTasks);
         ComputedNote.Visibility = hasDependency && !phase ? Visibility.Visible : Visibility.Collapsed;
         PhaseNote.Visibility = phase ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -95,13 +97,15 @@ public partial class ProjectTaskEditWindow : Window
         bool phase = KindBox.SelectedIndex == 1, milestone = KindBox.SelectedIndex == 2;
         int duration = 1;
         decimal durHours = 0;
-        if (!phase && !milestone && !ShopCalendar.TryParseLength(DurationBox.Text, out duration, out durHours))
+        bool phaseWithTasks = phase && _phaseHasTasks;
+        bool lengthEditable = !milestone && !phaseWithTasks;
+        if (lengthEditable && !ShopCalendar.TryParseLength(DurationBox.Text, out duration, out durHours))
         {
             MessageBox.Show("Enter a length like 3 (days), 3d, 4h, 1.5h or 90m.", "Invalid length", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         TimeSpan startTime = ShopCalendar.Open;
-        if (!phase && !milestone && !string.IsNullOrWhiteSpace(StartTimeBox.Text))
+        if (!milestone && !string.IsNullOrWhiteSpace(StartTimeBox.Text))
         {
             if (DateTime.TryParse(StartTimeBox.Text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var tt)) startTime = tt.TimeOfDay;
             else if (!TimeSpan.TryParse(StartTimeBox.Text, out startTime))
@@ -110,7 +114,7 @@ public partial class ProjectTaskEditWindow : Window
                 return;
             }
         }
-        if (!phase && !milestone && (startTime < ShopCalendar.Open || startTime >= ShopCalendar.Close))
+        if (!milestone && (startTime < ShopCalendar.Open || startTime >= ShopCalendar.Close))
         {
             MessageBox.Show($"Pick a start time during shop hours ({DateTime.Today.Add(ShopCalendar.Open):h:mm tt} - {DateTime.Today.Add(ShopCalendar.Close):h:mm tt}). Shop hours are set in Settings.",
                 "Start time", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -118,7 +122,7 @@ public partial class ProjectTaskEditWindow : Window
         }
         // A start time other than opening time on a task measured in days: the task is measured in
         // hours from then on (1 day = one shop day of hours), so it can start partway through the day.
-        if (!phase && !milestone && durHours <= 0 && startTime != ShopCalendar.Open)
+        if (lengthEditable && durHours <= 0 && startTime != ShopCalendar.Open)
             durHours = duration * ShopCalendar.HoursPerDay;
         // A task can't (directly or through others) wait on itself: that loop makes the schedule
         // impossible to work out and stops the project from saving.
@@ -144,7 +148,7 @@ public partial class ProjectTaskEditWindow : Window
         Result.Name = NameBox.Text.Trim();
         Result.IsPhase = phase;
         Result.IsMilestone = milestone;
-        if (!phase)
+        if (!phaseWithTasks)
         {
             Result.DurationHours = milestone ? 0 : durHours;
             Result.DurationDays = milestone ? 1 : durHours > 0 ? ProjectTask.DaysFor((StartDateBox.SelectedDate ?? Result.StartDate).Date + startTime, durHours) : duration;
@@ -159,15 +163,24 @@ public partial class ProjectTaskEditWindow : Window
         Result.Color = ColorBox.SelectedValue as string ?? "";
         Result.SetDeps(links);
         Result.Phase = phase ? null : PhaseBox.SelectedItem as ProjectTaskViewModel;
-        if (!phase && StartDateBox.SelectedDate.HasValue)
+        if (phaseWithTasks)
+        {
+            // Moving a phase moves the tasks in it (and a new time goes to its first task).
+            var first = Result.PhaseFirstStart ?? Result.StartMoment;
+            var wanted = (StartDateBox.SelectedDate ?? first).Date + startTime;
+            if (wanted != first) ScheduleMath.MovePhase(_all, Result, wanted);
+        }
+        else if (StartDateBox.SelectedDate.HasValue)
             Result.StartDate = StartDateBox.SelectedDate.Value.Date + (durHours > 0 ? startTime : TimeSpan.Zero);
-        else if (!phase && durHours <= 0)
+        else if (durHours <= 0)
             Result.StartDate = Result.StartDate.Date;
 
         DialogResult = true;
     }
 
     private List<DepRow> _depRows = new();
+    private readonly List<ProjectTaskViewModel> _all;
+    private readonly bool _phaseHasTasks;
 
     private class DepRow : System.ComponentModel.INotifyPropertyChanged
     {

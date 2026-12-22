@@ -42,6 +42,7 @@ public partial class CalendarView : UserControl
         List<WorkOrder> wos;
         List<Document> due;
         List<WorkOrder> unscheduled;
+        List<(Project P, DateTime From, DateTime To, List<ProjectTask> Tasks)> projects;
         using (var db = new AppDbContext())
         {
             wos = db.WorkOrders.Include(w => w.Client)
@@ -50,6 +51,19 @@ public partial class CalendarView : UserControl
             due = db.Documents.Include(d => d.Items).Include(d => d.Payments)
                 .Where(d => d.Type == DocType.Invoice && d.Due != null && d.Due >= start && d.Due < end)
                 .AsEnumerable().Where(d => d.Balance > 0).ToList();
+            // Current projects: from the first task's start to the last task's finish (or the project's
+            // own start and target when it has no tasks yet).
+            projects = db.Projects.AsNoTracking().Include(p => p.Tasks).Include(p => p.Client)
+                .Where(p => p.Status != "Completed" && p.Status != "Cancelled").ToList()
+                .Select(p =>
+                {
+                    var work = p.Tasks.Where(t => !t.IsPhase).ToList();
+                    var from = work.Count > 0 ? work.Min(t => t.StartMoment.Date) : p.StartDate.Date;
+                    var to = work.Count > 0 ? work.Max(t => t.IsHourly ? t.EndMoment.Date : t.EndDate.Date) : (p.EndDate ?? p.StartDate).Date;
+                    return (P: p, From: from, To: to < from ? from : to, Tasks: work);
+                })
+                .Where(x => x.From < end && x.To >= start)
+                .OrderBy(x => x.From).ThenBy(x => x.P.Number).ToList();
             unscheduled = db.WorkOrders.Include(w => w.Client)
                 .Where(w => w.ScheduledDate == null && w.Status != "Completed" && w.Status != "Cancelled")
                 .OrderBy(w => w.Number).ToList();
@@ -104,6 +118,22 @@ public partial class CalendarView : UserControl
                 chip.Click += (_, _) => OpenWorkOrder(id);
                 stack.Children.Add(chip);
             }
+            for (int pi = 0; pi < projects.Count; pi++)
+            {
+                var (p, from, to, tasks) = projects[pi];
+                bool isTarget = p.EndDate?.Date == day;
+                if (!isTarget && (day < from || day > to || !ShopCalendar.IsWorkDay(day))) continue;
+                var today = tasks.Where(t => t.StartMoment.Date <= day && (t.IsHourly ? t.EndMoment.Date : t.EndDate.Date) >= day)
+                    .OrderBy(t => t.StartMoment).Select(t => t.Name).ToList();
+                var tip = $"{p.NumberLabel} {p.Name}" + (p.Client != null ? $" · {p.Client.Name}" : "") + $"\n{from:MM/dd/yyyy} - {to:MM/dd/yyyy} · {p.Status}"
+                          + (p.EndDate is DateTime tg ? $"\nTarget {tg:MM/dd/yyyy}" : "")
+                          + (today.Count > 0 ? "\nThis day: " + string.Join(", ", today.Take(6)) + (today.Count > 6 ? $" (+{today.Count - 6} more)" : "") : "");
+                var label = (isTarget ? "\u2691 Target: " : "") + p.Name;
+                var chip = Chip(label, Hex(ProjectColors[pi % ProjectColors.Length]), Brushes.White, null, tip);
+                var pid = p.Id;
+                chip.Click += (_, _) => OpenProject(pid);
+                stack.Children.Add(chip);
+            }
             foreach (var d in due.Where(d => d.Due!.Value.Date == day))
             {
                 var chip = Chip($"Due #{d.Number}", Brushes.Transparent, Res("DarkBrush"), Hex("#FF5910"), $"Balance {d.Balance:C}");
@@ -138,6 +168,15 @@ public partial class CalendarView : UserControl
     {
         var win = new WorkOrderEditWindow(null, null, day) { Owner = Window.GetWindow(this) };
         if (win.ShowDialog() == true) Render();
+    }
+
+    // Dark greens and teals so white text stays readable in both themes.
+    private static readonly string[] ProjectColors = { "#1E7A4C", "#0F6E6E", "#3F7A1E", "#14634F", "#2E6B3A" };
+
+    private void OpenProject(int id)
+    {
+        new ProjectEditWindow(id) { Owner = Window.GetWindow(this) }.ShowDialog();
+        Render();
     }
 
     private void OpenWorkOrder(int id)

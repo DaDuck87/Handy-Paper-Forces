@@ -20,7 +20,8 @@ public static class ShopCalendar
 
     public static void Load(Company c)
     {
-        Enabled = c.ShopHoursEnabled;
+        // Shop hours and working days always apply to scheduling (the old on/off switch is gone).
+        Enabled = true;
         WorkingDays = ParseDays(c.WorkingDays);
         HoursPerDay = 8m;
         Open = new(8, 0, 0);
@@ -29,7 +30,7 @@ public static class ShopCalendar
         {
             Open = open;
             Close = close;
-            if (c.ShopHoursEnabled) HoursPerDay = (decimal)(close - open).TotalHours;
+            HoursPerDay = (decimal)(close - open).TotalHours;
         }
     }
 

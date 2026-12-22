@@ -32,23 +32,46 @@ public class ProjectTaskViewModel : ViewModelBase
     public DateTime? StartDay
     {
         get => StartDate.Date;
-        set { if (value is DateTime d && d.Date != StartDate.Date) StartDate = d.Date + StartDate.TimeOfDay; }
+        set
+        {
+            if (value is not DateTime d || d.Date == StartDate.Date) return;
+            if (IsPhase && PhaseHasTasks && PhaseMoveRequested != null) { PhaseMoveRequested(this, d.Date + (PhaseFirstStart ?? StartMoment).TimeOfDay); return; }
+            StartDate = d.Date + StartDate.TimeOfDay;
+        }
     }
+
+    /// <summary>Set by the schedule: this phase has tasks in it (its dates then come from them, and
+    /// moving it moves them).</summary>
+    public bool PhaseHasTasks { get => _phaseHasTasks; set { if (Set(ref _phaseHasTasks, value)) OnPropertyChanged(nameof(CanEditLength)); } }
+    private bool _phaseHasTasks;
+    /// <summary>When the first task in this phase starts (set by the schedule).</summary>
+    public DateTime? PhaseFirstStart { get => _phaseFirstStart; set { if (Set(ref _phaseFirstStart, value)) OnPropertyChanged(nameof(StartTimeText)); } }
+    private DateTime? _phaseFirstStart;
+    /// <summary>A phase with tasks asks to be moved (to this start); the project moves its tasks with it.</summary>
+    public event Action<ProjectTaskViewModel, DateTime>? PhaseMoveRequested;
+    public bool CanEditLength => !IsMilestone && !(IsPhase && PhaseHasTasks);
 
     /// <summary>Start time for the task list ("8:00", "1:30 PM"). Day tasks show opening time; a different
     /// time turns the task into an hour task (one shop day per day) so it can start partway through a day.</summary>
     public string StartTimeText
     {
-        get => (IsHourly ? StartMoment.TimeOfDay : HandyPaperForces.Models.ShopCalendar.Open).ToString(@"h\:mm");
+        get => (IsPhase && PhaseHasTasks && PhaseFirstStart is DateTime f ? f.TimeOfDay
+                : IsHourly ? StartMoment.TimeOfDay : HandyPaperForces.Models.ShopCalendar.Open).ToString(@"h\:mm");
         set
         {
             var txt = (value ?? "").Trim();
-            if (txt.Length == 0 || IsPhase || IsMilestone) { OnPropertyChanged(nameof(StartTimeText)); return; }
+            if (txt.Length == 0 || IsMilestone) { OnPropertyChanged(nameof(StartTimeText)); return; }
             TimeSpan t;
             if (DateTime.TryParse(txt, System.Globalization.CultureInfo.CurrentCulture, System.Globalization.DateTimeStyles.None, out var dt)) t = dt.TimeOfDay;
             else if (!TimeSpan.TryParse(txt, out t)) throw new FormatException("Enter a start time like 8:00 or 1:30 PM.");
             var open = HandyPaperForces.Models.ShopCalendar.Open; var close = HandyPaperForces.Models.ShopCalendar.Close;
             if (t < open || t >= close) throw new FormatException($"Pick a time during shop hours ({DateTime.Today.Add(open):h:mm tt} - {DateTime.Today.Add(close):h:mm tt}).");
+            if (IsPhase && PhaseHasTasks)
+            {
+                var first = PhaseFirstStart ?? StartMoment;
+                if (t != first.TimeOfDay) PhaseMoveRequested?.Invoke(this, first.Date + t);
+                return;
+            }
             if (!IsHourly)
             {
                 if (t == open) return;
@@ -65,7 +88,7 @@ public class ProjectTaskViewModel : ViewModelBase
         get => DurationLabel;
         set
         {
-            if (IsPhase || IsMilestone) { OnPropertyChanged(nameof(LengthText)); return; }
+            if (!CanEditLength) { OnPropertyChanged(nameof(LengthText)); return; }
             if (!HandyPaperForces.Models.ShopCalendar.TryParseLength(value, out var days, out var hours))
                 throw new FormatException("Enter a length like 3 (days), 3d, 4h, 1.5h or 90m.");
             if (hours > 0)
@@ -124,9 +147,9 @@ public class ProjectTaskViewModel : ViewModelBase
     private bool _isPhase;
     public bool IsPhase { get => _isPhase; set { Set(ref _isPhase, value); OnPropertyChanged(nameof(KindLabel)); OnPropertyChanged(nameof(CanEditDates)); } }
     /// <summary>Phases take their dates from the tasks in them.</summary>
-    public bool CanEditDates => !IsPhase;
+    public bool CanEditDates => true;
     private bool _isMilestone;
-    public bool IsMilestone { get => _isMilestone; set { Set(ref _isMilestone, value); OnPropertyChanged(nameof(KindLabel)); } }
+    public bool IsMilestone { get => _isMilestone; set { Set(ref _isMilestone, value); OnPropertyChanged(nameof(KindLabel)); OnPropertyChanged(nameof(CanEditLength)); } }
     private ProjectTaskViewModel? _phase;
     public ProjectTaskViewModel? Phase { get => _phase; set { Set(ref _phase, value); OnPropertyChanged(nameof(PhaseLabel)); } }
     private int _percent;

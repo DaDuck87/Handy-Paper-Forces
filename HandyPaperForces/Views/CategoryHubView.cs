@@ -11,7 +11,7 @@ public record HubItem(string Title, string Description, ICommand Command, bool A
 /// <summary>A section's landing page: one tile per page in that section.</summary>
 public class CategoryHubView : UserControl
 {
-    public CategoryHubView(string section, string title, string blurb, IEnumerable<HubItem> items, bool isAdmin)
+    public CategoryHubView(string section, string title, string blurb, IEnumerable<HubItem> items, bool isAdmin, UIElement? below = null)
     {
         var root = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         root.Children.Add(new TextBlock { Text = section.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Res("MutedBrush") });
@@ -37,6 +37,7 @@ public class CategoryHubView : UserControl
             wrap.Children.Add(tile);
         }
         root.Children.Add(wrap);
+        if (below != null) root.Children.Add(below);
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = root };
     }
 

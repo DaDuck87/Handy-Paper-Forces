@@ -34,7 +34,7 @@ public static class UnsavedChangesGuard
     /// <summary>For changes made without typing (e.g. dragging a Gantt bar).</summary>
     public static void MarkDirty(DependencyObject inside)
     {
-        if (Window.GetWindow(inside) is Window w && w is not MainWindow) States.GetOrCreateValue(w).Dirty = true;
+        if (Window.GetWindow(inside) is Window w && w is not MainWindow) { States.GetOrCreateValue(w).Dirty = true; SaveFeedback.ResetWindow(w); }
     }
 
     /// <summary>Lets a window close without asking (e.g. after it saved itself).</summary>
@@ -88,7 +88,10 @@ public static class UnsavedChangesGuard
         if (DateTime.Now < st.ReadyAt || !w.IsActive) return;
         // Only count what the user did: the control (or something in it) has the keyboard focus or the mouse.
         if (e.OriginalSource is UIElement u && (u.IsKeyboardFocusWithin || u.IsMouseOver || IsInFocusedCell(u)))
+        {
             st.Dirty = true;
+            SaveFeedback.ResetWindow(w);
+        }
     }
 
     private static bool IsInFocusedCell(UIElement u)

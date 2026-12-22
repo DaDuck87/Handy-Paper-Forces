@@ -28,6 +28,8 @@ public partial class App : Application
         Services.UnsavedChangesGuard.Register();
         Services.DoubleClickGuard.Register();
         Services.WindowFit.Register();
+        Services.NestedScrollFix.Register();
+        Services.SaveFeedback.Register();
 
         // Make sure that *any* unhandled exception, anywhere in the app, shows a message
         // box instead of the app silently vanishing with no explanation.

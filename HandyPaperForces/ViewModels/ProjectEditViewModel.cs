@@ -154,6 +154,11 @@ public class ProjectEditViewModel : ViewModelBase
     {
         _id = id;
         RememberVersion<Project>(_id);
+        Tasks.CollectionChanged += (_, e) =>
+        {
+            if (e.NewItems != null) foreach (ProjectTaskViewModel t in e.NewItems) t.PhaseMoveRequested += OnPhaseMove;
+            if (e.OldItems != null) foreach (ProjectTaskViewModel t in e.OldItems) t.PhaseMoveRequested -= OnPhaseMove;
+        };
 
         using var db = new AppDbContext();
         foreach (var c in db.Clients.OrderBy(c => c.Company))
@@ -223,6 +228,8 @@ public class ProjectEditViewModel : ViewModelBase
                 if (t.ParentTaskId is int parId && vmById.TryGetValue(parId, out var parVm) && parVm.IsPhase)
                     vmById[t.Id].Phase = parVm;
             }
+
+            ScheduleMath.FitPhases(Tasks);   // phases show the span of their tasks from the start
 
             foreach (var a in p.Attachments.OrderBy(a => a.AddedAt))
                 Attachments.Add(new AttachmentViewModel { Id = a.Id, FileName = a.FileName, RelativePath = a.RelativePath, AddedAt = a.AddedAt });
@@ -388,6 +395,13 @@ public class ProjectEditViewModel : ViewModelBase
     }
 
     /// <summary>After dragging on the Gantt: reschedule dependent tasks right away (same rules as Save), refit phases, redraw.</summary>
+    /// <summary>A phase's start date or time was changed: its tasks move with it.</summary>
+    private void OnPhaseMove(ProjectTaskViewModel phase, DateTime newStart)
+    {
+        ScheduleMath.MovePhase(Tasks, phase, newStart);
+        AfterListEdit();
+    }
+
     /// <summary>A cell in the task list was changed: same rules as a drag, and the window counts as edited.</summary>
     public void AfterListEdit()
     {

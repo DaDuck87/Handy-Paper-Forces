@@ -266,6 +266,49 @@ public class OperationsTests : TestDb
     }
 
     [Fact, Trait("HPF", "HPF-064")]
+    public void Tasks_land_on_working_time_and_phases_move_their_tasks()
+    {
+        var fri = new DateTime(2026, 12, 18);
+        var ph = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "Phase", IsPhase = true, StartDate = fri, DurationDays = 1 };
+        var a = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "A", StartDate = fri.AddDays(1), DurationDays = 2, Phase = ph };   // Saturday
+        var b = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "B", StartDate = fri, DurationDays = 1, Phase = ph };
+        var h = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "H", StartDate = fri.AddHours(17), DurationHours = 3 };          // after closing
+        b.SetDeps(new[] { new HandyPaperForces.ViewModels.DepLink(a, "FS", 0) });
+        var list = new List<HandyPaperForces.ViewModels.ProjectTaskViewModel> { ph, a, b, h };
+        HandyPaperForces.ViewModels.ScheduleMath.Cascade(list);
+        HandyPaperForces.ViewModels.ScheduleMath.FitPhases(list);
+        Assert.Equal(fri.AddDays(3), a.StartDate);                   // Saturday -> Monday
+        Assert.Equal(fri.AddDays(4), a.EndDate);                     // 2 working days: Mon-Tue
+        Assert.Equal(fri.AddDays(5), b.StartDate);                   // was too early: placed the next working day after A (Wed)
+        Assert.Equal(fri.AddDays(3).AddHours(8), h.StartMoment);     // after hours -> Monday 08:00
+        Assert.True(ph.PhaseHasTasks);
+        Assert.Equal(fri.AddDays(3), ph.StartDate);
+
+        // Phase moved 2 working days later (Mon -> Wed): its tasks move with it
+        HandyPaperForces.ViewModels.ScheduleMath.MovePhase(list, ph, fri.AddDays(5).AddHours(8));
+        HandyPaperForces.ViewModels.ScheduleMath.Cascade(list);
+        HandyPaperForces.ViewModels.ScheduleMath.FitPhases(list);
+        Assert.Equal(fri.AddDays(5), a.StartDate);
+        Assert.Equal(fri.AddDays(7), b.StartDate);                   // keeps its spacing: Wed -> Fri
+        Assert.Equal(fri.AddDays(5), ph.StartDate);
+
+        // A start time on the phase goes to its first task
+        HandyPaperForces.ViewModels.ScheduleMath.MovePhase(list, ph, fri.AddDays(5).AddHours(10));
+        HandyPaperForces.ViewModels.ScheduleMath.Cascade(list);
+        HandyPaperForces.ViewModels.ScheduleMath.FitPhases(list);
+        Assert.Equal(fri.AddDays(5).AddHours(10), a.StartMoment);
+        Assert.Equal(fri.AddDays(5).AddHours(10), ph.PhaseFirstStart);
+
+        // An empty phase can be given its own date and length
+        var empty = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "Empty", IsPhase = true, StartDate = fri, DurationDays = 1 };
+        HandyPaperForces.ViewModels.ScheduleMath.FitPhases(new List<HandyPaperForces.ViewModels.ProjectTaskViewModel> { empty });
+        Assert.True(empty.CanEditLength);
+        empty.LengthText = "3";
+        Assert.Equal(3, empty.DurationDays);
+        Assert.Equal(2, HandyPaperForces.ViewModels.ScheduleMath.WorkDaysBetween(fri, fri.AddDays(4)));   // Fri -> Tue
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
     public void Task_list_cells_set_length_start_time_and_day()
     {
         var mon = new DateTime(2026, 12, 14);
@@ -283,10 +326,10 @@ public class OperationsTests : TestDb
         Assert.Equal(0, t.DurationHours); Assert.Equal(2, t.DurationDays); Assert.Equal(mon.AddDays(1), t.StartDate);
         Assert.Throws<FormatException>(() => t.LengthText = "abc");
         Assert.Throws<FormatException>(() => t.StartTimeText = "6:00");   // before shop opens
-        var ph = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "P", IsPhase = true, StartDate = mon, DurationDays = 5 };
-        ph.LengthText = "1";                                  // phases take their length from their tasks
+        var ph = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "P", IsPhase = true, StartDate = mon, DurationDays = 5, PhaseHasTasks = true };
+        ph.LengthText = "1";                                  // a phase with tasks takes its length from them
         Assert.Equal(5, ph.DurationDays);
-        Assert.False(ph.CanEditDates);
+        Assert.False(ph.CanEditLength);
     }
 
     [Fact, Trait("HPF", "HPF-064")]

@@ -20,6 +20,13 @@ public static class ScheduleCascadeService
         var tasks = db.ProjectTasks.Where(t => t.ProjectId == projectId).ToList();
         if (tasks.Count == 0) return;
 
+        // Every task starts on working time (weekends, days off and after-hours starts move forward).
+        foreach (var t in tasks.Where(t => !t.IsPhase))
+        {
+            var ws = ProjectTask.WorkStart(t.StartDate, t.DurationHours);
+            if (ws != t.StartDate) t.StartDate = ws;
+            if (t.IsHourly) { var d = ProjectTask.DaysFor(t.StartDate, t.DurationHours); if (d != t.DurationDays) t.DurationDays = d; }
+        }
         var byId = tasks.ToDictionary(t => t.Id);
         var resolved = new HashSet<int>();
 

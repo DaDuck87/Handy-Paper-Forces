@@ -254,9 +254,9 @@ public class SettingsViewModel : ViewModelBase
         if (!CurrentSession.RequireAdmin("change company settings", quiet: true))
             return "Only an Admin can change company settings.";
 
-        if (ShopHoursEnabled && (!IsTime(ShopOpen) || !IsTime(ShopClose)))
-            return "Shop open/close times must look like 07:00 or 15:30.";
-        if (ShopHoursEnabled && !_days.Any(d => d))
+        if (!IsTime(ShopOpen) || !IsTime(ShopClose) || TimeSpan.Parse(ShopClose.Trim()) <= TimeSpan.Parse(ShopOpen.Trim()))
+            return "Shop open/close times must look like 07:00 or 15:30, with closing after opening.";
+        if (!_days.Any(d => d))
             return "Pick at least one working day.";
 
         using var db = new AppDbContext();
@@ -276,7 +276,7 @@ public class SettingsViewModel : ViewModelBase
         company.PayLinkEnabled = PayLinkEnabled;
         company.PayLinkUrl = PayLinkUrl.Trim();
         company.ShopHours = ShopHours.Trim();
-        company.ShopHoursEnabled = ShopHoursEnabled;
+        company.ShopHoursEnabled = true;
         company.ShopOpen = ShopOpen.Trim();
         company.ShopClose = ShopClose.Trim();
         company.WorkingDays = new string(_days.Select(d => d ? '1' : '0').ToArray());

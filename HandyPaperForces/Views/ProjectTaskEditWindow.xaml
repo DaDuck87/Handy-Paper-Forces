@@ -72,7 +72,7 @@
             <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
                        Text="This task can't start before the task it depends on allows. Pick any later date to leave a gap; a date that's too early moves to the earliest allowed day when the project saves."/>
             <TextBlock x:Name="PhaseNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
-                       Text="A phase's dates stretch to cover the tasks in it when you save the project."/>
+                       Text="A phase stretches over the tasks in it. Changing its start date moves all of its tasks by the same number of working days; changing its start time sets when its first task starts. A phase with no tasks can have its own dates and length."/>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,8,0">

@@ -133,6 +133,11 @@ public class ProjectTask
         return Bound(predStartAt, predEndAt, type, lag, days, hours);
     }
 
+    /// <summary>A start moved onto working time: a whole-day task on a day off moves to the next working day;
+    /// an hour task outside shop hours moves to the next opening.</summary>
+    public static DateTime WorkStart(DateTime start, decimal hours)
+        => hours > 0 ? ShopCalendar.NextWorkMoment(start) : ShopCalendar.NextWorkDay(start.Date);
+
     public int? DependsOnTaskId { get; set; }
     public ProjectTask? DependsOnTask { get; set; }
 

@@ -134,7 +134,7 @@ public class MainViewModel : ViewModelBase
         };
         if (items.Length == 0) return;
         ActiveNav = k;
-        CurrentView = new CategoryHubView(title, title, blurb, items, IsAdmin);
+        CurrentView = new CategoryHubView(title, title, blurb, items, IsAdmin, k == "jobs" ? new InHouseList() : null);
     }
 
     public bool IsAdmin => CurrentSession.IsAdmin;

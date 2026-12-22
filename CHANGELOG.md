@@ -4,6 +4,43 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.27.0-beta — 2026-12-21
+
+### Scrolling
+- **Lists inside scrolling pages no longer trap the mouse wheel.** The wheel scrolls the list under the mouse until it reaches the top or bottom, then the page around it carries on. A list with nothing to scroll passes the wheel straight to the page. Drop-down lists keep their own scrolling. This applies to every window.
+
+### Shop hours and working days
+- **Scheduling now always follows the shop hours and working days in Settings.** The "Schedule tasks within shop hours" switch is gone, so it can't be left off by mistake.
+- Tasks only start on working days and inside shop hours. A task moved onto a day off moves to the next working day, and an hour task set to start after closing moves to the next opening.
+- A task's length counts working days (or shop hours), and an hour task that runs past closing carries over to the next working day.
+- Tasks pushed by their links land on working time.
+- Settings now checks that closing time is after opening time.
+
+### Phases
+- **A phase's start date and time can be edited**, in the task list or the task window.
+  - Changing the date moves every task in the phase by the same number of working days, keeping their spacing.
+  - Changing the time sets when the phase's first task starts.
+- A phase with no tasks can be given its own start date, time and length.
+- The task list shows each phase starting when its first task starts, as soon as a project opens.
+
+### Save buttons
+- **When a Save works and the window stays open, the button turns a darker shade and reads "Saved ✓"**, with the save time in its tooltip. It goes back to normal as soon as something is changed again. If a message pops up during the save (something needed fixing), the button doesn't change.
+
+### Projects & Work
+- **The Projects & Work page lists every current project and every work order still in house** under its buttons.
+  - Projects show status, start, target, planned finish, % done and the next task.
+  - Work orders show status, priority, date and scheduled date.
+  - Double-click a row to open it. The lists refresh when you close it.
+
+### Calendar
+- **Current projects now show on the Calendar** as green chips on each working day from their first task to their last (or from the project's start to its target when it has no tasks yet).
+  - A flag chip marks each project's target date.
+  - The tooltip shows the project's dates, status and the tasks running that day.
+  - Click a chip to open the project.
+
+### Tests
+- New test covering working-time starts, working-day lengths, after-hours starts, and phases moving their tasks (by date and by time). 159 tests pass.
+
 ## v0.26.0-beta — 2026-12-21
 
 Task editing overhaul.

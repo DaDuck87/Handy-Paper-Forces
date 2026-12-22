@@ -19,7 +19,7 @@
             <TextBlock x:Name="MonthTitle" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
         </DockPanel>
         <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
-                   Text="Blue: open or scheduled · Orange: in progress · Grey: completed · Outlined: invoice due. Click a day's + to schedule a new work order; click a chip to open it."/>
+                   Text="Work orders - blue: open or scheduled · orange: in progress · grey: completed. Outlined orange: invoice due. Green: a current project, on each working day from its first task to its last (a flag marks its target date). Click a day's + to schedule a new work order; click a chip to open it."/>
 
         <UniformGrid Grid.Row="2" Columns="7" x:Name="DayHeaders" Margin="0,0,0,4"/>
         <Border Grid.Row="3" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,1,0,0" Background="{StaticResource SurfaceBrush}">

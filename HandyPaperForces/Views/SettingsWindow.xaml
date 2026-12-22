@@ -131,8 +131,7 @@
                                 <TextBox Text="{Binding PayLinkUrl, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Text="Shop hours" Style="{StaticResource H2}" Margin="0,18,0,6"/>
-                                <TextBlock Style="{StaticResource Caption}" Text="Used to schedule project tasks: a task's length counts only working days (skipping weekends and days off), and moving a task pushes every task that depends on it."/>
-                                <CheckBox Content="Schedule tasks within shop hours" IsChecked="{Binding ShopHoursEnabled}" Margin="0,0,0,6"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Used to schedule project tasks: tasks only start and run on working days and inside shop hours. A task's length counts working days (or shop hours), an hour task that runs past closing carries over to the next working day, and a task moved onto a day off moves to the next working day."/>
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">

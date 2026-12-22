@@ -12,6 +12,13 @@ public static class ScheduleMath
     /// that day, while a later date the user picked (a gap) is kept. Same rules as the save.</summary>
     public static void Cascade(IList<ProjectTaskViewModel> tasks)
     {
+        // Every task starts on working time (weekends, days off and after-hours starts move forward).
+        foreach (var t in tasks.Where(t => !t.IsPhase))
+        {
+            var ws = ProjectTask.WorkStart(t.StartDate, t.DurationHours);
+            if (ws != t.StartDate) t.StartDate = ws;
+            if (t.IsHourly) { var d = ProjectTask.DaysFor(t.StartDate, t.DurationHours); if (d != t.DurationDays) t.DurationDays = d; }
+        }
         var done = new HashSet<ProjectTaskViewModel>(tasks.Where(t => t.Deps.Count == 0 || t.IsPhase));
         for (int pass = 0; pass <= tasks.Count && done.Count < tasks.Count; pass++)
             foreach (var t in tasks)
@@ -38,6 +45,8 @@ public static class ScheduleMath
         foreach (var ph in tasks.Where(t => t.IsPhase))
         {
             var kids = tasks.Where(t => t.Phase == ph).ToList();
+            ph.PhaseHasTasks = kids.Count > 0;
+            ph.PhaseFirstStart = kids.Count > 0 ? kids.Min(k => k.StartMoment) : null;
             if (kids.Count == 0) continue;
             var start = kids.Min(k => k.StartDate).Date;
             var end = kids.Max(k => k.EndDate);
@@ -47,6 +56,45 @@ public static class ScheduleMath
             ph.PercentComplete = kids.Sum(k => k.DurationDays) is int total && total > 0
                 ? (int)Math.Round(kids.Sum(k => (double)k.PercentComplete * k.DurationDays) / total) : 0;
         }
+    }
+
+    /// <summary>Moves a phase that has tasks: every task in it moves by the same number of working days
+    /// (keeping its spacing and time of day). A new time of day goes to the phase's first task(s), so the
+    /// phase starts then; tasks linked after them follow the usual rules. A phase with no tasks just moves.</summary>
+    public static void MovePhase(IList<ProjectTaskViewModel> tasks, ProjectTaskViewModel phase, DateTime newStart)
+    {
+        var kids = tasks.Where(t => t.Phase == phase && !t.IsPhase).ToList();
+        if (kids.Count == 0)
+        {
+            phase.StartDate = phase.IsHourly ? newStart : newStart.Date;
+            return;
+        }
+        var old = kids.Min(k => k.StartMoment);
+        var target = ShopCalendar.NextWorkDay(newStart.Date);
+        int n = WorkDaysBetween(old.Date, target);
+        if (n != 0)
+            foreach (var k in kids)
+                k.StartDate = ShopCalendar.AddWorkDays(k.StartDate.Date, n) + k.StartDate.TimeOfDay;
+        if (newStart.TimeOfDay != old.TimeOfDay && newStart.TimeOfDay != TimeSpan.Zero)
+        {
+            var first = kids.Min(k => k.StartMoment);
+            foreach (var k in kids.Where(k => k.StartMoment == first && !k.IsMilestone).ToList())
+                k.StartTimeText = DateTime.Today.Add(newStart.TimeOfDay).ToString("h:mm tt");
+        }
+    }
+
+    /// <summary>Signed number of working days from <paramref name="a"/> to <paramref name="b"/>.</summary>
+    public static int WorkDaysBetween(DateTime a, DateTime b)
+    {
+        a = a.Date; b = b.Date;
+        if (a == b) return 0;
+        int sign = b > a ? 1 : -1, n = 0;
+        for (var d = a; d != b && Math.Abs(n) < 5000; )
+        {
+            d = d.AddDays(sign);
+            if (ShopCalendar.IsWorkDay(d)) n += sign;
+        }
+        return n;
     }
 
     /// <summary>Working days from start through end (at least 1).</summary>
