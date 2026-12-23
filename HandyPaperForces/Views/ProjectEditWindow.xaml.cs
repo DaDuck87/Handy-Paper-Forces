@@ -21,6 +21,14 @@ public partial class ProjectEditWindow : Window
 
         _vm.TasksChanged += () => { Gantt.Render(_vm.Tasks); Summarize(); };
         Gantt.AllowEditing = true;
+        Gantt.FitToView = true;   // whole schedule fits the page width, every row shown (no scroll bars)
+        // The task list and chart are no wider than 1150 (left-aligned), so they don't stretch across a wide screen.
+        if (Gantt.Parent is FrameworkElement schedulePanel)
+            schedulePanel.SizeChanged += (_, e) =>
+            {
+                var w = Math.Max(400, Math.Min(1150, e.NewSize.Width - 4));
+                if (Math.Abs(Gantt.Width - w) > 1 || double.IsNaN(Gantt.Width)) { Gantt.Width = w; TaskGrid.Width = w; }
+            };
         _vm.UserEdited += () => HandyPaperForces.Services.UnsavedChangesGuard.MarkDirty(this);
         Gantt.TasksEdited += () => _vm.AfterGanttEdit();
         // Click a bar: open that task's details.

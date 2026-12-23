@@ -4,6 +4,16 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.29.1-beta — 2026-12-22
+
+### Project schedule and Gantt
+- **The project's Gantt now fits with no scroll bars.** On "Fit all" it spreads the whole schedule across the chart's width and grows tall enough to show every row. It redraws to fit when the window is resized.
+- **The task list and Gantt are no wider than 1150 pixels** (left-aligned), so they don't stretch across a wide screen. The task list shows more rows before it scrolls (taller), with compact 22-pixel rows.
+- Gantt rows are slimmer (18 pixels) with smaller text, and the name column is a little narrower.
+
+### Split tasks
+- **The time between a split task's parts shows as a dotted line (....)** on the Gantt, at every chart scale. The parts are drawn at their exact times, so evenings, weekends and days off between parts show up as dots.
+
 ## v0.29.0-beta — 2026-12-22
 
 ### Split a task over days
