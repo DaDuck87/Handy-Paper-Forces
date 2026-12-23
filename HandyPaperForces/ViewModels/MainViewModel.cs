@@ -17,6 +17,15 @@ public class MainViewModel : ViewModelBase
         get => _currentView;
         set
         {
+            // A page the signed-in person's role can't open isn't shown (menus hide it too; this is the gate).
+            if (value != null && value is not CategoryHubView && !PageAccess.CanOpen(_activePage))
+            {
+                var page = _activePage;
+                MessageBox.Show("Your role doesn't include this page. An Admin can add it under Team > Roles.", "No access", MessageBoxButton.OK, MessageBoxImage.Information);
+                _activePage = _lastNav;
+                Set(ref _activeNav, SectionOf.TryGetValue(_lastNav, out var back) ? back : _lastNav, nameof(ActiveNav));
+                return;
+            }
             if (!_goingBack && _currentView != null && value != null && !ReferenceEquals(value, _currentView))
             {
                 _history.Push((_currentView, _lastNav));
@@ -60,7 +69,7 @@ public class MainViewModel : ViewModelBase
         ["components"] = "manufacturing", ["assemblies"] = "manufacturing", ["systemtypes"] = "manufacturing", ["timeestimates"] = "manufacturing",
         ["financeoverview"] = "financial", ["expenses"] = "financial", ["araging"] = "financial", ["payrollruns"] = "financial",
         ["mileage"] = "financial", ["report1099"] = "financial", ["jobprofit"] = "financial", ["reports"] = "financial", ["accountantreport"] = "financial",
-        ["employees"] = "team", ["timeclock"] = "team", ["users"] = "team",
+        ["employees"] = "team", ["timeclock"] = "team", ["users"] = "team", ["roles"] = "team",
     };
 
     public RelayCommand ShowSectionCommand { get; private set; } = null!;
@@ -72,60 +81,61 @@ public class MainViewModel : ViewModelBase
         {
             "sales" => ("Sales & Clients", "Customers, quotes and billing.", new[]
             {
-                new HubItem("Clients", "Customer list, details, statements and receivables.", ShowClientsCommand),
-                new HubItem("Estimates", "Quotes for customers; convert to invoices or projects.", ShowEstimatesCommand),
-                new HubItem("Invoices", "Bill customers, record payments, overdue reminders.", ShowInvoicesCommand),
-                new HubItem("Documents (all folders)", "Every invoice, estimate, project form and work order, filed by client and project.", ShowDocumentsFolderCommand),
-                new HubItem("Recurring invoices", "Invoices that repeat: how often, next date, stop or restart.", ShowRecurringCommand),
-                new HubItem("RFQs", "Requests for quotes sent to vendors.", ShowRfqsCommand),
-                new HubItem("RFIs", "Requests for information and their answers.", ShowRfisCommand),
+                new HubItem("Clients", "Customer list, details, statements and receivables.", ShowClientsCommand, Page: "clients"),
+                new HubItem("Estimates", "Quotes for customers; convert to invoices or projects.", ShowEstimatesCommand, Page: "estimates"),
+                new HubItem("Invoices", "Bill customers, record payments, overdue reminders.", ShowInvoicesCommand, Page: "invoices"),
+                new HubItem("Documents (all folders)", "Every invoice, estimate, project form and work order, filed by client and project.", ShowDocumentsFolderCommand, Page: "documents"),
+                new HubItem("Recurring invoices", "Invoices that repeat: how often, next date, stop or restart.", ShowRecurringCommand, Page: "recurring"),
+                new HubItem("RFQs", "Requests for quotes sent to vendors.", ShowRfqsCommand, Page: "rfqs"),
+                new HubItem("RFIs", "Requests for information and their answers.", ShowRfisCommand, Page: "rfis"),
             }),
             "jobs" => ("Projects & Work", "Jobs, schedules and field work.", new[]
             {
-                new HubItem("Projects", "Estimate sheet, tasks, Gantt, financials and crew time.", ShowProjectsCommand),
-                new HubItem("Schedule (all projects)", "Every project's tasks on one Gantt chart.", ShowScheduleCommand),
-                new HubItem("Work Orders", "Field and shop work orders with tasks, photos and signatures.", ShowWorkOrdersCommand),
-                new HubItem("Calendar", "Scheduled work orders, tasks and due dates by month.", ShowCalendarCommand),
+                new HubItem("Projects", "Estimate sheet, tasks, Gantt, financials and crew time.", ShowProjectsCommand, Page: "projects"),
+                new HubItem("Schedule (all projects)", "Every project's tasks on one Gantt chart.", ShowScheduleCommand, Page: "schedule"),
+                new HubItem("Work Orders", "Field and shop work orders with tasks, photos and signatures.", ShowWorkOrdersCommand, Page: "workorders"),
+                new HubItem("Calendar", "Scheduled work orders, tasks and due dates by month.", ShowCalendarCommand, Page: "calendar"),
             }),
             "purchasing" => ("Purchasing & Inventory", "Vendors, purchase orders and stock.", new[]
             {
-                new HubItem("Vendors", "Suppliers, terms, on-time delivery and what you owe.", ShowVendorsCommand),
-                new HubItem("Purchase Orders", "Order, receive into stock and pay vendors.", ShowPurchaseOrdersCommand),
-                new HubItem("Parts", "Bought and outsourced parts, costs and documents.", ShowPartsCommand),
-                new HubItem("House Parts", "Parts made in-house: bills of materials and make orders.", ShowHousePartsCommand),
-                new HubItem("Inventory", "Stock by location, value, reorder suggestions, history.", ShowStockCommand),
-                new HubItem("Reservations", "Parts set aside for jobs.", ShowReservationsCommand),
+                new HubItem("Vendors", "Suppliers, terms, on-time delivery and what you owe.", ShowVendorsCommand, Page: "vendors"),
+                new HubItem("Purchase Orders", "Order, receive into stock and pay vendors.", ShowPurchaseOrdersCommand, Page: "purchaseorders"),
+                new HubItem("Parts", "Bought and outsourced parts, costs and documents.", ShowPartsCommand, Page: "parts"),
+                new HubItem("House Parts", "Parts made in-house: bills of materials and make orders.", ShowHousePartsCommand, Page: "houseparts"),
+                new HubItem("Inventory", "Stock by location, value, reorder suggestions, history.", ShowStockCommand, Page: "stock"),
+                new HubItem("Reservations", "Parts set aside for jobs.", ShowReservationsCommand, Page: "reservations"),
             }),
             "manufacturing" => ("Manufacturing", "Systems, assemblies and labor estimates.", new[]
             {
-                new HubItem("Components", "Building blocks used in assemblies.", ShowComponentsCommand),
-                new HubItem("Assemblies", "Components and tasks that flow into projects.", ShowAssembliesCommand),
-                new HubItem("System Types", "Preloaded systems (Perfect Fit, Signature...) for estimates.", ShowSystemTypesCommand),
-                new HubItem("Time Estimates", "Labor hour estimates with the system calculator.", ShowTimeEstimatesCommand),
+                new HubItem("Components", "Building blocks used in assemblies.", ShowComponentsCommand, Page: "components"),
+                new HubItem("Assemblies", "Components and tasks that flow into projects.", ShowAssembliesCommand, Page: "assemblies"),
+                new HubItem("System Types", "Preloaded systems (Perfect Fit, Signature...) for estimates.", ShowSystemTypesCommand, Page: "systemtypes"),
+                new HubItem("Time Estimates", "Labor hour estimates with the system calculator.", ShowTimeEstimatesCommand, Page: "timeestimates"),
             }),
             "financial" => ("Financial", "Money in, money out, payroll and reports.", new[]
             {
-                new HubItem("Overview", "Income, expenses, profit and cash trends.", ShowFinanceOverviewCommand),
-                new HubItem("Expenses", "Receipts and costs, billable to invoices and projects.", ShowExpensesCommand),
-                new HubItem("AR Aging", "Who owes you and how late.", ShowARAgingCommand),
-                new HubItem("Payroll Runs", "Pay periods, withholding and net pay.", ShowPayrollRunsCommand),
-                new HubItem("Mileage", "Business miles and deduction by month.", ShowMileageCommand),
-                new HubItem("Job Profit", "Billed vs. cost for each job.", ShowJobProfitCommand),
-                new HubItem("Reports", "Ten business reports with CSV and PDF.", ShowReportsCommand),
-                new HubItem("Accountant Report", "Year-end package for your accountant.", ShowAccountantReportCommand),
-                new HubItem("1099 Report", "Contractors paid $600 or more ($2,000 from 2026).", ShowReport1099Command),
+                new HubItem("Overview", "Income, expenses, profit and cash trends.", ShowFinanceOverviewCommand, Page: "financeoverview"),
+                new HubItem("Expenses", "Receipts and costs, billable to invoices and projects.", ShowExpensesCommand, Page: "expenses"),
+                new HubItem("AR Aging", "Who owes you and how late.", ShowARAgingCommand, Page: "araging"),
+                new HubItem("Payroll Runs", "Pay periods, withholding and net pay.", ShowPayrollRunsCommand, Page: "payrollruns"),
+                new HubItem("Mileage", "Business miles and deduction by month.", ShowMileageCommand, Page: "mileage"),
+                new HubItem("Job Profit", "Billed vs. cost for each job.", ShowJobProfitCommand, Page: "jobprofit"),
+                new HubItem("Reports", "Ten business reports with CSV and PDF.", ShowReportsCommand, Page: "reports"),
+                new HubItem("Accountant Report", "Year-end package for your accountant.", ShowAccountantReportCommand, Page: "accountantreport"),
+                new HubItem("1099 Report", "Contractors paid $600 or more ($2,000 from 2026).", ShowReport1099Command, Page: "report1099"),
             }),
             "team" => ("Team", "Employees, time and user accounts.", new[]
             {
-                new HubItem("Employees", "Staff details, pay rates and emergency contacts.", ShowEmployeesCommand),
-                new HubItem("Time Clock", "Clock in and out on jobs; manual hours.", ShowTimeClockCommand),
+                new HubItem("Employees", "Staff details, pay rates and emergency contacts.", ShowEmployeesCommand, Page: "employees"),
+                new HubItem("Time Clock", "Clock in and out on jobs; manual hours.", ShowTimeClockCommand, Page: "timeclock"),
                 new HubItem("Users", "Who can sign in to the program.", ShowUsersCommand, AdminOnly: true),
+                new HubItem("Roles", "Name roles and choose which pages each one can open.", ShowRolesCommand, AdminOnly: true),
             }),
             "settings" => ("Settings", "Company setup, backups and maintenance.", new[]
             {
-                new HubItem("Settings", "Company info, rates, shop hours, theme, price list, activity log.", ShowSettingsCommand),
+                new HubItem("Settings", "Company info, rates, shop hours, theme, price list, activity log.", ShowSettingsCommand, Page: "settings"),
                 new HubItem("Data & Backup", "Back up, restore and trash.", ShowDataSettingsCommand, AdminOnly: true),
-                new HubItem("Generate due recurring", "Create any repeating invoices that are due.", RunRecurringCommand),
+                new HubItem("Generate due recurring", "Create any repeating invoices that are due.", RunRecurringCommand, Page: "invoices"),
                 new HubItem("About", "Version, data folder and backup folder.", new RelayCommand(() => DiagnosticsService.About(Application.Current.MainWindow))),
                 new HubItem("Export diagnostics", "Save a troubleshooting file: version, folders, record counts and the recent error log.", new RelayCommand(() => DiagnosticsService.Export(Application.Current.MainWindow))),
                 new HubItem("Open logs folder", "Show the error log in File Explorer.", new RelayCommand(DiagnosticsService.OpenLogsFolder)),
@@ -138,6 +148,14 @@ public class MainViewModel : ViewModelBase
     }
 
     public bool IsAdmin => CurrentSession.IsAdmin;
+    // Sidebar sections show only when the role can open at least one page in them.
+    public bool CanSales => PageAccess.CanSeeSection("sales");
+    public bool CanJobs => PageAccess.CanSeeSection("jobs");
+    public bool CanPurchasing => PageAccess.CanSeeSection("purchasing");
+    public bool CanManufacturing => PageAccess.CanSeeSection("manufacturing");
+    public bool CanFinancial => PageAccess.CanSeeSection("financial");
+    public bool CanTeam => PageAccess.CanSeeSection("team");
+    public bool CanSearch => PageAccess.CanOpen("search");
     public string LoggedInAs => CurrentSession.CurrentUser == null ? "" : $"Logged in as {CurrentSession.CurrentUser.Username}";
 
     private string _companyName = "Handy Force LLC";
@@ -165,6 +183,7 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowMileageCommand { get; }
     public RelayCommand ShowPayrollRunsCommand { get; }
     public RelayCommand ShowUsersCommand { get; }
+    public RelayCommand ShowRolesCommand { get; }
     public RelayCommand ShowDataSettingsCommand { get; }
     public RelayCommand ShowJobProfitCommand { get; }
     public RelayCommand ShowAccountantReportCommand { get; }
@@ -248,6 +267,7 @@ public class MainViewModel : ViewModelBase
         ShowMileageCommand = new RelayCommand(ShowMileage);
         ShowPayrollRunsCommand = new RelayCommand(ShowPayrollRuns);
         ShowUsersCommand = new RelayCommand(ShowUsers);
+        ShowRolesCommand = new RelayCommand(() => { if (!CurrentSession.RequireAdmin("manage roles")) return; ActiveNav = "roles"; CurrentView = new RolesView(); });
         ShowDataSettingsCommand = new RelayCommand(ShowDataSettings);
         ShowJobProfitCommand = new RelayCommand(ShowJobProfit);
         ShowAccountantReportCommand = new RelayCommand(ShowAccountantReport);
@@ -269,12 +289,12 @@ public class MainViewModel : ViewModelBase
         ShowReservationsCommand = new RelayCommand(() => { ActiveNav = "reservations"; CurrentView = new ReservationsView(); });
         ShowDocumentsFolderCommand = new RelayCommand(() => { ActiveNav = "documents"; CurrentView = new DocumentsFolderView(); });
         ShowRecurringCommand = new RelayCommand(() => { ActiveNav = "recurring"; CurrentView = new RecurringInvoicesView(); });
-        NewEstimateCommand = new RelayCommand(() => OpenAndRefresh(new DocumentEditWindow(DocType.Estimate, null)));
-        NewInvoiceCommand = new RelayCommand(() => OpenAndRefresh(new DocumentEditWindow(DocType.Invoice, null)));
-        NewWorkOrderCommand = new RelayCommand(() => OpenAndRefresh(new WorkOrderEditWindow(null, null)));
-        NewProjectCommand = new RelayCommand(() => OpenAndRefresh(new ProjectEditWindow(null)));
-        NewClientCommand = new RelayCommand(() => OpenAndRefresh(new ClientEditWindow(new Client())));
-        NewEmployeeCommand = new RelayCommand(() => OpenAndRefresh(new EmployeeEditWindow(new Employee())));
+        NewEstimateCommand = new RelayCommand(() => { if (Gate("estimates")) OpenAndRefresh(new DocumentEditWindow(DocType.Estimate, null)); });
+        NewInvoiceCommand = new RelayCommand(() => { if (Gate("invoices")) OpenAndRefresh(new DocumentEditWindow(DocType.Invoice, null)); });
+        NewWorkOrderCommand = new RelayCommand(() => { if (Gate("workorders")) OpenAndRefresh(new WorkOrderEditWindow(null, null)); });
+        NewProjectCommand = new RelayCommand(() => { if (Gate("projects")) OpenAndRefresh(new ProjectEditWindow(null)); });
+        NewClientCommand = new RelayCommand(() => { if (Gate("clients")) OpenAndRefresh(new ClientEditWindow(new Client())); });
+        NewEmployeeCommand = new RelayCommand(() => { if (Gate("employees")) OpenAndRefresh(new EmployeeEditWindow(new Employee())); });
         ShowDashboard();
     }
 
@@ -310,12 +330,22 @@ public class MainViewModel : ViewModelBase
 
     private void ShowGlobalSearch()
     {
+        if (!Gate("search")) return;
         ActiveNav = "search";
         CurrentView = new GlobalSearchView();
     }
 
+    /// <summary>True if the role may open this page; otherwise says so.</summary>
+    private static bool Gate(string page)
+    {
+        if (PageAccess.CanOpen(page)) return true;
+        MessageBox.Show("Your role doesn't include this page. An Admin can add it under Team > Roles.", "No access", MessageBoxButton.OK, MessageBoxImage.Information);
+        return false;
+    }
+
     private void ShowSettings()
     {
+        if (!Gate("settings")) return;
         var win = new SettingsWindow { Owner = Application.Current.MainWindow };
         win.ShowDialog();
         try

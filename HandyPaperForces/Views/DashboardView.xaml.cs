@@ -11,6 +11,21 @@ public partial class DashboardView : UserControl
         InitializeComponent();
         DataContext = _vm;
         NewEmployeeButton.Visibility = HandyPaperForces.Services.CurrentSession.IsAdmin ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        // Quick buttons for pages the role can't open are hidden.
+        foreach (var b in new[] { ("estimate", "estimates"), ("project", "projects"), ("wo", "workorders"), ("invoice", "invoices"), ("client", "clients"), ("time", "timeclock"), ("settings", "settings") })
+            foreach (var btn in FindButtons(this))
+                if (btn.Tag as string == b.Item1 && !HandyPaperForces.Services.PageAccess.CanOpen(b.Item2))
+                    btn.Visibility = System.Windows.Visibility.Collapsed;
+    }
+
+    private static System.Collections.Generic.IEnumerable<Button> FindButtons(System.Windows.DependencyObject root)
+    {
+        foreach (var child in System.Windows.LogicalTreeHelper.GetChildren(root))
+            if (child is System.Windows.DependencyObject d)
+            {
+                if (d is Button b) yield return b;
+                foreach (var x in FindButtons(d)) yield return x;
+            }
     }
 
     private void Quick_Click(object sender, System.Windows.RoutedEventArgs e)

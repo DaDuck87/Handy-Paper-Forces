@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace HandyPaperForces.Views;
 
-public record HubItem(string Title, string Description, ICommand Command, bool AdminOnly = false);
+public record HubItem(string Title, string Description, ICommand Command, bool AdminOnly = false, string? Page = null);
 
 /// <summary>A section's landing page: one tile per page in that section.</summary>
 public class CategoryHubView : UserControl
@@ -22,6 +22,7 @@ public class CategoryHubView : UserControl
         foreach (var it in items)
         {
             if (it.AdminOnly && !isAdmin) continue;
+            if (it.Page != null && !HandyPaperForces.Services.PageAccess.CanOpen(it.Page)) continue;   // the role can't open it
             var body = new StackPanel();
             body.Children.Add(new TextBlock { Text = it.Title, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Res("DarkBrush") });
             body.Children.Add(new TextBlock { Text = it.Description, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = Res("MutedBrush"), Margin = new Thickness(0, 4, 0, 0) });

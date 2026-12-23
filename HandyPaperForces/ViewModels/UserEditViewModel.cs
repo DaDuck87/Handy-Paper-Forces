@@ -14,7 +14,20 @@ public class UserEditViewModel : ViewModelBase
     private string _username = "";
     public string Username { get => _username; set => Set(ref _username, value); }
 
-    public string[] RoleOptions { get; } = { "Admin", "Standard" };
+    /// <summary>Every role the admin has set up (Team > Roles), Admin first.</summary>
+    public System.Collections.Generic.List<string> RoleOptions { get; } = LoadRoleNames();
+
+    private static System.Collections.Generic.List<string> LoadRoleNames()
+    {
+        try
+        {
+            using var db = new AppDbContext();
+            var names = db.AppRoles.Select(r => r.Name).ToList();
+            foreach (var builtIn in new[] { "Admin", "Standard" }) if (!names.Contains(builtIn)) names.Add(builtIn);
+            return names.OrderBy(n => n == "Admin" ? 0 : 1).ThenBy(n => n).ToList();
+        }
+        catch { return new() { "Admin", "Standard" }; }
+    }
 
     private string _role = "Standard";
     public string Role { get => _role; set => Set(ref _role, value); }

@@ -4,6 +4,16 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.32.0-beta — 2026-12-23
+
+### Roles and page access
+- **New Team > Roles page (Admin only).** The admin can create a role, name it, and tick the pages it can open. Pages are grouped by sidebar section, with a tick-all box for each section. A role can be renamed, and its users stay on it. Deleting a role moves its users to Standard.
+- **Each user gets one of these roles** in Team > Users. The role list there shows every role the admin has set up.
+- **Admin is built in.** It opens every page and is still the only role that manages users, roles and backups. It can't be renamed or deleted.
+- **Standard is built in too.** It starts with every page except user accounts, which is what standard users could see before. Its pages can be changed, but it can't be renamed or deleted.
+- **What a role can't open is hidden:** sidebar sections with none of its pages, section tiles, dashboard quick buttons and Search. If a page is reached another way, the program says the role doesn't include it instead of opening it.
+- The dashboard is always open.
+
 ## v0.31.1-beta — 2026-12-23
 
 ### Schedule

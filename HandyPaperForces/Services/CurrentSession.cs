@@ -8,7 +8,8 @@ namespace HandyPaperForces.Services;
 /// <summary>Holds the logged-in user for the lifetime of the app session.</summary>
 public static class CurrentSession
 {
-    public static User? CurrentUser { get; set; }
+    private static User? _currentUser;
+    public static User? CurrentUser { get => _currentUser; set { _currentUser = value; PageAccess.Reset(); } }
     public static bool IsAdmin => CurrentUser?.Role == "Admin";
 
     /// <summary>Checks, against the database (not just the cached login), that the signed-in

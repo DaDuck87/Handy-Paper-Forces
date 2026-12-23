@@ -39,6 +39,29 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("ActivityLog");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.AppRole", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Pages")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AppRoles");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.Assembly", b =>
                 {
                     b.Property<int>("Id")

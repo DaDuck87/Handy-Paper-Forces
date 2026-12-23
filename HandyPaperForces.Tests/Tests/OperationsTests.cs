@@ -417,6 +417,22 @@ public class OperationsTests : TestDb
         Assert.Equal(new DateTime(2027, 2, 15), vm.StartDate.Date);
     });
 
+    [Fact]
+    public void Roles_start_with_admin_and_standard()
+    {
+        using var db = Db();
+        var roles = db.AppRoles.ToList();
+        Assert.Contains(roles, r => r.Name == "Admin");
+        var std = roles.Single(r => r.Name == "Standard");
+        var pages = std.Pages.Split(',');
+        Assert.Contains("invoices", pages);
+        Assert.Contains("projects", pages);
+        Assert.DoesNotContain("users", pages);                                                 // user accounts stay Admin-only
+        db.AppRoles.Add(new AppRole { Name = "Shop floor", Pages = "projects,workorders,timeclock" });
+        db.SaveChanges();
+        Assert.Equal(3, db.AppRoles.Count());
+    }
+
     [Fact, Trait("HPF", "HPF-064")]
     public void Shop_planner_never_starts_before_the_project_or_now() => WithSixHourDays(() =>
     {
