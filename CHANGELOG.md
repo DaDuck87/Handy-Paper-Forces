@@ -4,6 +4,19 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.31.1-beta — 2026-12-23
+
+### Step times
+- **Hollow ell details: 3.5 minutes per side.** The preloaded Hollow ell now has detail steps. One side takes 3.5 minutes and goes on 1 in 4 pieces; both sides take 7 minutes and go on another 1 in 4. The other half of the pieces have welding details, which are counted in other work. Other work shrinks by the same amount, so the part's total stays 21.5 minutes.
+- **Clamp bar cut: 18 seconds a piece**, with the rest of its 6 minutes left as other work. This time is to be checked later.
+- These only change parts whose steps are still the ones the program first put there. A part you've already re-split is left alone.
+
+### Forms
+- **Invoices and estimates show HRS instead of Qty.** This covers the printed form and the line items in the editor. Purchase orders and RFQs still say Qty, because those count materials.
+
+### Schedule
+- **A kept date can now fall on a weekend or day off.** For example, travel on a Sunday stays on the Sunday instead of moving to Monday. That day counts as the task's first day, and the people on the project are counted as away for it.
+
 ## v0.31.0-beta — 2026-12-22
 
 ### The shop plans itself

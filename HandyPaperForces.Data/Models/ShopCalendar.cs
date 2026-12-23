@@ -179,7 +179,8 @@ public static class ShopCalendar
     {
         int n = Math.Max(1, durationDays);
         if (!Enabled) return start.Date.AddDays(n - 1);
-        var d = NextWorkDay(start);
+        // A task placed on a day off on purpose (travel on a Sunday) counts that day as its first.
+        var d = start.Date;
         int counted = 1;
         while (counted < n)
         {

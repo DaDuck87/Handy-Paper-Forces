@@ -21,7 +21,7 @@ public static class ScheduleCascadeService
         if (tasks.Count == 0) return;
 
         // Every task starts on working time (weekends, days off and after-hours starts move forward).
-        foreach (var t in tasks.Where(t => !t.IsPhase && string.IsNullOrEmpty(t.Parts)))
+        foreach (var t in tasks.Where(t => !t.IsPhase && string.IsNullOrEmpty(t.Parts) && !t.LockedDate))
         {
             var ws = ProjectTask.WorkStart(t.StartDate, t.DurationHours);
             if (ws != t.StartDate) t.StartDate = ws;

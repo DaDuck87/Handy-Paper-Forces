@@ -15,8 +15,9 @@ public static class ScheduleMath
     /// that day, while a later date the user picked (a gap) is kept. Same rules as the save.</summary>
     public static void Cascade(IList<ProjectTaskViewModel> tasks)
     {
-        // Every task starts on working time (weekends, days off and after-hours starts move forward).
-        foreach (var t in tasks.Where(t => !t.IsPhase && !t.IsSplit))
+        // Every task starts on working time (weekends, days off and after-hours starts move forward),
+        // except a task with a kept date: travel on a Sunday stays on the Sunday.
+        foreach (var t in tasks.Where(t => !t.IsPhase && !t.IsSplit && !t.LockedDate))
         {
             var ws = ProjectTask.WorkStart(t.StartDate, t.DurationHours);
             if (ws != t.StartDate) t.StartDate = ws;
