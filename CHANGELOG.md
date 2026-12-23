@@ -4,6 +4,12 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.31.1-beta — 2026-12-23
+
+### Schedule
+- **Tasks with a kept date can be on weekends and days off.** Travel can go on a Saturday or Sunday and stays there instead of moving to the next shop day. That day counts as the task's first day, and the project's people are counted as away for it. Picking a date by hand ticks "Keep date", so a weekend you choose stays.
+- Tasks without a kept date still start on shop days only.
+
 ## v0.31.0-beta — 2026-12-22
 
 ### The shop plans itself

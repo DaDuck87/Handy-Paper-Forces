@@ -398,6 +398,26 @@ public class OperationsTests : TestDb
     });
 
     [Fact, Trait("HPF", "HPF-064")]
+    public void A_kept_date_can_sit_on_a_weekend() => WithSixHourDays(() =>
+    {
+        var travel = new ProjectTask { Id = 2, Name = "Travel", DurationDays = 1, StartDate = new DateTime(2027, 2, 14), LockedDate = true, DependencySpec = "1:FS:0" };
+        Assert.Equal(new DateTime(2027, 2, 14), travel.EndDate);                               // the Sunday counts as its day
+        var p = new Project { Id = 1, Number = 1, StartDate = new DateTime(2027, 2, 1), Tasks =
+        {
+            new ProjectTask { Id = 1, Name = "Load", DurationHours = 2, EstimatedHours = 2, StartDate = new DateTime(2027, 2, 12, 11, 0, 0), LockedDate = true },
+            travel,
+            new ProjectTask { Id = 3, Name = "Install", DurationDays = 5, StartDate = new DateTime(2027, 2, 15), LockedDate = true, DependencySpec = "2:FS:0" },
+        } };
+        ShopScheduler.Plan(new List<Project> { p }, new DateTime(2027, 2, 1));
+        Assert.Equal(new DateTime(2027, 2, 14), travel.StartDate.Date);                       // not pushed to Monday
+        Assert.Equal(new DateTime(2027, 2, 19), p.Tasks[2].EndDate);
+        // Without "Keep date" a weekend start still moves to the next shop day.
+        var vm = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "X", StartDate = new DateTime(2027, 2, 14), DurationDays = 1 };
+        HandyPaperForces.ViewModels.ScheduleMath.Cascade(new List<HandyPaperForces.ViewModels.ProjectTaskViewModel> { vm });
+        Assert.Equal(new DateTime(2027, 2, 15), vm.StartDate.Date);
+    });
+
+    [Fact, Trait("HPF", "HPF-064")]
     public void Shop_planner_never_starts_before_the_project_or_now() => WithSixHourDays(() =>
     {
         var p = new Project { Id = 1, Number = 1, StartDate = new DateTime(2027, 2, 1), Tasks = { T(1, "Cut", 2) } };
