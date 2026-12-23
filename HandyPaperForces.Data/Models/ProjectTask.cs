@@ -24,8 +24,81 @@ public class ProjectTask
     public int SortOrder { get; set; }
 
     public bool IsHourly => DurationHours > 0;
-    public DateTime StartMoment => Moments(StartDate, DurationDays, DurationHours).start;
-    public DateTime EndMoment => Moments(StartDate, DurationDays, DurationHours).end;
+    public DateTime StartMoment => Span(StartDate, DurationDays, DurationHours, Parts).start;
+    public DateTime EndMoment => Span(StartDate, DurationDays, DurationHours, Parts).end;
+
+    /// <summary>A task split over several days: its parts, "yyyy-MM-ddTHH:mm=hours;..." (empty = one block).</summary>
+    public string Parts { get; set; } = "";
+
+    /// <summary>The parts of a split task, in order (start moment, shop hours).</summary>
+    public static System.Collections.Generic.List<(DateTime Start, decimal Hours)> ParseParts(string? parts)
+    {
+        var list = new System.Collections.Generic.List<(DateTime, decimal)>();
+        foreach (var bit in (parts ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = bit.Split('=');
+            if (kv.Length == 2 && DateTime.TryParseExact(kv[0].Trim(), "yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var s)
+                && decimal.TryParse(kv[1].Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var h) && h > 0)
+                list.Add((s, h));
+        }
+        list.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+        return list;
+    }
+
+    public static string FormatParts(System.Collections.Generic.IEnumerable<(DateTime Start, decimal Hours)> parts)
+        => string.Join(";", parts.OrderBy(p => p.Start).Select(p => $"{p.Start:yyyy-MM-ddTHH:mm}={p.Hours.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+
+    /// <summary>Start and finish, following the parts when the task is split.</summary>
+    public static (DateTime start, DateTime end) Span(DateTime start, int days, decimal hours, string? parts)
+    {
+        var ps = ParseParts(parts);
+        if (ps.Count == 0) return Moments(start, days, hours);
+        return (ShopCalendar.NextWorkMoment(ps[0].Start), ps.Max(p => ShopCalendar.AddWorkHours(ShopCalendar.NextWorkMoment(p.Start), p.Hours)));
+    }
+
+    /// <summary>Moves every part of a split task by the same number of working days (times of day kept).</summary>
+    public static string ShiftParts(string? parts, DateTime fromDay, DateTime toDay)
+    {
+        var ps = ParseParts(parts);
+        if (ps.Count == 0) return parts ?? "";
+        int n = WorkDaysBetween(fromDay.Date, toDay.Date);
+        if (n == 0) return FormatParts(ps);
+        return FormatParts(ps.Select(p => (ShopCalendar.AddWorkDays(p.Start.Date, n) + p.Start.TimeOfDay, p.Hours)));
+    }
+
+    /// <summary>Signed number of working days from one day to another.</summary>
+    public static int WorkDaysBetween(DateTime a, DateTime b)
+    {
+        a = a.Date; b = b.Date;
+        if (a == b) return 0;
+        int sign = b > a ? 1 : -1, n = 0;
+        for (var d = a; d != b && Math.Abs(n) < 5000;)
+        {
+            d = d.AddDays(sign);
+            if (ShopCalendar.IsWorkDay(d)) n += sign;
+        }
+        return n;
+    }
+
+    /// <summary>Splits a task's hours evenly over a number of working days from its start (whole shop
+    /// days first; each part starts at opening time except the first, which keeps its start time).</summary>
+    public static string SplitEvenly(DateTime start, decimal totalHours, int days)
+    {
+        days = Math.Max(2, days);
+        var each = Math.Round(totalHours / days * 2, MidpointRounding.AwayFromZero) / 2;   // half-hour steps
+        var list = new System.Collections.Generic.List<(DateTime, decimal)>();
+        var day = ShopCalendar.NextWorkMoment(start);
+        decimal left = totalHours;
+        for (int i = 0; i < days && left > 0; i++)
+        {
+            var h = i == days - 1 ? left : Math.Min(each, left);
+            list.Add((day, h));
+            left -= h;
+            var next = ShopCalendar.NextWorkDay(day.Date.AddDays(1));
+            day = next + ShopCalendar.OpenOn(next);
+        }
+        return FormatParts(list);
+    }
 
     /// <summary>Start/end as date-and-time: hour tasks run shop hours from their start time; day tasks
     /// run from opening on the first day to closing on the last.</summary>

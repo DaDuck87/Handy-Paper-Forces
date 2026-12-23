@@ -1560,6 +1560,10 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int?>("ParentTaskId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Parts")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("PercentComplete")
                         .HasColumnType("INTEGER");
 

@@ -73,6 +73,36 @@
                        Text="This task can't start before the task it depends on allows. Pick any later date to leave a gap; a date that's too early moves to the earliest allowed day when the project saves."/>
             <TextBlock x:Name="PhaseNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
                        Text="A phase stretches over the tasks in it. Changing its start date moves all of its tasks by the same number of working days; changing its start time sets when its first task starts. A phase with no tasks can have its own dates and length."/>
+
+            <StackPanel x:Name="SplitPanel" Margin="0,8,0,0">
+                <Label Content="Split over days"/>
+                <TextBlock FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,4"
+                           Text="Do this task in separate parts on different days: each part has its own day, start time and hours (inside that day's shop hours). The task's length is the total of its parts, and moving the task moves all its parts together. Join it back into one block any time."/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="Split evenly over" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="SplitDaysBox" Width="50" Text="2"/>
+                    <TextBlock Text="days" VerticalAlignment="Center" Margin="6,0,8,0"/>
+                    <Button Content="Split" Click="SplitEvenly_Click"/>
+                    <Button Content="+ Add part" Click="AddPart_Click"/>
+                    <Button Content="Remove part" Click="RemovePart_Click"/>
+                    <Button Content="Join back into one block" Click="JoinParts_Click"/>
+                </StackPanel>
+                <DataGrid x:Name="PartsGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" MaxHeight="170" Margin="0,0,0,4">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="DAY" Width="1.4*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <DatePicker SelectedDate="{Binding Day, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0" Background="Transparent" Padding="2,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="START" Binding="{Binding Time, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                        <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="PartsTotal" Foreground="{StaticResource MutedBrush}"/>
+            </StackPanel>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,8,0">

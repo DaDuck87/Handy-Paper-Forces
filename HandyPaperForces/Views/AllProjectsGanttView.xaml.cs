@@ -38,7 +38,7 @@ public partial class AllProjectsGanttView : UserControl
     private readonly Dictionary<GanttRow, int> _rowProject = new();
 
     private static string Snapshot(ProjectTaskViewModel t)
-        => $"{t.StartDate:O}|{t.DurationDays}|{t.DurationHours}|{t.PercentComplete}|" + string.Join(",", t.Deps.Select(d => $"{d.Task.Id}:{d.Type}:{d.Lag}"));
+        => $"{t.StartDate:O}|{t.Parts}|{t.DurationDays}|{t.DurationHours}|{t.PercentComplete}|" + string.Join(",", t.Deps.Select(d => $"{d.Task.Id}:{d.Type}:{d.Lag}"));
 
     private void Refresh(object sender, RoutedEventArgs e)
     {
@@ -102,6 +102,7 @@ public partial class AllProjectsGanttView : UserControl
                     IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Status = t.Status, Owner = t.Owner,
                     BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride, Color = t.Color,
                 };
+            foreach (var t in p.Tasks.Where(t => !string.IsNullOrEmpty(t.Parts))) vms[t.Id].SetParts(t.Parts);
             foreach (var t in p.Tasks)
             {
                 vms[t.Id].SetDeps(t.Dependencies().Where(d => vms.ContainsKey(d.TaskId)).Select(d => new DepLink(vms[d.TaskId], d.Type, d.LagDays)));
@@ -176,6 +177,7 @@ public partial class AllProjectsGanttView : UserControl
                     en.StartDate = t.StartDate;
                     en.DurationDays = t.DurationDays;
                     en.DurationHours = t.DurationHours;
+                    en.Parts = t.Parts;
                     en.PercentComplete = t.PercentComplete;
                     var deps = t.Deps.Select(d => new TaskDependency(d.Task.Id, d.Type, d.Lag)).ToList();
                     en.DependsOnTaskId = deps.Count > 0 ? deps[0].TaskId : null;

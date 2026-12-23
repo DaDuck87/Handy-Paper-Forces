@@ -4,6 +4,27 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.29.0-beta — 2026-12-22
+
+### Split a task over days
+- **A task can be done in separate parts on different days.** In the task window, under "Split over days":
+  - "Split evenly over N days" divides the task's hours into half-hour steps.
+  - "+ Add part" and "Remove part" change the parts by hand. Each part has its own day, start time and hours.
+  - "Join back into one block" undoes the split.
+- Parts must sit inside that day's shop hours, on a working day, without overlapping. The task's length is the total of its parts.
+- Moving a split task (dragging it, a link pushing it, moving its phase, lining up tasks) moves all its parts by the same number of working days.
+- The Gantt draws one bar per part, joined by a dashed line.
+
+### Click a bar for details
+- **Clicking a bar on a project's Gantt opens that task's details** (dragging still moves or resizes it).
+- **+ Phase, + Task and + Milestone buttons** sit right above the project's Gantt.
+
+### Thinner schedule and Gantt
+- The project's task list and Gantt use slimmer rows (and a shorter chart) so the project page scrolls more cleanly.
+
+### Tests
+- New test for split tasks (even split, span, moving the parts together, joining back). 167 tests pass.
+
 ## v0.28.1-beta — 2026-12-22
 
 ### Line up tasks by hours

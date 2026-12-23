@@ -11,7 +11,43 @@ public class ProjectTaskViewModel : ViewModelBase
     public string Name { get => _name; set => Set(ref _name, value); }
 
     private DateTime _startDate = DateTime.Today;
-    public DateTime StartDate { get => _startDate; set { if (Set(ref _startDate, value)) DatesChanged(); } }
+    public DateTime StartDate
+    {
+        get => _startDate;
+        set
+        {
+            var old = _startDate;
+            if (!Set(ref _startDate, value)) return;
+            // A split task moves as a whole: its parts shift by the same number of working days.
+            if (IsSplit && old.Date != value.Date) _parts = HandyPaperForces.Models.ProjectTask.ShiftParts(_parts, old, value);
+            DatesChanged();
+        }
+    }
+
+    private string _parts = "";
+    /// <summary>Parts of a task split over several days ("" = one block). Use <see cref="SetParts"/> to change them.</summary>
+    public string Parts => _parts;
+    public bool IsSplit => HandyPaperForces.Models.ProjectTask.ParseParts(_parts).Count > 0;
+
+    /// <summary>Sets (or clears) the parts; the task's start, hours and day span follow them.</summary>
+    public void SetParts(string? parts)
+    {
+        var ps = HandyPaperForces.Models.ProjectTask.ParseParts(parts);
+        _parts = HandyPaperForces.Models.ProjectTask.FormatParts(ps);
+        if (ps.Count > 0)
+        {
+            _startDate = ps[0].Start;
+            _durationHours = ps.Sum(p => p.Hours);
+            var last = ps[^1].Start.Date;
+            _durationDays = Math.Max(1, HandyPaperForces.Models.ShopCalendar.WorkDaysSpanned(ps[0].Start.Date, last));
+        }
+        OnPropertyChanged(nameof(Parts));
+        OnPropertyChanged(nameof(IsSplit));
+        OnPropertyChanged(nameof(StartDate));
+        OnPropertyChanged(nameof(DurationDays));
+        OnPropertyChanged(nameof(DurationHours));
+        DatesChanged();
+    }
 
     private int _durationDays = 1;
     public int DurationDays { get => _durationDays; set { if (Set(ref _durationDays, value)) DatesChanged(); } }
@@ -21,8 +57,8 @@ public class ProjectTaskViewModel : ViewModelBase
     public decimal DurationHours { get => _durationHours; set { if (Set(ref _durationHours, value)) DatesChanged(); } }
     public bool IsHourly => DurationHours > 0;
     public string DurationLabel => HandyPaperForces.Models.ShopCalendar.FormatLength(DurationDays, DurationHours);
-    public DateTime StartMoment => HandyPaperForces.Models.ProjectTask.Moments(StartDate, DurationDays, DurationHours).start;
-    public DateTime EndMoment => HandyPaperForces.Models.ProjectTask.Moments(StartDate, DurationDays, DurationHours).end;
+    public DateTime StartMoment => HandyPaperForces.Models.ProjectTask.Span(StartDate, DurationDays, DurationHours, _parts).start;
+    public DateTime EndMoment => HandyPaperForces.Models.ProjectTask.Span(StartDate, DurationDays, DurationHours, _parts).end;
     public string StartLabel => IsHourly ? StartMoment.ToString("MM/dd/yyyy h:mm tt") : StartDate.ToString("MM/dd/yyyy");
     public string EndLabel => IsHourly ? EndMoment.ToString("MM/dd/yyyy h:mm tt") : EndDate.ToString("MM/dd/yyyy");
     private int _sortOrder;
@@ -49,7 +85,7 @@ public class ProjectTaskViewModel : ViewModelBase
     private DateTime? _phaseFirstStart;
     /// <summary>A phase with tasks asks to be moved (to this start); the project moves its tasks with it.</summary>
     public event Action<ProjectTaskViewModel, DateTime>? PhaseMoveRequested;
-    public bool CanEditLength => !IsMilestone && !(IsPhase && PhaseHasTasks);
+    public bool CanEditLength => !IsMilestone && !(IsPhase && PhaseHasTasks) && !IsSplit;
 
     /// <summary>Start time for the task list ("8:00", "1:30 PM"). Day tasks show opening time; a different
     /// time turns the task into an hour task (one shop day per day) so it can start partway through a day.</summary>
@@ -60,7 +96,7 @@ public class ProjectTaskViewModel : ViewModelBase
         set
         {
             var txt = (value ?? "").Trim();
-            if (txt.Length == 0 || IsMilestone) { OnPropertyChanged(nameof(StartTimeText)); return; }
+            if (txt.Length == 0 || IsMilestone || IsSplit) { OnPropertyChanged(nameof(StartTimeText)); return; }
             TimeSpan t;
             if (DateTime.TryParse(txt, System.Globalization.CultureInfo.CurrentCulture, System.Globalization.DateTimeStyles.None, out var dt)) t = dt.TimeOfDay;
             else if (!TimeSpan.TryParse(txt, out t)) throw new FormatException("Enter a start time like 8:00 or 1:30 PM.");

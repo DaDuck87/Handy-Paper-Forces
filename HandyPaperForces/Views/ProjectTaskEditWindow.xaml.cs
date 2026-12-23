@@ -70,6 +70,8 @@ public partial class ProjectTaskEditWindow : Window
         PhaseBox.SelectedItem = task.Phase != null && phases.Contains(task.Phase) ? task.Phase : None;
 
         KindBox.SelectionChanged += (_, _) => UpdateEnabled();
+        PartsGrid.ItemsSource = _partRows;
+        LoadParts(task.Parts);
         UpdateEnabled();
     }
 
@@ -82,7 +84,11 @@ public partial class ProjectTaskEditWindow : Window
         StartTimeBox.IsEnabled = !milestone;
         DependsOnBox.IsEnabled = !phase;
         PhaseBox.IsEnabled = !phase;
-        DurationBox.IsEnabled = !milestone && !(phase && _phaseHasTasks);
+        bool split = _partRows.Count > 0;
+        DurationBox.IsEnabled = !milestone && !(phase && _phaseHasTasks) && !split;
+        StartDateBox.IsEnabled = !split;
+        StartTimeBox.IsEnabled = !milestone && !split;
+        SplitPanel.Visibility = phase || milestone ? Visibility.Collapsed : Visibility.Visible;
         ComputedNote.Visibility = hasDependency && !phase ? Visibility.Visible : Visibility.Collapsed;
         PhaseNote.Visibility = phase ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -146,6 +152,14 @@ public partial class ProjectTaskEditWindow : Window
         var pct = (int)Math.Round(pctDec, MidpointRounding.AwayFromZero);
         decimal.TryParse(HoursBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var hours);
 
+        List<(DateTime Start, decimal Hours)>? parts = null;
+        if (!phase && !milestone && _partRows.Count > 0)
+        {
+            parts = ReadParts();
+            if (parts == null) return;
+            if (parts.Count < 2) { MessageBox.Show("A split task needs at least 2 parts (or click \"Join back into one block\").", "Split", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        }
+
         Result.Name = NameBox.Text.Trim();
         Result.IsPhase = phase;
         Result.IsMilestone = milestone;
@@ -171,15 +185,127 @@ public partial class ProjectTaskEditWindow : Window
             var wanted = (StartDateBox.SelectedDate ?? first).Date + startTime;
             if (wanted != first) ScheduleMath.MovePhase(_all, Result, wanted);
         }
-        else if (StartDateBox.SelectedDate.HasValue)
-            Result.StartDate = StartDateBox.SelectedDate.Value.Date + (durHours > 0 ? startTime : TimeSpan.Zero);
-        else if (durHours <= 0)
-            Result.StartDate = Result.StartDate.Date;
+        else if (parts != null)
+            Result.SetParts(ProjectTask.FormatParts(parts));   // start, hours and span follow the parts
+        else
+        {
+            if (Result.IsSplit) Result.SetParts("");             // joined back into one block
+            if (StartDateBox.SelectedDate.HasValue)
+                Result.StartDate = StartDateBox.SelectedDate.Value.Date + (durHours > 0 ? startTime : TimeSpan.Zero);
+            else if (durHours <= 0)
+                Result.StartDate = Result.StartDate.Date;
+        }
 
         DialogResult = true;
     }
 
     private List<DepRow> _depRows = new();
+
+    /// <summary>One part of a task split over days.</summary>
+    private sealed class PartRow : ViewModels.ViewModelBase
+    {
+        private DateTime? _day;
+        public DateTime? Day { get => _day; set => Set(ref _day, value); }
+        private string _time = "8:00";
+        public string Time { get => _time; set => Set(ref _time, value ?? ""); }
+        private decimal _hours;
+        public decimal Hours { get => _hours; set => Set(ref _hours, value); }
+    }
+    private readonly System.Collections.ObjectModel.ObservableCollection<PartRow> _partRows = new();
+
+    private void LoadParts(string parts)
+    {
+        _partRows.Clear();
+        foreach (var (start, h) in ProjectTask.ParseParts(parts))
+            AddPartRow(new PartRow { Day = start.Date, Time = DateTime.Today.Add(start.TimeOfDay).ToString("h:mm tt"), Hours = h });
+        PartsChanged();
+    }
+
+    private void AddPartRow(PartRow r)
+    {
+        r.PropertyChanged += (_, _) => PartsChanged();
+        _partRows.Add(r);
+    }
+
+    private void PartsChanged()
+    {
+        bool split = _partRows.Count > 0;
+        PartsTotal.Text = split ? $"{_partRows.Count} parts · {_partRows.Sum(p => p.Hours):0.##} hours in total" : "Not split (one block).";
+        UpdateEnabled();
+    }
+
+    /// <summary>The hours this task takes now (its length in shop hours).</summary>
+    private decimal CurrentHours()
+    {
+        if (_partRows.Count > 0) return _partRows.Sum(p => p.Hours);
+        if (ShopCalendar.TryParseLength(DurationBox.Text, out var d, out var h)) return h > 0 ? h : d * ShopCalendar.HoursPerDay;
+        return Result.IsHourly ? Result.DurationHours : Result.DurationDays * ShopCalendar.HoursPerDay;
+    }
+
+    private void SplitEvenly_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(SplitDaysBox.Text, out var n) || n < 2 || n > 60)
+        {
+            MessageBox.Show("Enter how many days to split over (2 or more).", "Split", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var t0 = DateTime.TryParse(StartTimeBox.Text, out var tt) ? tt.TimeOfDay : ShopCalendar.Open;
+        var start = (StartDateBox.SelectedDate ?? Result.StartDate).Date + t0;
+        LoadParts(ProjectTask.SplitEvenly(start, CurrentHours(), n));
+    }
+
+    private void AddPart_Click(object sender, RoutedEventArgs e)
+    {
+        var lastDay = _partRows.Count > 0 && _partRows[^1].Day is DateTime ld ? ld : (StartDateBox.SelectedDate ?? Result.StartDate).Date.AddDays(-1);
+        var day = ShopCalendar.NextWorkDay(lastDay.AddDays(1));
+        if (_partRows.Count == 0)
+            AddPartRow(new PartRow { Day = (StartDateBox.SelectedDate ?? Result.StartDate).Date, Time = string.IsNullOrWhiteSpace(StartTimeBox.Text) ? "8:00" : StartTimeBox.Text, Hours = CurrentHours() });
+        else
+            AddPartRow(new PartRow { Day = day, Time = DateTime.Today.Add(ShopCalendar.OpenOn(day)).ToString("h:mm tt"), Hours = 1 });
+        PartsChanged();
+    }
+
+    private void RemovePart_Click(object sender, RoutedEventArgs e)
+    {
+        if (PartsGrid.SelectedItem is PartRow r) { _partRows.Remove(r); PartsChanged(); }
+        else if (_partRows.Count > 0) { _partRows.RemoveAt(_partRows.Count - 1); PartsChanged(); }
+    }
+
+    private void JoinParts_Click(object sender, RoutedEventArgs e)
+    {
+        if (_partRows.Count == 0) return;
+        var first = _partRows.Where(p => p.Day != null).OrderBy(p => p.Day).FirstOrDefault();
+        var total = _partRows.Sum(p => p.Hours);
+        if (first != null) { StartDateBox.SelectedDate = first.Day; StartTimeBox.Text = first.Time; }
+        DurationBox.Text = $"{total:0.##}h";
+        _partRows.Clear();
+        PartsChanged();
+    }
+
+    /// <summary>Checks the parts and returns them, or null after showing what to fix.</summary>
+    private List<(DateTime Start, decimal Hours)>? ReadParts()
+    {
+        PartsGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        var list = new List<(DateTime, decimal)>();
+        foreach (var p in _partRows)
+        {
+            if (p.Day is not DateTime day) { MessageBox.Show("Every part needs a day.", "Split", MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
+            if (!ShopCalendar.IsWorkDay(day)) { MessageBox.Show($"{day:ddd MM/dd} is a day off. Pick a working day for that part.", "Split", MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
+            TimeSpan t;
+            if (DateTime.TryParse(p.Time, CultureInfo.CurrentCulture, DateTimeStyles.None, out var dt)) t = dt.TimeOfDay;
+            else if (!TimeSpan.TryParse(p.Time, out t)) { MessageBox.Show($"Part on {day:MM/dd}: enter a start time like 8:00 or 1:30 PM.", "Split", MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
+            var open = ShopCalendar.OpenOn(day); var close = ShopCalendar.CloseOn(day);
+            if (t < open || t >= close) { MessageBox.Show($"Part on {day:MM/dd}: start between {DateTime.Today.Add(open):h:mm tt} and {DateTime.Today.Add(close):h:mm tt}.", "Split", MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
+            if (p.Hours <= 0) { MessageBox.Show($"Part on {day:MM/dd}: hours must be more than 0.", "Split", MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
+            if ((decimal)(close - t).TotalHours < p.Hours) { MessageBox.Show($"Part on {day:MM/dd}: {p.Hours:0.##} h from {DateTime.Today.Add(t):h:mm tt} runs past closing ({DateTime.Today.Add(close):h:mm tt}). Shorten it or add another part.", "Split", MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
+            list.Add((day.Date + t, p.Hours));
+        }
+        list.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+        for (int i = 1; i < list.Count; i++)
+            if (ShopCalendar.AddWorkHours(list[i - 1].Item1, list[i - 1].Item2) > list[i].Item1)
+            { MessageBox.Show($"The parts on {list[i - 1].Item1:MM/dd} and {list[i].Item1:MM/dd} overlap.", "Split", MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
+        return list;
+    }
     private readonly List<ProjectTaskViewModel> _all;
     private readonly bool _phaseHasTasks;
 

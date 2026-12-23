@@ -339,6 +339,35 @@ public class OperationsTests : TestDb
         finally { (ShopCalendar.Open, ShopCalendar.Close, ShopCalendar.HoursPerDay) = (o0, c0, h0); }
     }
 
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Split_task_parts_set_its_span_and_move_together()
+    {
+        var mon = new DateTime(2026, 12, 14);   // shop 8:00-16:00 in tests
+        var even = ProjectTask.ParseParts(ProjectTask.SplitEvenly(mon.AddHours(8), 9, 3));
+        Assert.Equal(3, even.Count);
+        Assert.Equal(new[] { 3m, 3m, 3m }, even.Select(p => p.Hours).ToArray());
+        Assert.Equal(mon.AddDays(2).AddHours(8), even[2].Start);
+
+        var t = new HandyPaperForces.ViewModels.ProjectTaskViewModel { Name = "T", StartDate = mon, DurationDays = 1 };
+        // Mon 13:00 for 2 h, then Wed 8:00 for 4 h
+        t.SetParts(ProjectTask.FormatParts(new[] { (mon.AddHours(13), 2m), (mon.AddDays(2).AddHours(8), 4m) }));
+        Assert.True(t.IsSplit);
+        Assert.Equal(6m, t.DurationHours);
+        Assert.Equal(mon.AddHours(13), t.StartMoment);
+        Assert.Equal(mon.AddDays(2).AddHours(12), t.EndMoment);
+        Assert.False(t.CanEditLength);
+
+        // Moving it 3 working days later (Mon -> Thu) moves both parts: Thu 13:00 and Mon (weekend skipped) 8:00
+        t.StartDate = mon.AddDays(3).AddHours(13);
+        var moved = ProjectTask.ParseParts(t.Parts);
+        Assert.Equal(mon.AddDays(3).AddHours(13), moved[0].Start);
+        Assert.Equal(mon.AddDays(7).AddHours(8), moved[1].Start);
+
+        // Joining back clears the parts
+        t.SetParts("");
+        Assert.False(t.IsSplit);
+    }
+
     [Fact]
     public void Component_steps_hollow_ell_cuts_in_one_and_a_half_minutes()
     {

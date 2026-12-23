@@ -16,7 +16,7 @@ public static class ScheduleMath
     public static void Cascade(IList<ProjectTaskViewModel> tasks)
     {
         // Every task starts on working time (weekends, days off and after-hours starts move forward).
-        foreach (var t in tasks.Where(t => !t.IsPhase))
+        foreach (var t in tasks.Where(t => !t.IsPhase && !t.IsSplit))
         {
             var ws = ProjectTask.WorkStart(t.StartDate, t.DurationHours);
             if (ws != t.StartDate) t.StartDate = ws;
@@ -35,7 +35,7 @@ public static class ScheduleMath
                     if (ProjectTask.StartsTooEarly(t.StartDate, t.DurationDays, t.DurationHours, allowed))
                     {
                         t.StartDate = earliest;
-                        if (t.IsHourly) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+                        if (t.IsHourly && !t.IsSplit) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
                     }
                 }
                 done.Add(t);
@@ -73,7 +73,7 @@ public static class ScheduleMath
         // Each task takes the time it needs: its estimated hours become its length in shop hours, so
         // the next task picks up in the same day where this one ends.
         if (useEstimatedHours)
-            foreach (var t in open.Where(t => !t.IsMilestone && t.EstimatedHours > 0))
+            foreach (var t in open.Where(t => !t.IsMilestone && !t.IsSplit && t.EstimatedHours > 0))
             {
                 t.DurationHours = t.EstimatedHours;
                 t.StartDate = t.StartDate.Date + ShopCalendar.OpenOn(t.StartDate);
@@ -92,7 +92,7 @@ public static class ScheduleMath
                 if (t.IsHourly)
                 {
                     t.StartDate = ShopCalendar.NextWorkMoment(earliest);
-                    t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+                    if (!t.IsSplit) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
                 }
                 else
                 {

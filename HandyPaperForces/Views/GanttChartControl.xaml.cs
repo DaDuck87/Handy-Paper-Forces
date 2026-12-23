@@ -23,7 +23,7 @@ namespace HandyPaperForces.Views;
 public partial class GanttChartControl : UserControl
 {
     private double _dayWidth = 22;
-    private const double RowHeight = 26;
+    private const double RowHeight = 22;
     private const double LabelWidth = 220;
     private const double HeaderHeight = 34;
 
@@ -155,7 +155,7 @@ public partial class GanttChartControl : UserControl
                     head.ToolTip = "Double-click to open this project";
                     head.MouseLeftButtonDown += (_, me) => { if (me.ClickCount == 2) { me.Handled = true; RowDoubleClicked?.Invoke(headRow); } };
                 }
-                Add(head, 6, y + 5);
+                Add(head, 6, y + 3);
                 continue;
             }
 
@@ -176,19 +176,33 @@ public partial class GanttChartControl : UserControl
                 var lblRow = t;
                 lbl.MouseLeftButtonDown += (_, me) => { if (me.ClickCount == 2) { me.Handled = true; RowDoubleClicked?.Invoke(lblRow); } };
             }
-            Add(lbl, 4 + t.Indent * 14, y + 5);
+            Add(lbl, 4 + t.Indent * 14, y + 3);
 
-            // Several bars on one row (all-projects "same task" view).
+            // Several bars on one row: a task split over days, or the all-projects "same task" view.
             if (t.Segments.Count > 0)
             {
-                foreach (var g in t.Segments)
+                bool split = t.Source is ProjectTaskViewModel;
+                double prevRight = double.NaN;
+                foreach (var g in t.Segments.OrderBy(g => g.Start))
                 {
-                    var sx = X(g.Start);
-                    var sw = Math.Max(_dayWidth * 0.6, X(g.End) - X(g.Start) + _dayWidth - 2);
-                    var seg = new Rectangle { Width = sw, Height = RowHeight - 10, Fill = Hex(g.Color) ?? accent, Opacity = 0.85, RadiusX = 3, RadiusY = 3, ToolTip = g.Tip };
+                    double sx, sw;
+                    if (split && _hourScale) { sx = XT(g.Start); sw = Math.Max(3, XT(g.End) - sx); }
+                    else { sx = X(g.Start); sw = Math.Max(_dayWidth * 0.6, X(g.End) - X(g.Start) + _dayWidth - 2); }
+                    // Dashed line joining the parts of a split task.
+                    if (split && !double.IsNaN(prevRight) && sx > prevRight)
+                        RootCanvas.Children.Add(new Line { X1 = prevRight, X2 = sx, Y1 = y + RowHeight / 2, Y2 = y + RowHeight / 2, Stroke = muted, StrokeThickness = 1.2, StrokeDashArray = new DoubleCollection { 3, 3 } });
+                    var fill = split ? (Hex(g.Color) ?? StatusBrush(t) ?? accent) : (Hex(g.Color) ?? accent);
+                    var seg = new Rectangle { Width = sw, Height = RowHeight - 8, Fill = fill, Opacity = 0.85, RadiusX = 3, RadiusY = 3, ToolTip = g.Tip, Stroke = t.Critical && split ? Orange : null, StrokeThickness = t.Critical && split ? 1.5 : 0 };
                     Canvas.SetLeft(seg, sx);
                     Canvas.SetTop(seg, y + 4);
+                    if (split && BarClicked != null)
+                    {
+                        var clickRow = t;
+                        seg.Cursor = System.Windows.Input.Cursors.Hand;
+                        seg.MouseLeftButtonUp += (_, me) => { me.Handled = true; BarClicked?.Invoke(clickRow); };
+                    }
                     RootCanvas.Children.Add(seg);
+                    prevRight = sx + sw;
                 }
                 continue;
             }
@@ -315,6 +329,8 @@ public partial class GanttChartControl : UserControl
     public bool AllowRowReorder { get; set; } = true;
     /// <summary>Raised when a row's name, header or bar is double-clicked.</summary>
     public event Action<GanttRow>? RowDoubleClicked;
+    /// <summary>Raised when a task's bar is clicked without being dragged (open its details).</summary>
+    public event Action<GanttRow>? BarClicked;
 
     private bool _hourScale;
     private IList<GanttRow> _rowsDrawn = new List<GanttRow>();
@@ -428,7 +444,13 @@ public partial class GanttChartControl : UserControl
             HandyPaperForces.Services.UnsavedChangesGuard.MarkDirty(this);
             TasksEdited?.Invoke();
         }
-        else RenderRows(_lastRows, _emptyText);
+        else
+        {
+            RenderRows(_lastRows, _emptyText);
+            // A click on a bar (no drag): open that task's details.
+            if (d.Mode != "row" && Math.Abs(dx) < 3 && Math.Abs(dy) < 3 && d.Row < _rowsDrawn.Count)
+                BarClicked?.Invoke(_rowsDrawn[d.Row]);
+        }
     }
 
     /// <summary>Moves a task to a new start. Its links only set the earliest it may start, so a task
@@ -518,7 +540,20 @@ public static class GanttBuilder
         return rows;
     }
 
-    public static GanttRow Row(ProjectTaskViewModel t, HashSet<ProjectTaskViewModel> crit, int indent) => new()
+    public static GanttRow Row(ProjectTaskViewModel t, HashSet<ProjectTaskViewModel> crit, int indent)
+    {
+        var row = BaseRow(t, crit, indent);
+        // A task split over days: one bar per part.
+        foreach (var (s, h) in HandyPaperForces.Models.ProjectTask.ParseParts(t.Parts))
+        {
+            var ps = ShopCalendar.NextWorkMoment(s);
+            var pe = ShopCalendar.AddWorkHours(ps, h);
+            row.Segments.Add(new GanttSegment(ps, pe, t.Color ?? "", $"{t.Name} - part: {ps:ddd MM/dd h:mm tt} - {pe:h:mm tt} ({h:0.##} h)"));
+        }
+        return row;
+    }
+
+    private static GanttRow BaseRow(ProjectTaskViewModel t, HashSet<ProjectTaskViewModel> crit, int indent) => new()
     {
         Label = t.Name, Start = t.StartDate.Date, End = t.EndDate, Indent = indent,
         StartAt = t.IsHourly ? t.StartMoment : null, EndAt = t.IsHourly ? t.EndMoment : null,

@@ -21,7 +21,7 @@ public static class ScheduleCascadeService
         if (tasks.Count == 0) return;
 
         // Every task starts on working time (weekends, days off and after-hours starts move forward).
-        foreach (var t in tasks.Where(t => !t.IsPhase))
+        foreach (var t in tasks.Where(t => !t.IsPhase && string.IsNullOrEmpty(t.Parts)))
         {
             var ws = ProjectTask.WorkStart(t.StartDate, t.DurationHours);
             if (ws != t.StartDate) t.StartDate = ws;
@@ -50,10 +50,19 @@ public static class ScheduleCascadeService
                     // Links set the earliest start; a later date the user chose (a gap) is kept.
                     var earliest = preds[t.Id].Max(d => ProjectTask.Bound(byId[d.TaskId].StartMoment, byId[d.TaskId].EndMoment, d.Type, d.LagDays, t.DurationDays, t.DurationHours));
                     var allowed = preds[t.Id].Max(d => ProjectTask.Allowed(byId[d.TaskId].StartMoment, byId[d.TaskId].EndMoment, d.Type, d.LagDays, t.DurationDays, t.DurationHours, !byId[d.TaskId].IsHourly));
-                    if (ProjectTask.StartsTooEarly(t.StartDate, t.DurationDays, t.DurationHours, allowed))
+                    if (ProjectTask.StartsTooEarly(t.StartMoment, t.DurationDays, t.DurationHours, allowed))
                     {
-                        t.StartDate = earliest;
-                        if (t.IsHourly) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+                        if (!string.IsNullOrEmpty(t.Parts))
+                        {
+                            // A split task moves as a whole (its parts shift by the same working days).
+                            t.Parts = ProjectTask.ShiftParts(t.Parts, t.StartMoment, earliest);
+                            t.StartDate = ProjectTask.ParseParts(t.Parts) is { Count: > 0 } ps ? ps[0].Start : earliest;
+                        }
+                        else
+                        {
+                            t.StartDate = earliest;
+                            if (t.IsHourly) t.DurationDays = ProjectTask.DaysFor(t.StartDate, t.DurationHours);
+                        }
                     }
                     resolved.Add(t.Id);
                 }

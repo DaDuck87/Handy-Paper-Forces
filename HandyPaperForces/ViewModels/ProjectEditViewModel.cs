@@ -219,6 +219,7 @@ public class ProjectEditViewModel : ViewModelBase
                     BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride, Color = t.Color,
                 };
                 if (t.ProjectAssemblyId is int tpa && paById.TryGetValue(tpa, out var tfa)) vm.FromAssembly = tfa;
+                if (!string.IsNullOrEmpty(t.Parts)) vm.SetParts(t.Parts);
                 Tasks.Add(vm);
                 vmById[t.Id] = vm;
             }
@@ -336,9 +337,15 @@ public class ProjectEditViewModel : ViewModelBase
            ?? Application.Current.Windows.OfType<Views.ProjectEditWindow>().LastOrDefault() as Window
            ?? Application.Current.MainWindow;
 
-    private void AddTask()
+    public RelayCommand AddPhaseCommand => _addPhase ??= new RelayCommand(() => AddTask("phase"));
+    public RelayCommand AddMilestoneCommand => _addMilestone ??= new RelayCommand(() => AddTask("milestone"));
+    private RelayCommand? _addPhase, _addMilestone;
+
+    private void AddTask() => AddTask("task");
+
+    private void AddTask(string kind)
     {
-        var task = new ProjectTaskViewModel { DurationDays = 1, StartDate = DateTime.Today };
+        var task = new ProjectTaskViewModel { DurationDays = 1, StartDate = DateTime.Today, IsPhase = kind == "phase", IsMilestone = kind == "milestone" };
         if (Tasks.Any(t => t.SortOrder > 0)) task.SortOrder = Tasks.Max(t => t.SortOrder) + 1;
         var win = new Views.ProjectTaskEditWindow(task, Tasks) { Owner = OwnerWindow() };
         if (win.ShowDialog() == true)
@@ -591,7 +598,8 @@ public class ProjectEditViewModel : ViewModelBase
         {
             var taskEntity = new ProjectTask
             {
-                Name = t.Name, StartDate = t.StartDate, DurationDays = t.IsHourly ? ProjectTask.DaysFor(t.StartDate, t.DurationHours) : t.DurationDays,
+                Name = t.Name, StartDate = t.StartDate, DurationDays = t.IsSplit ? t.DurationDays : t.IsHourly ? ProjectTask.DaysFor(t.StartDate, t.DurationHours) : t.DurationDays,
+                Parts = t.Parts,
                 DurationHours = t.DurationHours, SortOrder = t.SortOrder,
                 IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner, Status = t.Status,
                 Notes = t.Notes, EstimatedHours = t.EstimatedHours, BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd,

@@ -23,6 +23,13 @@ public partial class ProjectEditWindow : Window
         Gantt.AllowEditing = true;
         _vm.UserEdited += () => HandyPaperForces.Services.UnsavedChangesGuard.MarkDirty(this);
         Gantt.TasksEdited += () => _vm.AfterGanttEdit();
+        // Click a bar: open that task's details.
+        Gantt.BarClicked += row =>
+        {
+            if (row.Source is not ProjectTaskViewModel t) return;
+            _vm.SelectedTask = t;
+            if (_vm.EditTaskCommand.CanExecute(null)) _vm.EditTaskCommand.Execute(null);
+        };
         _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ProjectEditViewModel.Finance)) RefreshMoney(); };
         Gantt.Render(_vm.Tasks);
         Summarize();
