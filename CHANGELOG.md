@@ -4,6 +4,12 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.30.1-beta — 2026-12-22
+
+### Gantt printing and PDF
+- **Fixed: printing or saving the Gantt as a PDF could freeze Adobe.** At finer scales (especially Hour), every page carried the whole schedule's bars and dotted lines hidden past its edges, which made the file huge (a sample went from about 21 MB to under 1 MB). Each page now holds only the dates it shows.
+- The dotted line between a task's work blocks is spaced a little wider on printouts, so it stays light to open.
+
 ## v0.30.0-beta — 2026-12-22
 
 ### Gantt back to the old style

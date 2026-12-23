@@ -147,6 +147,12 @@ namespace HandyPaperForces.Services
         {
             double X(DateTime d) => LBL + (d.Date - d0).TotalDays * ppd;
             double XT(DateTime t) => LBL + (t - d0).TotalDays * ppd;
+            // Only what falls inside this page's dates is drawn, and nothing is drawn past the chart's edges,
+            // so a long schedule printed at a fine scale stays small and quick to open.
+            const double Pad = 6;
+            double XA = LBL - Pad, XB = LBL + CW + Pad;
+            double Cl(double x) => Math.Max(XA, Math.Min(XB, x));
+            bool Off(double a, double b) => b < XA || a > XB;
 
             double rowsAvail = PAGEH - HDR, RH; int per;
             var maxPerPage = Math.Max(1, (int)Math.Floor(rowsAvail / MINRH));
@@ -240,6 +246,12 @@ namespace HandyPaperForces.Services
                         var (aS, aE) = Ends(a); var (rS, rE) = Ends(r);
                         double x1 = fsT ? XT(aE) : XT(aS), x2 = type is "FF" or "SF" ? XT(rE) : XT(rS);
                         double y1 = Yr(pi) + RH / 2, y2 = Yr(i) + RH / 2;
+                        if (Off(Math.Min(x1, x2), Math.Max(x1 + 4, x2))) continue;
+                        if (x2 < XA || x2 > XB || x1 < XA || x1 > XB)
+                        {
+                            sb.Append($"<path d='M{F(Cl(x1))} {F(y1)}H{F(Cl(x1 + 4))}V{F(y2)}H{F(Cl(x2 - 1))}' fill='none' stroke='#8a96a3' stroke-width='0.8'/>");
+                            continue;
+                        }
                         sb.Append($"<path d='M{F(x1)} {F(y1)}H{F(x1 + 4)}V{F(y2)}H{F(x2 - 1)}' fill='none' stroke='#8a96a3' stroke-width='0.8'/><polygon points='{F(x2)},{F(y2)} {F(x2 - 4)},{F(y2 - 2.5)} {F(x2 - 4)},{F(y2 + 2.5)}' fill='#8a96a3'/>");
                     }
                 }
@@ -251,6 +263,8 @@ namespace HandyPaperForces.Services
                     double x0 = X(r.Start), w = Math.Max(3, X(r.End.AddDays(1)) - x0);
                     if (r.Kind == "phase")
                     {
+                        if (Off(x0, x0 + w)) continue;
+                        var px0 = Cl(x0); w = Math.Max(1, Cl(x0 + w) - px0); x0 = px0;
                         sb.Append($"<rect x='{F(x0)}' y='{F(y + Math.Max(2, bh / 3))}' width='{F(w)}' height='{F(Math.Max(3, bh / 2))}' fill='{r.Color ?? "#000"}'/>");
                         continue;
                     }
@@ -269,16 +283,22 @@ namespace HandyPaperForces.Services
                     foreach (var (ps, pe) in pcs)
                     {
                         double px = XT(ps), pw = Math.Max(1.5, XT(pe) - px);
-                        if (!double.IsNaN(prevR) && px > prevR + 1)
-                            sb.Append($"<line x1='{F(prevR + 1)}' x2='{F(px - 1)}' y1='{F(mid)}' y2='{F(mid)}' stroke='#6b7785' stroke-width='1.4' stroke-linecap='round' stroke-dasharray='0.1 2.4'/>");
+                        if (!double.IsNaN(prevR) && px > prevR + 1 && !Off(prevR + 1, px - 1))
+                        {
+                            double lx1 = Cl(prevR + 1), lx2 = Cl(px - 1);
+                            if (lx2 > lx1 + 0.5)
+                                sb.Append($"<line x1='{F(lx1)}' x2='{F(lx2)}' y1='{F(mid)}' y2='{F(mid)}' stroke='#6b7785' stroke-width='1.4' stroke-linecap='round' stroke-dasharray='0.1 3.5'/>");
+                        }
+                        prevR = px + pw;
+                        if (Off(px, px + pw)) continue;
                         sb.Append($"<rect x='{F(px)}' y='{F(mid - thick / 2)}' width='{F(pw)}' height='{F(thick)}' fill='{col}'/>");
                         if (pw >= 3)
                             sb.Append($"<rect x='{F(px)}' y='{F(mid - capH / 2)}' width='1.6' height='{F(capH)}' fill='{capCol}'/><rect x='{F(px + pw - 1.6)}' y='{F(mid - capH / 2)}' width='1.6' height='{F(capH)}' fill='{capCol}'/>");
-                        prevR = px + pw;
                     }
-                    if (r.Percent > 0)
-                        sb.Append($"<rect x='{F(firstX)}' y='{F(mid + thick / 2 + 0.5)}' width='{F((lastX - firstX) * Math.Min(100, r.Percent) / 100.0)}' height='1.6' fill='#2e9e5b'/>");
-                    sb.Append($"<text x='{F(lastX + 4)}' y='{F(mid + 3)}' font-size='{F(Math.Max(7, Math.Min(9, RH - 7)))}' fill='#333'>{Esc(Trunc(r.Label, 40))}</text>");
+                    if (r.Percent > 0 && !Off(firstX, lastX))
+                        sb.Append($"<rect x='{F(Cl(firstX))}' y='{F(mid + thick / 2 + 0.5)}' width='{F(Math.Max(0, Cl(firstX + (lastX - firstX) * Math.Min(100, r.Percent) / 100.0) - Cl(firstX)))}' height='1.6' fill='#2e9e5b'/>");
+                    if (lastX >= XA && lastX < XB - 20)
+                        sb.Append($"<text x='{F(lastX + 4)}' y='{F(mid + 3)}' font-size='{F(Math.Max(7, Math.Min(9, RH - 7)))}' fill='#333'>{Esc(Trunc(r.Label, 40))}</text>");
                 }
                 sb.Append("</g>");
                 sb.Append($"<text x='0' y='{F(bodyH + 16)}' font-size='9' fill='#333'>Orange end marks = critical path · red end marks = late · dots = time not being worked · dashed orange line = today{(fine ? " · shaded columns = weekends and days off" : "")}</text>");

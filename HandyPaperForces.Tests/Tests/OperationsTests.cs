@@ -306,6 +306,10 @@ public class OperationsTests : TestDb
         var path = Path.Combine(Path.GetTempPath(), $"gantt-{Guid.NewGuid():N}.pdf");
         GanttPdfSheet.Generate(path, "Test", rows, "hour");
         Assert.True(new FileInfo(path).Length > 1000);
+        // Each page draws only its own dates: a long schedule at the hour scale stays small (it used to be
+        // megabytes, and froze the PDF viewer).
+        Assert.True(new FileInfo(path).Length < 1_500_000, $"hour PDF is {new FileInfo(path).Length} bytes");
+        Assert.All(GanttPdfSheet.Pages("Test", rows, "hour"), pg => Assert.True(pg.Svg.Length < 60_000));
         File.Delete(path);
     }
 
