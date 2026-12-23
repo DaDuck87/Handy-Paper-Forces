@@ -188,8 +188,6 @@ public static class ShopScheduler
         if (!string.IsNullOrEmpty(t.Parts))
             return ProjectTask.ParseParts(t.Parts).SelectMany(p => Fill(new Worker(), ShopCalendar.NextWorkMoment(p.Start), p.Hours)).ToList();
         if (t.IsHourly) return Fill(new Worker(), t.StartMoment, t.DurationHours);
-        // A kept date on a day off (travel on a Sunday): the crew is away for the whole stretch.
-        if (!ShopCalendar.IsWorkDay(t.StartDate.Date)) return new List<(DateTime S, DateTime E)> { (t.StartMoment, t.EndMoment) };
         decimal dayHours = 0;
         for (int k = 0; k < Math.Max(1, t.DurationDays); k++) dayHours += ShopCalendar.HoursOn(ShopCalendar.AddWorkDays(t.StartDate.Date, k));
         var h = t.EstimatedHours > 0 && t.EstimatedHours < dayHours ? t.EstimatedHours : dayHours;

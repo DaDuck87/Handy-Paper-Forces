@@ -116,7 +116,7 @@ public static class DocumentPdfBuilder
                         table.ColumnsDefinition(c => { c.RelativeColumn(1.6f); c.RelativeColumn(4); c.RelativeColumn(0.8f); c.RelativeColumn(1.3f); c.RelativeColumn(1.3f); });
                         table.Header(h =>
                         {
-                            Paper.Th(h, "Category"); Paper.Th(h, "Description"); Paper.Th(h, "HRS"); Paper.Th(h, "Rate"); Paper.Th(h, "Amount");
+                            Paper.Th(h, "Category"); Paper.Th(h, "Description"); Paper.Th(h, "Qty."); Paper.Th(h, "Rate"); Paper.Th(h, "Amount");
                         });
                         foreach (var item in doc.Items)
                         {

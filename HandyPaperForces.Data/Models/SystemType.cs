@@ -138,15 +138,6 @@ public static class SystemEstimator
         ["H-1 Hollow ell"] = new[] { ("Cut", 1.5m), (OtherWorkStep, 20m) },
     };
 
-    /// <summary>Step times measured since (minutes per piece, share of the pieces): Hollow ell details are
-    /// 3.5 min per side, on 1 in 4 pieces one side and 1 in 4 both sides (the other half have welding
-    /// details, counted in other work); Clamp bar cuts at 18 seconds a piece (to be checked).</summary>
-    public static readonly Dictionary<string, (string Step, decimal Min, decimal Share)[]> StepTimes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["H-1 Hollow ell"] = new[] { ("Cut", 1.5m, 100m), ("Detail, one side", 3.5m, 25m), ("Detail, both sides", 7m, 25m), ("Other work (split into weld, deburr, inserts)", 17.375m, 100m) },
-        ["H-2 Clamp bar"] = new[] { ("Cut", 0.3m, 100m), (OtherWorkStep, 5.7m, 100m) },
-    };
-
     /// <summary>Step name for the part of a time that hasn't been split into steps yet.</summary>
     public const string OtherWorkStep = "Other work (split into weld, drill detail, deburr, inserts)";
 

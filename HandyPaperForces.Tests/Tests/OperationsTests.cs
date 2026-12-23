@@ -398,24 +398,6 @@ public class OperationsTests : TestDb
     });
 
     [Fact, Trait("HPF", "HPF-064")]
-    public void A_kept_date_can_sit_on_a_weekend() => WithSixHourDays(() =>
-    {
-        // Truck loaded Friday, travel kept on Sunday 2/14, install from Monday.
-        var travel = new ProjectTask { Id = 2, Name = "Travel", DurationDays = 1, StartDate = new DateTime(2027, 2, 14), LockedDate = true, DependencySpec = "1:FS:0" };
-        Assert.Equal(new DateTime(2027, 2, 14), travel.EndDate);                               // the Sunday counts as its day
-        var p = new Project { Id = 1, Number = 1, StartDate = new DateTime(2027, 2, 1), Tasks =
-        {
-            new ProjectTask { Id = 1, Name = "Load", DurationHours = 2, EstimatedHours = 2, StartDate = new DateTime(2027, 2, 12, 11, 0, 0), LockedDate = true },
-            travel,
-            new ProjectTask { Id = 3, Name = "Install", DurationDays = 5, StartDate = new DateTime(2027, 2, 15), LockedDate = true, DependencySpec = "2:FS:0" },
-        } };
-        HandyPaperForces.Services.ScheduleCascadeService.FitPhases(p.Tasks);
-        ShopScheduler.Plan(new List<Project> { p }, new DateTime(2027, 2, 1));
-        Assert.Equal(new DateTime(2027, 2, 14), travel.StartDate.Date);                       // not pushed to Monday
-        Assert.Equal(new DateTime(2027, 2, 19), p.Tasks[2].EndDate);
-    });
-
-    [Fact, Trait("HPF", "HPF-064")]
     public void Shop_planner_never_starts_before_the_project_or_now() => WithSixHourDays(() =>
     {
         var p = new Project { Id = 1, Number = 1, StartDate = new DateTime(2027, 2, 1), Tasks = { T(1, "Cut", 2) } };
@@ -538,11 +520,7 @@ public class OperationsTests : TestDb
         {
             var ell = db.FabricationComponents.Single(c => c.Name == "H-1 Hollow ell");   // preloaded library
             Assert.Equal(21.5m, ell.MinutesPerUnit);
-            // Cut 1.5 min; details 3.5 min per side on 1 in 4 pieces (one side) and 1 in 4 (both sides); the rest is other work.
-            Assert.Equal(new[] { ("Cut", 1.5m), ("Detail, one side", 0.875m), ("Detail, both sides", 1.75m), ("Other work (split into weld, deburr, inserts)", 17.375m) }, ell.Breakdown());
-            Assert.Equal(21.5m, ell.Breakdown().Sum(b => b.Item2));
-            var clamp = db.FabricationComponents.Single(c => c.Name == "H-2 Clamp bar");
-            Assert.Equal(("Cut", 0.3m), clamp.Breakdown()[0]);                            // 18 seconds a piece
+            Assert.Equal(new[] { ("Cut", 1.5m), (SystemEstimator.OtherWorkStep, 20m) }, ell.Breakdown());
         }
 
         // Steps with a share of the pieces, and assembly tasks built one per step

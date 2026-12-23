@@ -862,8 +862,8 @@ public class AppDbContext : DbContext
             db.FabricationComponents.Add(new FabricationComponent
             {
                 Name = d.Name, Group = d.Group, Style = d.Op, MinutesPerUnit = d.Min, QtyPer = d.QtyPer,
-                Operations = SystemEstimator.StepTimes.TryGetValue(d.Name, out var ops)
-                    ? ops.Select((o, i) => new ComponentOperation { Step = o.Step, MinutesPerPiece = o.Min, SharePercent = o.Share, SortOrder = i }).ToList() : new(),
+                Operations = SystemEstimator.DefaultOperations.TryGetValue(d.Name, out var ops)
+                    ? ops.Select((o, i) => new ComponentOperation { Step = o.Step, MinutesPerPiece = o.Min, SortOrder = i }).ToList() : new(),
                 ScalesBy = d.ScalesBy, StructuresOnly = d.StructOnly, OversizeOnly = d.Oversize, Notes = d.Note,
                 SystemTypeId = string.IsNullOrEmpty(d.System) ? null : systems.First(s => s.Name == d.System).Id,
             });

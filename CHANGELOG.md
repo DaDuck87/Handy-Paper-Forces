@@ -4,17 +4,6 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
-## v0.31.2-beta — 2026-12-23
-
-### Parts
-- Steps that only some pieces get (one side, both sides) can each carry their own time and share of the pieces. Updating the program doesn't change your existing parts; only a brand-new data file starts with the new step times.
-
-### Forms
-- **Invoices and estimates show HRS instead of Qty**, on the printed form and in the editor. Purchase orders and RFQs still say Qty, because those count materials.
-
-### Schedule
-- **A kept date can now fall on a weekend or day off** and stays there instead of moving to the next shop day. That day counts as the task's first day, and the project's people are counted as away for it.
-
 ## v0.31.0-beta — 2026-12-22
 
 ### The shop plans itself
