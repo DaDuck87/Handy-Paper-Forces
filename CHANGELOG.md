@@ -4,18 +4,16 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
-## v0.31.1-beta — 2026-12-23
+## v0.31.2-beta — 2026-12-23
 
-### Step times
-- **Hollow ell details: 3.5 minutes per side.** The preloaded Hollow ell now has detail steps. One side takes 3.5 minutes and goes on 1 in 4 pieces; both sides take 7 minutes and go on another 1 in 4. The other half of the pieces have welding details, which are counted in other work. Other work shrinks by the same amount, so the part's total stays 21.5 minutes.
-- **Clamp bar cut: 18 seconds a piece**, with the rest of its 6 minutes left as other work. This time is to be checked later.
-- These only change parts whose steps are still the ones the program first put there. A part you've already re-split is left alone.
+### Parts
+- Steps that only some pieces get (one side, both sides) can each carry their own time and share of the pieces. Updating the program doesn't change your existing parts; only a brand-new data file starts with the new step times.
 
 ### Forms
-- **Invoices and estimates show HRS instead of Qty.** This covers the printed form and the line items in the editor. Purchase orders and RFQs still say Qty, because those count materials.
+- **Invoices and estimates show HRS instead of Qty**, on the printed form and in the editor. Purchase orders and RFQs still say Qty, because those count materials.
 
 ### Schedule
-- **A kept date can now fall on a weekend or day off.** For example, travel on a Sunday stays on the Sunday instead of moving to Monday. That day counts as the task's first day, and the people on the project are counted as away for it.
+- **A kept date can now fall on a weekend or day off** and stays there instead of moving to the next shop day. That day counts as the task's first day, and the project's people are counted as away for it.
 
 ## v0.31.0-beta — 2026-12-22
 
@@ -32,7 +30,7 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 ## v0.30.4-beta — 2026-12-22
 
 ### All projects schedule: stacked like the old chart
-- **Every project shares the same rows.** There is one row per phase and one per task name, and each project's bars sit on that row in the project's own color. Each phase row is followed by its tasks. Names that differ only by spaces or capitals share a row (for example "Cut Clamp bar" and "Cut Clampbar").
+- **Every project shares the same rows.** There is one row per phase and one per task name, and each project's bars sit on that row in the project's own color. Each phase row is followed by its tasks. Names that differ only by spaces or capitals share a row.
 - **Rows follow the order the work happens inside the projects**, not just the calendar, so a phase that comes first in its projects shows first.
 - **Old-style bars:** one block per working day with end marks, dots over the time not worked, and phase bars in each project's color.
 - **Each project's links are drawn** as grey elbow lines between its own bars.
@@ -147,7 +145,7 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
   - The component's total minutes per piece is the sum of its steps and is filled in automatically. Without steps, the total is typed in as before.
   - Set them up under Manufacturing > Components > Edit, in "Steps for each piece" (+ Add step / Remove step). The component list shows each component's steps.
 - **Building an assembly's tasks now makes one task per step**, in shop order: cut, bend, drill, drill detail, deburr, install inserts, weld, grind, assemble, finish, paint. Each task's hours come from that step's time across all the assembly's components. A component without steps still counts under its main operation.
-- **Preloaded H-1 Hollow ell:** cutting is now 1.5 minutes per piece (was 5 inside the 25-minute total). It becomes Cut 1.5 + Other work 20 (to be split into weld, drill detail, deburr and inserts) = 21.5 minutes per piece. This is applied automatically at start-up, only if the library entry still has the original 25 minutes.
+- **A preloaded part's cutting time was split out of its overall time** into its own step, applied at start-up only if that part still had its original time.
 - Existing project task hours and saved time estimates aren't recalculated.
 
 ### Tests
