@@ -147,6 +147,8 @@ public partial class GanttChartControl : UserControl
         var accent = Res("AccentBrush");
         var rowStart = Enumerable.Repeat(double.NaN, rows.Count).ToArray();
         var rowEnd = Enumerable.Repeat(double.NaN, rows.Count).ToArray();
+        var segS = new Dictionary<(int, string), double>();
+        var segE = new Dictionary<(int, string), double>();
         for (int i = 0; i < rows.Count; i++)
         {
             var t = rows[i];
@@ -190,6 +192,57 @@ public partial class GanttChartControl : UserControl
             Add(lbl, 4 + t.Indent * 14, y + 5);
 
             // Several bars on one row: a task split over days, or the all-projects "same task" view.
+            // Several projects stacked on one row (all-projects chart): each project's task in its own
+            // color, one block per working day with end marks, dots over the time not worked.
+            if (t.Stacked)
+            {
+                double smid = y + RowHeight / 2;
+                foreach (var sgrp in t.Segments.GroupBy(g => g.Group!))
+                {
+                    var parts = sgrp.OrderBy(g => g.Start).ToList();
+                    var brush = Hex(parts[0].Color) ?? accent;
+                    double x0 = XT(parts[0].Start), x1 = XT(parts.Max(g => g.End));
+                    segS[(i, sgrp.Key)] = x0; segE[(i, sgrp.Key)] = x1;
+                    var hit = new Canvas { Width = Math.Max(4, x1 - x0), Height = RowHeight, Background = Brushes.Transparent, ToolTip = parts[0].Tip, Cursor = System.Windows.Input.Cursors.Hand };
+                    if (parts.All(g => g.Phase))
+                    {
+                        var bar = new Rectangle { Width = Math.Max(4, x1 - x0), Height = 8, Fill = brush, IsHitTestVisible = false };
+                        Canvas.SetTop(bar, RowHeight / 2 - 4);
+                        hit.Children.Add(bar);
+                    }
+                    else
+                    {
+                        double sprev = double.NaN;
+                        foreach (var g in parts)
+                        {
+                            double px = XT(g.Start) - x0, pw = Math.Max(2, XT(g.End) - XT(g.Start));
+                            if (!double.IsNaN(sprev) && px > sprev + 1)
+                                hit.Children.Add(new Line
+                                {
+                                    X1 = sprev + 1, X2 = px - 1, Y1 = RowHeight / 2, Y2 = RowHeight / 2, Stroke = brush, StrokeThickness = 2,
+                                    StrokeDashArray = new DoubleCollection { 0.1, 2.6 }, StrokeDashCap = PenLineCap.Round,
+                                    StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false,
+                                });
+                            var body = new Rectangle { Width = pw, Height = 8, Fill = brush, Opacity = 0.9, IsHitTestVisible = false };
+                            Canvas.SetLeft(body, px); Canvas.SetTop(body, RowHeight / 2 - 4);
+                            hit.Children.Add(body);
+                            foreach (var cx in new[] { px, px + pw - 3 })
+                            {
+                                var cap = new Rectangle { Width = 3, Height = 14, Fill = brush, RadiusX = 1.5, RadiusY = 1.5, IsHitTestVisible = false };
+                                Canvas.SetLeft(cap, cx); Canvas.SetTop(cap, RowHeight / 2 - 7);
+                                hit.Children.Add(cap);
+                            }
+                            sprev = px + pw;
+                        }
+                    }
+                    var tag = parts[0].Tag;
+                    hit.MouseLeftButtonUp += (_, me) => { me.Handled = true; SegmentClicked?.Invoke(tag); };
+                    Canvas.SetLeft(hit, x0); Canvas.SetTop(hit, y);
+                    RootCanvas.Children.Add(hit);
+                }
+                continue;
+            }
+
             if (t.Segments.Count > 0 && t.Source is not ProjectTaskViewModel)
             {
                 bool split = false;
@@ -346,6 +399,23 @@ public partial class GanttChartControl : UserControl
             }
         }
 
+        // Links between stacked bars (each project's own task chain), same grey elbow lines.
+        for (int i = 0; i < rows.Count; i++)
+            foreach (var (p, from, to, type) in rows[i].SegPreds)
+            {
+                if (!segE.TryGetValue((p, from), out var pe) || !segS.TryGetValue((i, to), out var ts)) continue;
+                double x1 = type is "SS" or "SF" ? segS[(p, from)] : pe, x2 = type is "FF" or "SF" ? segE[(i, to)] : ts;
+                double y1 = HeaderHeight + p * RowHeight + RowHeight / 2, y2 = HeaderHeight + i * RowHeight + RowHeight / 2;
+                RootCanvas.Children.Add(new Polyline
+                {
+                    Points = x2 >= x1 + 8
+                        ? new PointCollection { new(x1, y1), new(x1 + 4, y1), new(x1 + 4, y2), new(x2 - 1, y2) }
+                        : new PointCollection { new(x1, y1), new(x1 + 4, y1), new(x1 + 4, y2 - (y2 > y1 ? 7 : -7)), new(x2 - 6, y2 - (y2 > y1 ? 7 : -7)), new(x2 - 6, y2), new(x2 - 1, y2) },
+                    Stroke = Res("MutedBrush"), StrokeThickness = 1, Opacity = 0.8, IsHitTestVisible = false,
+                });
+                RootCanvas.Children.Add(new Polygon { Points = new PointCollection { new(x2, y2), new(x2 - 5, y2 - 3), new(x2 - 5, y2 + 3) }, Fill = Res("MutedBrush"), Opacity = 0.8, IsHitTestVisible = false });
+            }
+
         // Dependency lines: from the end of the task waited on, down to the start of the task that waits.
         for (int i = 0; i < rows.Count; i++)
             foreach (var (p, type) in rows[i].Preds)
@@ -427,6 +497,8 @@ public partial class GanttChartControl : UserControl
     public event Action<GanttRow>? RowDoubleClicked;
     /// <summary>Raised when a task's bar is clicked without being dragged (open its details).</summary>
     public event Action<GanttRow>? BarClicked;
+    /// <summary>Raised when a stacked bar (all-projects chart) is clicked, with that bar's Tag (its project).</summary>
+    public event Action<object?>? SegmentClicked;
 
     private bool _hourScale;
     private IList<GanttRow> _rowsDrawn = new List<GanttRow>();

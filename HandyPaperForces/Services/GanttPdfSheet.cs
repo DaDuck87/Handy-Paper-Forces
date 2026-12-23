@@ -35,6 +35,11 @@ namespace HandyPaperForces.Views
         public DateTime? EndAt { get; set; }
         /// <summary>Several bars on one row (all-projects view: the same task in different projects).</summary>
         public List<GanttSegment> Segments { get; } = new();
+        /// <summary>Links between grouped segments on rows that stack several projects:
+        /// (row of the task waited on, its group, this row's group, link type).</summary>
+        public List<(int Row, string From, string To, string Type)> SegPreds { get; } = new();
+        /// <summary>This row stacks several projects' bars (each segment has a group).</summary>
+        public bool Stacked => Segments.Count > 0 && Segments.All(g => g.Group != null);
 
         /// <summary>The stretches of time actually worked, one per working day (old-style bars): shop hours
         /// only, nights, weekends and days off left out. Empty for headers and milestones.</summary>
@@ -65,7 +70,10 @@ namespace HandyPaperForces.Views
         }
     }
 
-    public record GanttSegment(DateTime Start, DateTime End, string Color, string Tip);
+    /// <summary>One bar (or one day's worked block) on a row. Group = blocks of the same task (drawn
+    /// with end marks and dots between them, like the old chart); Phase = a thick phase bar; Tag = the
+    /// project it belongs to (click to open it).</summary>
+    public record GanttSegment(DateTime Start, DateTime End, string Color, string Tip, string? Group = null, bool Phase = false, object? Tag = null);
 }
 
 namespace HandyPaperForces.Services
@@ -234,6 +242,18 @@ namespace HandyPaperForces.Services
                 sb.Append($"<clipPath id='gc{k}'><rect x='{F(LBL)}' y='{F(HDR)}' width='{F(CW)}' height='{F(bodyH - HDR)}'/></clipPath><g clip-path='url(#gc{k})'>");
                 if (today >= d0 && today <= d1)
                     sb.Append($"<line x1='{F(X(today) + ppd / 2)}' x2='{F(X(today) + ppd / 2)}' y1='{F(HDR)}' y2='{F(bodyH)}' stroke='#FF5910' stroke-dasharray='4 3'/>");
+                // links between stacked bars (all-projects chart)
+                for (int i = 0; i < ch.Count; i++)
+                    foreach (var (p, from, to, type) in rows[ch[i]].SegPreds)
+                    {
+                        if (!local.TryGetValue(p, out var pi)) continue;
+                        var fs = rows[p].Segments.Where(g => g.Group == from).ToList(); var ts = rows[ch[i]].Segments.Where(g => g.Group == to).ToList();
+                        if (fs.Count == 0 || ts.Count == 0) continue;
+                        double x1 = XT(type is "SS" or "SF" ? fs.Min(g => g.Start) : fs.Max(g => g.End)), x2 = XT(type is "FF" or "SF" ? ts.Max(g => g.End) : ts.Min(g => g.Start));
+                        if (Off(Math.Min(x1, x2), Math.Max(x1 + 4, x2))) continue;
+                        double y1 = Yr(pi) + RH / 2, y2 = Yr(i) + RH / 2;
+                        sb.Append($"<path d='M{F(Cl(x1))} {F(y1)}H{F(Cl(x1 + 4))}V{F(y2)}H{F(Cl(x2 - 1))}' fill='none' stroke='#8a96a3' stroke-width='0.8'/>");
+                    }
                 // dependency links
                 for (int i = 0; i < ch.Count; i++)
                 {
@@ -259,6 +279,29 @@ namespace HandyPaperForces.Services
                 {
                     var r = rows[ch[i]];
                     if (r.Kind == "header") continue;
+                    if (r.Stacked)
+                    {
+                        double sm = Yr(i) + RH / 2, sth = Math.Max(3, Math.Min(7, RH / 3)), sch = Math.Max(6, Math.Min(12, RH - 6));
+                        foreach (var grp in r.Segments.GroupBy(g => g.Group))
+                        {
+                            var parts = grp.OrderBy(g => g.Start).ToList();
+                            var scol = string.IsNullOrEmpty(parts[0].Color) ? "#0038A8" : parts[0].Color;
+                            double sprev = double.NaN;
+                            foreach (var g in parts)
+                            {
+                                double px = XT(g.Start), pw = Math.Max(1.5, XT(g.End) - px);
+                                if (!g.Phase && !double.IsNaN(sprev) && px > sprev + 1 && !Off(sprev + 1, px - 1))
+                                    sb.Append($"<line x1='{F(Cl(sprev + 1))}' x2='{F(Cl(px - 1))}' y1='{F(sm)}' y2='{F(sm)}' stroke='{scol}' stroke-width='1.4' stroke-linecap='round' stroke-dasharray='0.1 3.5'/>");
+                                sprev = px + pw;
+                                if (Off(px, px + pw)) continue;
+                                var cx0 = Cl(px); var cw = Math.Max(1, Cl(px + pw) - cx0);
+                                sb.Append($"<rect x='{F(cx0)}' y='{F(sm - sth / 2)}' width='{F(cw)}' height='{F(sth)}' fill='{scol}'/>");
+                                if (!g.Phase && pw >= 3)
+                                    sb.Append($"<rect x='{F(px)}' y='{F(sm - sch / 2)}' width='1.6' height='{F(sch)}' fill='{scol}'/><rect x='{F(px + pw - 1.6)}' y='{F(sm - sch / 2)}' width='1.6' height='{F(sch)}' fill='{scol}'/>");
+                            }
+                        }
+                        continue;
+                    }
                     double bh = Math.Max(6, RH - 10), y = Yr(i) + (RH - bh) / 2;
                     double x0 = X(r.Start), w = Math.Max(3, X(r.End.AddDays(1)) - x0);
                     if (r.Kind == "phase")

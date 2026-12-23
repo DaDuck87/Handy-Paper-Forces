@@ -22,8 +22,8 @@
                       Checked="Refresh" Unchecked="Refresh"/>
             <TextBlock Text="Layout" VerticalAlignment="Center" Margin="0,0,6,8"/>
             <ComboBox x:Name="LayoutBox" Width="230" Margin="0,0,14,8" SelectionChanged="Refresh">
-                <ComboBoxItem Content="One block per project" IsSelected="True"/>
-                <ComboBoxItem Content="Same tasks on one row (project colors)"/>
+                <ComboBoxItem Content="Same tasks on one row (project colors)" IsSelected="True"/>
+                <ComboBoxItem Content="One block per project"/>
             </ComboBox>
             <Button Content="Refresh" Click="Refresh"/>
             <Button Content="Save PDF" Click="Pdf_Click"/>
@@ -34,7 +34,7 @@
             <local:GanttChartControl x:Name="Gantt"/>
         </DockPanel>
         <TextBlock Grid.Row="3" x:Name="Footer" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" TextWrapping="Wrap"
-                   Text="Drag a bar to move a task, or drag its right end to change its length; the change saves right away and the tasks linked to it follow. Double-click a project name or task to open the project (add, remove or reorder tasks there). Orange outline = critical path · red outline = late · dashed orange line = today · grey line = baseline."/>
+                   Text="Same tasks on one row: every project sits on the same phase and task rows in its own color (click a bar to open that project). One block per project: drag a bar to move a task, or drag its right end to change its length; the change saves right away and the tasks linked to it follow. Double-click a project name or task to open the project (add, remove or reorder tasks there). Orange outline = critical path · red outline = late · dashed orange line = today · grey line = baseline."/>
     </Grid>
     </ScrollViewer>
 </UserControl>

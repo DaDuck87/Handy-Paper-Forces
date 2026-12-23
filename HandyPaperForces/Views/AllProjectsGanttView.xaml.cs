@@ -24,6 +24,7 @@ public partial class AllProjectsGanttView : UserControl
         Gantt.AllowRowReorder = false;   // rows stay inside their project; order them in the project window
         Gantt.TasksEdited += SaveEdits;
         Gantt.RowDoubleClicked += OpenRow;
+        Gantt.SegmentClicked += tag => { if (tag is int pid) OpenProject(pid); };
         Loaded += (_, _) => Refresh(this, new RoutedEventArgs());
     }
 
@@ -73,7 +74,7 @@ public partial class AllProjectsGanttView : UserControl
         _shown.Clear();
         _rowProject.Clear();
 
-        if (LayoutBox.SelectedIndex == 1)
+        if (LayoutBox.SelectedIndex == 0)
         {
             Gantt.AllowEditing = false;
             Gantt.RenderRows(SameTaskRows(projects.Where(p => p.Tasks.Count > 0).ToList()), "No scheduled tasks in the projects shown.");
@@ -202,6 +203,11 @@ public partial class AllProjectsGanttView : UserControl
     private void OpenRow(GanttRow row)
     {
         if (!_rowProject.TryGetValue(row, out var projectId)) return;
+        OpenProject(projectId);
+    }
+
+    private void OpenProject(int projectId)
+    {
         var w = new ProjectEditWindow(projectId) { Owner = Window.GetWindow(this) };
         w.ShowDialog();
         Refresh(this, new RoutedEventArgs());
@@ -214,28 +220,91 @@ public partial class AllProjectsGanttView : UserControl
 
     /// <summary>Old all-projects Gantt: a task with the same name in several projects shares one row,
     /// with one bar per project in that project's color.</summary>
+    /// <summary>Old app's all-projects chart: one row per phase and per task name, every project stacked on
+    /// it in its own color. Each phase row is followed by the tasks in it. Names that differ only in spaces
+    /// or capitals share a row ("Cut Clamp bar" / "Cut Clampbar").</summary>
     private List<GanttRow> SameTaskRows(List<Models.Project> projects)
     {
+        static string Key(string n) => new string(n.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
         var rows = new List<GanttRow>();
-        var groups = projects.SelectMany(p => p.Tasks.Where(t => !t.IsPhase).Select(t => (p, t)))
-            .Where(x => PhasesOnlyBox.IsChecked != true || x.t.IsMilestone)
-            .GroupBy(x => x.t.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-            .OrderBy(g => g.Min(x => x.t.StartMoment));
-        foreach (var g in groups)
+        var where = new Dictionary<int, (int Row, string Group)>();   // task id -> its row and group
+        var items = projects.SelectMany(p => p.Tasks.Select(t => (p, t))).ToList();
+        var byId = items.ToDictionary(x => x.t.Id, x => x.t);
+        string PhaseKey(Models.ProjectTask t) => t.ParentTaskId is int ph && byId.TryGetValue(ph, out var pt) && pt.IsPhase ? Key(pt.Name) : "";
+
+        // Rows go in the order the work happens inside each project (a phase that comes first in its
+        // projects comes first here), not just by date, so one project's early work doesn't land below another's.
+        var rank = new Dictionary<int, double>();
+        foreach (var grp in items.GroupBy(x => x.p.Id))
         {
-            var row = new GanttRow { Label = g.First().t.Name, Kind = "task" };
-            foreach (var (p, t) in g.OrderBy(x => x.t.StartMoment))
+            var ph = grp.Where(x => x.t.IsPhase).OrderBy(x => x.t.StartDate).ThenBy(x => x.t.SortOrder).ToList();
+            for (int k = 0; k < ph.Count; k++) rank[ph[k].t.Id] = k;
+            foreach (var g2 in grp.Where(x => !x.t.IsPhase).GroupBy(x => x.t.ParentTaskId))
             {
-                var end = t.IsHourly ? t.EndMoment.Date : Models.ShopCalendar.EndDate(t.StartDate, t.DurationDays);
-                row.Segments.Add(new GanttSegment(t.StartDate.Date, end, _colors.TryGetValue(p.Id, out var c) ? c : "#0038A8",
-                    $"PRJ:{p.Number} {p.Name}\n{t.Name}\n{t.StartDate:MM/dd/yyyy} - {end:MM/dd/yyyy} · {t.PercentComplete}% · {t.Status}"));
+                var ts = g2.OrderBy(x => x.t.StartMoment).ToList();
+                for (int k = 0; k < ts.Count; k++) rank[ts[k].t.Id] = k;
             }
-            row.Start = row.Segments.Min(x => x.Start);
-            row.End = row.Segments.Max(x => x.End);
-            row.Tip = string.Join("\n", row.Segments.Select(x => x.Tip.Split('\n')[0]));
-            rows.Add(row);
+        }
+        var phases = items.Where(x => x.t.IsPhase).GroupBy(x => Key(x.t.Name))
+            .OrderBy(g => g.Average(x => rank[x.t.Id])).ThenBy(g => g.Min(x => x.t.StartDate)).ToList();
+        var phaseKeys = phases.Select(g => g.Key).ToList();
+        if (items.Any(x => !x.t.IsPhase && PhaseKey(x.t) == "")) phaseKeys.Add("");
+        foreach (var pk in phaseKeys)
+        {
+            var ph = phases.FirstOrDefault(g => g.Key == pk);
+            if (ph != null)
+            {
+                var prow = new GanttRow { Label = ph.First().t.Name.Trim(), Kind = "phase" };
+                foreach (var (p, t) in ph)
+                {
+                    var kids = items.Where(x => x.t.ParentTaskId == t.Id && !x.t.IsPhase).Select(x => x.t).ToList();
+                    DateTime s0 = kids.Count > 0 ? kids.Min(k => k.StartMoment) : t.StartMoment, e0 = kids.Count > 0 ? kids.Max(k => k.EndMoment) : t.EndMoment;
+                    prow.Segments.Add(new GanttSegment(s0, e0, Color(p.Id), $"PRJ:{p.Number} {p.Name}\n{t.Name.Trim()}\n{s0:MM/dd/yyyy} - {e0:MM/dd/yyyy}", $"p{t.Id}", true, p.Id));
+                    where[t.Id] = (rows.Count, $"p{t.Id}");
+                }
+                Finish(prow);
+                rows.Add(prow);
+            }
+            if (PhasesOnlyBox.IsChecked == true) continue;
+            var groups = items.Where(x => !x.t.IsPhase && PhaseKey(x.t) == pk).GroupBy(x => Key(x.t.Name))
+                .OrderBy(g => g.Average(x => rank[x.t.Id])).ThenBy(g => g.Min(x => x.t.StartMoment));
+            foreach (var g in groups)
+            {
+                var row = new GanttRow { Label = g.First().t.Name.Trim(), Kind = "task", Indent = 1 };
+                foreach (var (p, t) in g.OrderBy(x => x.t.StartMoment))
+                {
+                    var probe = new GanttRow { Start = t.StartDate.Date, End = t.IsHourly ? t.EndMoment.Date : t.EndDate };
+                    if (!string.IsNullOrEmpty(t.Parts))
+                        foreach (var (ps, h) in Models.ProjectTask.ParseParts(t.Parts))
+                            probe.Segments.Add(new GanttSegment(Models.ShopCalendar.NextWorkMoment(ps), Models.ShopCalendar.AddWorkHours(Models.ShopCalendar.NextWorkMoment(ps), h), "", ""));
+                    else if (t.IsHourly) { probe.StartAt = t.StartMoment; probe.EndAt = t.EndMoment; }
+                    var pieces = probe.WorkPieces();
+                    if (pieces.Count == 0) pieces.Add((t.StartMoment, t.EndMoment));
+                    var tip = $"PRJ:{p.Number} {p.Name}\n{t.Name.Trim()}\n{t.StartMoment:MM/dd/yyyy h:mm tt} - {t.EndMoment:MM/dd/yyyy h:mm tt} · {t.PercentComplete}% · {t.Status}\nClick to open the project";
+                    foreach (var (ps, pe) in pieces) row.Segments.Add(new GanttSegment(ps, pe, Color(p.Id), tip, $"t{t.Id}", false, p.Id));
+                    where[t.Id] = (rows.Count, $"t{t.Id}");
+                }
+                Finish(row);
+                rows.Add(row);
+            }
+        }
+        // Each project's own links, drawn between its bars.
+        foreach (var (p, t) in items)
+        {
+            if (!where.TryGetValue(t.Id, out var me)) continue;
+            foreach (var d in t.Dependencies())
+                if (where.TryGetValue(d.TaskId, out var from))
+                    rows[me.Row].SegPreds.Add((from.Row, from.Group, me.Group, d.Type));
         }
         return rows;
+
+        string Color(int pid) => _colors.TryGetValue(pid, out var c) ? c : "#0038A8";
+        static void Finish(GanttRow r)
+        {
+            r.Start = r.Segments.Min(x => x.Start).Date;
+            r.End = r.Segments.Max(x => x.End).Date;
+            r.Tip = string.Join("\n", r.Segments.Select(x => x.Tip.Split('\n')[0]).Distinct());
+        }
     }
 
     private void Pdf_Click(object sender, RoutedEventArgs e)

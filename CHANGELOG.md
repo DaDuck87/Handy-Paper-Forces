@@ -4,6 +4,17 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.30.4-beta — 2026-12-22
+
+### All projects schedule: stacked like the old chart
+- **Every project shares the same rows.** There is one row per phase and one per task name, and each project's bars sit on that row in the project's own color. Each phase row is followed by its tasks. Names that differ only by spaces or capitals share a row (for example "Cut Clamp bar" and "Cut Clampbar").
+- **Rows follow the order the work happens inside the projects**, not just the calendar, so a phase that comes first in its projects shows first.
+- **Old-style bars:** one block per working day with end marks, dots over the time not worked, and phase bars in each project's color.
+- **Each project's links are drawn** as grey elbow lines between its own bars.
+- **Click any bar to open that project.**
+- This is now the default layout. "One block per project" is still in the Layout list, and it is where you drag bars to move tasks.
+- Print and Save PDF draw the stacked chart the same way.
+
 ## v0.30.3-beta — 2026-12-22
 
 ### No scroll bars on schedules and Gantts
