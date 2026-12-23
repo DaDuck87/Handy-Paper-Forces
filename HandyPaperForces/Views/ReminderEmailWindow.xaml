@@ -27,10 +27,10 @@
                      TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="220"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="3"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Close" Click="Close_Click"/>
             <Button Content="Copy to clipboard" Click="Copy_Click"/>
             <Button Content="Open in email client" Click="OpenMailto_Click"/>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </Window>

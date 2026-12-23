@@ -137,10 +137,10 @@
                         <DataGridTextColumn Header="Balance" Binding="{Binding Balance, StringFormat=C}" Width="0.8*"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <WrapPanel  Margin="0,8,0,0">
                     <Button Content="Open" Command="{Binding OpenOverdueCommand}"/>
                     <Button Content="Email reminder" Command="{Binding RemindCommand}"/>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
 
@@ -158,10 +158,10 @@
                         <DataGridTextColumn Header="Balance" Binding="{Binding Balance, StringFormat=C}" Width="0.8*"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <WrapPanel  Margin="0,8,0,0">
                     <Button Content="Open" Click="DueSoon_DoubleClick"/>
                     <Button Content="Email reminder" Command="{Binding RemindDueSoonCommand}"/>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </Border>
         <Border Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch">

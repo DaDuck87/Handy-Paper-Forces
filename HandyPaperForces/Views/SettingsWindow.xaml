@@ -108,19 +108,19 @@
                                         <Label Content="Company logo (printed on documents)"/>
                                         <Image Source="{Binding LogoPreview}" Height="80" HorizontalAlignment="Left" Margin="0,4,0,6"
                                                Visibility="{Binding LogoPreview, Converter={StaticResource NullToVisibility}}"/>
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel >
                                             <Button Content="Choose logo..." Command="{Binding PickLogoCommand}"/>
                                             <Button Content="Remove logo" Command="{Binding ClearLogoCommand}"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <Label Content="Payment QR code image (Zelle, Venmo...)"/>
                                         <Image Source="{Binding PayQrPreview}" Height="80" HorizontalAlignment="Left" Margin="0,4,0,6"
                                                Visibility="{Binding PayQrPreview, Converter={StaticResource NullToVisibility}}"/>
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel >
                                             <Button Content="Choose QR image..." Command="{Binding PickQrCommand}"/>
                                             <Button Content="Remove QR" Command="{Binding ClearQrCommand}"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </StackPanel>
                                 </Grid>
 
@@ -179,10 +179,10 @@
                                         <DataGridTextColumn Header="Note" Binding="{Binding Note, UpdateSourceTrigger=LostFocus}" Width="1.6*"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <WrapPanel  Margin="0,0,0,8">
                                     <Button Content="+ Add date" Command="{Binding AddDayOffCommand}"/>
                                     <Button Content="Remove date" Command="{Binding RemoveDayOffCommand}"/>
-                                </StackPanel>
+                                </WrapPanel>
                                 <Label Content="Shop hours text printed on invoices (optional)"/>
                                 <TextBox Text="{Binding ShopHours, UpdateSourceTrigger=PropertyChanged}" Height="44" TextWrapping="Wrap" AcceptsReturn="True"/>
 
@@ -231,10 +231,10 @@
                                 <TextBlock Text="Import a database or backup" Style="{StaticResource H2}"/>
                                 <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
                                            Text="Load your data from a file: a backup .zip from this program, a database file (.db / .sqlite), or a .json backup from the earlier version of Handy Paper Forces (for example handy-paper-forces-2026-12-02.json or handy-paper-forces-data.json). Your current data is backed up first and user accounts are kept."/>
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel >
                                     <Button Content="Import database / backup file..." Style="{StaticResource AccentButton}" Command="{Binding ImportDataCommand}"/>
                                     <Button Content="Export everything to a file..." Command="{Binding ExportDataCommand}"/>
-                                </StackPanel>
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
 
@@ -242,11 +242,11 @@
                             <StackPanel>
                                 <TextBlock Text="App updates" Style="{StaticResource H2}"/>
                                 <TextBlock Text="{Binding AppVersion}" Style="{StaticResource Caption}"/>
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel >
                                     <Button Content="Check for updates" Style="{StaticResource AccentButton}" Command="{Binding CheckForUpdateCommand}"/>
                                     <Button Content="Download &amp; install update" Command="{Binding InstallUpdateCommand}"
                                             Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibility}}"/>
-                                </StackPanel>
+                                </WrapPanel>
                                 <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
                             </StackPanel>
                         </Border>
@@ -258,10 +258,10 @@
                                     <Run Text="Current folder:"/> <Run Text="{Binding CurrentFolder, Mode=OneWay}" FontWeight="Bold"/>
                                 </TextBlock>
                                 <TextBlock Style="{StaticResource Caption}" Text="Put the folder in OneDrive, Dropbox or a network share so other people can sign in from their computers. Everyone points the app at the same folder. Use Reload to pick up changes someone else made."/>
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel >
                                     <Button Content="Change storage location" Style="{StaticResource AccentButton}" Command="{Binding ChangeFolderCommand}"/>
                                     <Button Content="Reload from folder" Command="{Binding ReloadCommand}"/>
-                                </StackPanel>
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
 
@@ -271,12 +271,12 @@
                                 <TextBlock Style="{StaticResource Caption}" Text="A backup is saved each day you use the app; the last 30 days are kept. To restore one, select it and click Restore. User accounts are kept, and your current data is backed up first."/>
                                 <TextBlock Text="{Binding LastBackupText}" Style="{StaticResource Caption}"/>
                                 <TextBlock Text="{Binding BackupFolderText, Mode=OneWay}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <WrapPanel  Margin="0,0,0,8">
                                     <Button Content="Back up now" Style="{StaticResource AccentButton}" Command="{Binding BackupNowCommand}"/>
                                     <Button Content="Open backups folder" Command="{Binding OpenBackupsFolderCommand}"/>
                                     <Button Content="Change backup folder" Command="{Binding ChangeBackupFolderCommand}"/>
                                     <Button Content="Restore selected backup" Command="{Binding RestoreBackupCommand}"/>
-                                </StackPanel>
+                                </WrapPanel>
                                 <DataGrid ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" Height="200"
                                           AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                                     <DataGrid.Columns>
@@ -307,11 +307,11 @@
                             <StackPanel>
                                 <TextBlock Text="Trash" Style="{StaticResource H2}"/>
                                 <TextBlock Style="{StaticResource Caption}" Text="Deleted invoices, estimates, work orders, clients, expenses, projects, vendors, parts and more are kept here for 30 days."/>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <WrapPanel  Margin="0,0,0,8">
                                     <Button Content="Restore" Style="{StaticResource AccentButton}" Command="{Binding RestoreTrashCommand}"/>
                                     <Button Content="Delete forever" Command="{Binding DeleteTrashForeverCommand}"/>
                                     <Button Content="Empty trash" Background="#B4232D" Foreground="White" BorderBrush="#B4232D" Command="{Binding EmptyTrashCommand}"/>
-                                </StackPanel>
+                                </WrapPanel>
                                 <DataGrid ItemsSource="{Binding Trash}" SelectedItem="{Binding SelectedTrash}" Height="220"
                                           AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                                     <DataGrid.Columns>
@@ -341,11 +341,11 @@
                             <TextBlock Text="Price list" Style="{StaticResource H2}"/>
                             <TextBlock Style="{StaticResource Caption}" Text="Saved services and materials. Pick them on invoices and estimates with &quot;From price list&quot;. Click a cell to edit it, then Save."/>
                         </StackPanel>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                        <WrapPanel Grid.Row="1"  Margin="0,0,0,8">
                             <Button Content="+ Add item" Command="{Binding AddPriceItemCommand}"/>
                             <Button Content="Delete" Background="#B4232D" Foreground="White" BorderBrush="#B4232D" Command="{Binding DeletePriceItemCommand}"/>
                             <Button Content="Save price list" Style="{StaticResource AccentButton}" Command="{Binding SavePriceListCommand}"/>
-                        </StackPanel>
+                        </WrapPanel>
                         <DataGrid Grid.Row="2" x:Name="PriceGrid" ItemsSource="{Binding PriceList}" SelectedItem="{Binding SelectedPriceItem}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column">
                             <DataGrid.Columns>
@@ -386,9 +386,9 @@
             </TabItem>
         </TabControl>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="2"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Close" Click="Close_Click"/>
             <Button Content="Save &amp; close" Style="{StaticResource AccentButton}" Click="Save_Click" Margin="0"/>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </Window>

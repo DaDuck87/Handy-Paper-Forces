@@ -173,10 +173,10 @@
                 <Expander Header="Payments received" Margin="0,12,0,0" IsExpanded="True"
                           Visibility="{Binding Type, Converter={StaticResource DocTypeEqualsVisibility}, ConverterParameter=Invoice}">
                     <StackPanel Margin="4,8,4,4">
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <WrapPanel  Margin="0,0,0,8">
                             <Button Content="+ Add payment" Command="{Binding AddPaymentCommand}"/>
                             <Button Content="Remove payment" Command="{Binding RemovePaymentCommand}" Background="#B4232D" Foreground="White"/>
-                        </StackPanel>
+                        </WrapPanel>
                         <DataGrid ItemsSource="{Binding Payments}" SelectedItem="{Binding SelectedPayment}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
                                   GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
@@ -213,11 +213,11 @@
                         <TextBlock Text="Save this estimate once before adding attachments." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
                                    Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
                                    Margin="0,0,0,8"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <WrapPanel  Margin="0,0,0,8">
                             <Button Content="+ Add file (PDF / DWG)" Command="{Binding AddAttachmentCommand}"/>
                             <Button Content="Open" Command="{Binding OpenAttachmentCommand}"/>
                             <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D" Foreground="White"/>
-                        </StackPanel>
+                        </WrapPanel>
                         <DataGrid ItemsSource="{Binding Attachments}" SelectedItem="{Binding SelectedAttachment}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="{StaticResource SurfaceBrush}"
                                   GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
@@ -239,10 +239,10 @@
                                Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,4"/>
                         <TextBlock Text="{Binding SignedByName, StringFormat=Signed by: {0}}" FontWeight="SemiBold"
                                    Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibility}}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <WrapPanel  Margin="0,8,0,0">
                             <Button Content="Capture signature" Command="{Binding CaptureSignatureCommand}"/>
                             <Button Content="Clear signature" Command="{Binding ClearSignatureCommand}"/>
-                        </StackPanel>
+                        </WrapPanel>
                     </StackPanel>
                 </Expander>
 
@@ -265,11 +265,11 @@
                        Visibility="{Binding IsInvoice, Converter={StaticResource BoolToVisibility}}"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="3"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Print / PDF" Command="{Binding PrintCommand}" Style="{StaticResource AccentButton}"/>
             <Button Content="Save PDF &amp; email" Command="{Binding SavePdfAndEmailCommand}"/>
             <Button Content="Close" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </Window>

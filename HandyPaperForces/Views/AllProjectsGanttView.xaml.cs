@@ -20,6 +20,7 @@ public partial class AllProjectsGanttView : UserControl
     {
         InitializeComponent();
         Gantt.AllowEditing = true;
+        Gantt.FitToView = true;   // one chart: the whole schedule fits the width and every row shows (no scroll bars)
         Gantt.AllowRowReorder = false;   // rows stay inside their project; order them in the project window
         Gantt.TasksEdited += SaveEdits;
         Gantt.RowDoubleClicked += OpenRow;

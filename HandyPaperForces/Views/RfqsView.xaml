@@ -11,11 +11,11 @@
         <TextBlock Grid.Row="0" Text="RFQs" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
         <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
                    Text="Requests for quotation: ask vendors to price a scope of work, compare their quotes, then award and turn the winner into a purchase order."/>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Grid.Row="2"  Margin="0,0,0,12">
             <Button Content="+ RFQ" Style="{StaticResource AccentButton}" Command="{Binding NewCommand}"/>
             <Button Content="Open" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
-        </StackPanel>
+        </WrapPanel>
         <DataGrid Grid.Row="3" x:Name="Grid" ItemsSource="{Binding Rfqs}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
             <DataGrid.Columns>

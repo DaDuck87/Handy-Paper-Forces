@@ -11,7 +11,7 @@
         <TextBlock Grid.Row="0" Text="{Binding Title}" FontSize="22" FontWeight="Bold"
                    Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Grid.Row="1"  Margin="0,0,0,12">
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
@@ -19,7 +19,7 @@
                     Visibility="{Binding IsEstimates, Converter={StaticResource BoolToVisibility}}"/>
             <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="12,0,0,0" ToolTip="Search client, number, status, job, project"/>
             <TextBlock Text="Search" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,8"/>
-        </StackPanel>
+        </WrapPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Documents}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"

@@ -4,6 +4,15 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.30.3-beta — 2026-12-22
+
+### No scroll bars on schedules and Gantts
+- **All projects schedule is one chart.** Every project's rows sit in a single chart that fits the screen's width and shows every row, with no scroll bars inside it. The page scrolls instead.
+- **The project task list shows every task.** It no longer stops at a fixed height with its own scroll bar. The project page scrolls instead.
+
+### Buttons always on screen
+- **Button rows wrap onto a second line when the window is narrow**, instead of running off the edge. This covers every toolbar and button row in the program (about 85 of them), including the schedule buttons and the Gantt toolbar.
+
 ## v0.30.2-beta — 2026-12-22
 
 ### Gantt PDF

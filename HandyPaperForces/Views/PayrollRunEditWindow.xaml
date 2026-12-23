@@ -68,12 +68,12 @@
         <TextBlock Grid.Row="3" Text="{Binding TotalsText}" FontSize="18" FontWeight="Bold"
                    HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,0"/>
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="4"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Reopen (Admin)" Command="{Binding ReopenCommand}"
                     Visibility="{Binding IsFinalized, Converter={StaticResource BoolToVisibility}}"/>
             <Button Content="Finalize" Command="{Binding FinalizeCommand}" Style="{StaticResource AccentButton}"/>
             <Button Content="Close" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </Window>

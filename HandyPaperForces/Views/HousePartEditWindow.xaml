@@ -74,7 +74,7 @@
                 </StackPanel>
 
                 <StackPanel Margin="0,16,0,0">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <WrapPanel  Margin="0,0,0,8">
                         <TextBlock Text="Bill of materials" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
                         <Button Content="+ Add" Command="{Binding AddBomItemCommand}"/>
                         <Button Content="Edit" Command="{Binding EditBomItemCommand}"/>
@@ -82,7 +82,7 @@
                         <Button Content="Release new revision" Click="Release_Click" Margin="16,0,0,0" ToolTip="Saves the current lines in the revision history and moves this part to the next revision"/>
                         <Button Content="Revision history" Click="History_Click" ToolTip="Compare the current revision with an older one"/>
                         <Button Content="Copy this BOM to..." Click="CopyBom_Click"/>
-                    </StackPanel>
+                    </WrapPanel>
                     <DataGrid ItemsSource="{Binding BomItems}" SelectedItem="{Binding SelectedBomItem}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" Background="{StaticResource SurfaceBrush}"
                               GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="160">
@@ -171,9 +171,9 @@
             </StackPanel>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="1"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Close" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </Window>

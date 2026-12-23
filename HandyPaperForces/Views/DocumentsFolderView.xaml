@@ -11,14 +11,14 @@
         <TextBlock Grid.Row="0" Text="Documents" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
         <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
                    Text="Every invoice, estimate, project form and work order, filed in folders by client (and by project). Double-click an item to open it. Type in the search box and the matching folders open on their own."/>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
+        <WrapPanel Grid.Row="2"  Margin="0,0,0,10">
             <TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource MutedBrush}"/>
             <TextBox x:Name="SearchBox" Width="320" TextChanged="SearchBox_TextChanged"/>
             <Button Content="Expand all" Margin="10,0,0,0" Click="Expand_Click"/>
             <Button Content="Collapse all" Click="Collapse_Click"/>
             <Button Content="Refresh" Click="Refresh_Click"/>
             <TextBlock x:Name="Hint" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}"/>
-        </StackPanel>
+        </WrapPanel>
         <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6">
             <TreeView x:Name="Tree" BorderThickness="0" Padding="6" MouseDoubleClick="Tree_MouseDoubleClick" KeyDown="Tree_KeyDown"/>
         </Border>

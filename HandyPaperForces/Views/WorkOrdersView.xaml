@@ -18,13 +18,13 @@
             <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding CompletedThisMonth, Mode=OneWay}" Style="{StaticResource MetricNum}"/><TextBlock Text="Completed this month" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
         </WrapPanel>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Grid.Row="2"  Margin="0,0,0,12">
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
             <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="230" Margin="12,0,8,0" ToolTip="Search number, customer, job, assigned"/>
             <ComboBox ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding StatusFilter}" Width="130"/>
-        </StackPanel>
+        </WrapPanel>
 
         <DataGrid Grid.Row="3" ItemsSource="{Binding WorkOrders}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"

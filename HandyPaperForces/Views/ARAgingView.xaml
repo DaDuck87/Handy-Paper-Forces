@@ -25,12 +25,12 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,8">
+        <WrapPanel Grid.Row="3"  Margin="0,0,0,8">
             <TextBlock Text="Overdue / open invoices" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,16,0"/>
             <Button Content="Refresh" Command="{Binding RefreshCommand}"/>
             <Button Content="Draft reminder email..." Command="{Binding DraftReminderCommand}"/>
             <Button Content="Print / PDF" Click="Print_Click"/>
-        </StackPanel>
+        </WrapPanel>
 
         <DataGrid Grid.Row="4" x:Name="InvoiceGrid" ItemsSource="{Binding Invoices}" SelectedItem="{Binding Selected}"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"

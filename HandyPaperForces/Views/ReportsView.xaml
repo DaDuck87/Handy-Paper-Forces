@@ -8,12 +8,12 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" Margin="0,0,0,10">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <WrapPanel DockPanel.Dock="Right" >
                 <TextBlock Text="Year" VerticalAlignment="Center" Margin="0,0,6,8"/>
                 <ComboBox x:Name="YearBox" Width="90" SelectionChanged="Year_Changed"/>
                 <Button Content="Print / PDF" Click="Pdf_Click" Margin="8,0,8,8"/>
                 <Button Content="Export CSV" Style="{StaticResource AccentButton}" Click="Csv_Click" Margin="0,0,0,8"/>
-            </StackPanel>
+            </WrapPanel>
             <StackPanel>
                 <TextBlock Text="Reports" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
                 <TextBlock Text="Pick a report to view it here, or export it as a CSV file that opens in Excel." Foreground="{StaticResource MutedBrush}"/>

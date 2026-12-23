@@ -11,11 +11,11 @@
         </Grid.RowDefinitions>
 
         <DockPanel Grid.Row="0" Margin="0,0,0,6">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <WrapPanel DockPanel.Dock="Right" >
                 <Button Content="&#x2190; Previous" Click="Prev_Click"/>
                 <Button Content="Today" Click="Today_Click"/>
                 <Button Content="Next &#x2192;" Click="Next_Click" Margin="0"/>
-            </StackPanel>
+            </WrapPanel>
             <TextBlock x:Name="MonthTitle" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
         </DockPanel>
         <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"

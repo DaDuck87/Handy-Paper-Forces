@@ -11,13 +11,13 @@
         <TextBlock Grid.Row="0" Text="System Types" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
         <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
                    Text="The systems you build (Signature, Perfect Fit...). Each row is that system's default: picking it on a time estimate fills in these numbers. Click a cell to change it, then Save. You can also set a default straight from an estimate with &quot;Save as default&quot;. Which components belong to a system is set on each component (Manufacturing &gt; Components)."/>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Grid.Row="2"  Margin="0,0,0,12">
             <Button Content="+ System" Command="{Binding AddCommand}"/>
             <Button Content="&#x2191; Up" Command="{Binding MoveUpCommand}"/>
             <Button Content="&#x2193; Down" Command="{Binding MoveDownCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
             <Button Content="Save" Style="{StaticResource AccentButton}" Click="Save_Click"/>
-        </StackPanel>
+        </WrapPanel>
         <DataGrid Grid.Row="3" x:Name="Grid" ItemsSource="{Binding Systems}" SelectedItem="{Binding Selected}"
                   AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column">
             <DataGrid.Columns>

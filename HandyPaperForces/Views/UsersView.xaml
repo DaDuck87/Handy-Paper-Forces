@@ -11,11 +11,11 @@
         <TextBlock Grid.Row="0" Text="Users" FontSize="22" FontWeight="Bold"
                    Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Grid.Row="1"  Margin="0,0,0,12">
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
-        </StackPanel>
+        </WrapPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Users}" SelectedItem="{Binding Selected}"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"

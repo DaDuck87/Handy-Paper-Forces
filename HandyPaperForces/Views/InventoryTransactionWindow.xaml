@@ -45,9 +45,9 @@
                 <TextBox x:Name="ReasonBox"/>
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="1"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Cancel" Click="Cancel_Click"/>
             <Button Content="Post transaction" Style="{StaticResource AccentButton}" Click="Post_Click"/>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </Window>

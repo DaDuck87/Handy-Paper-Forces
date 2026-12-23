@@ -39,10 +39,10 @@
                     <DataGridTextColumn Header="% of pieces" Binding="{Binding SharePercent, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <WrapPanel  Margin="0,0,0,6">
                 <Button Content="+ Add step" Command="{Binding AddStepCommand}"/>
                 <Button Content="Remove step" Command="{Binding RemoveStepCommand}"/>
-            </StackPanel>
+            </WrapPanel>
             <Label Content="Total minutes per piece"/>
             <TextBox Text="{Binding MinutesPerUnit, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsReadOnly="{Binding TotalIsComputed, Mode=OneWay}"
                      ToolTip="With steps listed, this is their total; without steps, type the whole time here."/>
@@ -80,9 +80,9 @@
         </StackPanel>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="1"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Cancel" Click="Cancel_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </Window>

@@ -7,23 +7,23 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" Margin="0,0,0,8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <WrapPanel DockPanel.Dock="Right" >
                 <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" ToolTip="Search name, phone, email, address"/>
                 <Button Content="Import CSV" Command="{Binding ImportCommand}" Margin="8,0,8,8"/>
                 <Button Content="CSV template" Command="{Binding TemplateCommand}" Margin="0,0,0,8"/>
-            </StackPanel>
+            </WrapPanel>
             <TextBlock Text="Clients" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
         </DockPanel>
         <TabControl Grid.Row="1">
             <TabItem Header="Clients">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <WrapPanel  Margin="0,0,0,10">
                         <Button Content="+ Client" Style="{StaticResource AccentButton}" Command="{Binding NewCommand}"/>
                         <Button Content="View" Command="{Binding ViewCommand}"/>
                         <Button Content="Edit" Command="{Binding EditCommand}"/>
                         <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
-                    </StackPanel>
+                    </WrapPanel>
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Clients}" SelectedItem="{Binding Selected}" MouseDoubleClick="Grid_MouseDoubleClick"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                         <DataGrid.Columns>

@@ -78,7 +78,7 @@
                 <Label Content="Split over days"/>
                 <TextBlock FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,4"
                            Text="Do this task in separate parts on different days: each part has its own day, start time and hours (inside that day's shop hours). The task's length is the total of its parts, and moving the task moves all its parts together. Join it back into one block any time."/>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <WrapPanel  Margin="0,0,0,6">
                     <TextBlock Text="Split evenly over" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBox x:Name="SplitDaysBox" Width="50" Text="2"/>
                     <TextBlock Text="days" VerticalAlignment="Center" Margin="6,0,8,0"/>
@@ -86,7 +86,7 @@
                     <Button Content="+ Add part" Click="AddPart_Click"/>
                     <Button Content="Remove part" Click="RemovePart_Click"/>
                     <Button Content="Join back into one block" Click="JoinParts_Click"/>
-                </StackPanel>
+                </WrapPanel>
                 <DataGrid x:Name="PartsGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" MaxHeight="170" Margin="0,0,0,4">
                     <DataGrid.Columns>
@@ -131,9 +131,9 @@
         </StackPanel>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="1"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Cancel" Click="Cancel_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </Window>

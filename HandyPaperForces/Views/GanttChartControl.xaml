@@ -4,7 +4,7 @@
     <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Background="{StaticResource SurfaceBrush}">
         <DockPanel>
             <!-- Old Gantt controls: chart scale, Today, Fit all, Pop out -->
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,6,6,2">
+            <WrapPanel DockPanel.Dock="Top"  Margin="6,6,6,2">
                 <TextBlock Text="Chart scale" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"/>
                 <ComboBox x:Name="ScaleBox" Width="110" SelectionChanged="Scale_Changed">
                     <ComboBoxItem Content="Fit all" IsSelected="True"/>
@@ -26,7 +26,7 @@
                 </ComboBox>
                 <Button Content="Today" Click="Today_Click" Margin="6,0,0,0" ToolTip="Scroll the chart to today"/>
                 <Button x:Name="PopOutButton" Content="Pop out" Click="PopOut_Click" Margin="6,0,0,0" ToolTip="Open the Gantt in its own window"/>
-            </StackPanel>
+            </WrapPanel>
             <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                 <Canvas x:Name="RootCanvas" Background="{StaticResource SurfaceBrush}"/>
             </ScrollViewer>

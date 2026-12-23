@@ -12,11 +12,11 @@
         <TextBlock Grid.Row="0" Text="Recurring invoices" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
         <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
                    Text="A draft invoice is created automatically when the next date arrives (checked each time the program opens, or with Generate due now). Pick a row to change how often it repeats, its next date, or to stop it."/>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Grid.Row="2"  Margin="0,0,0,12">
             <Button Content="Open invoice" Click="Open_Click"/>
             <Button Content="Generate due now" Click="Generate_Click"/>
             <Button Content="Stop repeating" Background="#B4232D" Foreground="White" Click="Stop_Click"/>
-        </StackPanel>
+        </WrapPanel>
         <DataGrid Grid.Row="3" x:Name="Grid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
                   SelectionChanged="Grid_SelectionChanged" MouseDoubleClick="Grid_MouseDoubleClick">
             <DataGrid.Columns>

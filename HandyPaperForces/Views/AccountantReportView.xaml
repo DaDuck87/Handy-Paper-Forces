@@ -12,14 +12,14 @@
         <TextBlock Grid.Row="0" Text="Accountant Report" FontSize="22" FontWeight="Bold"
                    Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
+        <WrapPanel Grid.Row="1"  Margin="0,0,0,12" VerticalAlignment="Center">
             <TextBlock Text="From:" VerticalAlignment="Center" Margin="0,0,6,0"/>
             <DatePicker SelectedDate="{Binding DateFrom}" Width="130"/>
             <TextBlock Text="To:" VerticalAlignment="Center" Margin="12,0,6,0"/>
             <DatePicker SelectedDate="{Binding DateTo}" Width="130"/>
             <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="16,0,0,0"/>
             <Button Content="Export to PDF" Command="{Binding ExportPdfCommand}" Style="{StaticResource AccentButton}"/>
-        </StackPanel>
+        </WrapPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding ExpensesByCategory}"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"

@@ -25,12 +25,12 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="20">
             <DockPanel Margin="0,0,0,12">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <WrapPanel DockPanel.Dock="Right" >
                     <Button Content="&#x2190;" Click="Prev_Click"/>
                     <ComboBox x:Name="MonthBox" Width="130" SelectionChanged="Period_Changed"/>
                     <ComboBox x:Name="YearBox" Width="90" Margin="8,0,8,8" SelectionChanged="Period_Changed"/>
                     <Button Content="&#x2192;" Click="Next_Click" Margin="0"/>
-                </StackPanel>
+                </WrapPanel>
                 <StackPanel>
                     <TextBlock Text="FINANCIAL TRACKING" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
                     <TextBlock Text="Money overview" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
