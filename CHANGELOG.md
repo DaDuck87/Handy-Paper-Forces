@@ -4,6 +4,26 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.30.0-beta — 2026-12-22
+
+### Gantt back to the old style
+- **Each task is drawn as the hours actually worked on each day.** A task that runs over several days shows one short block per working day, from the time it starts to shop close, and from shop open to the time it ends. Each block has small end marks. Nights, weekends and days off between them show as a dotted line. This works for both day tasks and hour tasks, at every chart scale.
+- **Each task's name shows to the right of its bar**, as well as in the name column.
+- **Dependency lines are back.** A grey line with an arrow runs from the end of each task to the start of the task that waits on it.
+- Taller rows (26 pixels), so bars, names and lines have room.
+- Orange end marks show tasks on the critical path, and red end marks show late tasks.
+- The printed and PDF Gantt uses the same style.
+
+### Print every Gantt scale
+- **New "Print scale" box on the Gantt toolbar:** Same as chart, Fit all, Hour, Day, Week, Month or Quarter. Print and Save PDF use the scale you pick.
+- Hour scale prints hour marks over each day's shop hours.
+- A scale too wide for one page carries on over more pages, a stretch of dates per page. The page title shows "dates part X of Y".
+- Weekends and days off are shaded on Hour, Day and Week printouts.
+
+### Windows centered
+- **Every window now opens centered on its screen.** A window still shrinks to fit if it's bigger than the screen.
+- The project's task list and Gantt sit centered on the project page instead of hugging the left side.
+
 ## v0.29.1-beta — 2026-12-22
 
 ### Project schedule and Gantt

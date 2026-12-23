@@ -26,6 +26,8 @@ public static class WindowFit
             var area = WorkAreaFor(w);
             if (area.IsEmpty || area.Width < 200 || area.Height < 200) return;
             var r = Fit(new Rect(w.Left, w.Top, w.ActualWidth > 0 ? w.ActualWidth : w.Width, w.ActualHeight > 0 ? w.ActualHeight : w.Height), area);
+            // Every window opens centered on its screen.
+            r = new Rect(area.Left + (area.Width - r.Width) / 2, area.Top + (area.Height - r.Height) / 2, r.Width, r.Height);
             if (double.IsNaN(r.Width) || double.IsNaN(r.Height)) return;
             if (r.Height < (w.ActualHeight > 0 ? w.ActualHeight : w.Height) - 0.5)
             {

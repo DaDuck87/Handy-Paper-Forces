@@ -23,7 +23,7 @@ namespace HandyPaperForces.Views;
 public partial class GanttChartControl : UserControl
 {
     private double _dayWidth = 22;
-    private const double RowHeight = 18;
+    private const double RowHeight = 26;
     private const double LabelWidth = 200;
     private const double HeaderHeight = 34;
 
@@ -77,13 +77,13 @@ public partial class GanttChartControl : UserControl
             1 => 40, 2 => 16, 3 => 5, 4 => 2,   // old Day / Week / Month / Quarter scales (pixels per day)
             5 => 288,                           // Hour: 12 px per hour
             _ => FitToView && FitWidth() > LabelWidth + 100
-                    ? Math.Max(1.5, (FitWidth() - LabelWidth - 24) / totalDays)          // the whole schedule fits the width
+                    ? Math.Max(1.5, (FitWidth() - LabelWidth - 130) / totalDays)          // the whole schedule fits the width
                     : totalDays > 240 ? 6 : totalDays > 120 ? 10 : totalDays > 60 ? 16 : 22,
         };
         _minDate = minDate;
 
         double bodyH = rows.Count * RowHeight;
-        RootCanvas.Width = LabelWidth + totalDays * _dayWidth + 20;
+        RootCanvas.Width = LabelWidth + totalDays * _dayWidth + 126;   // room for the last task's name beside its bar
         RootCanvas.Height = HeaderHeight + bodyH + 10;
         double X(DateTime d) => LabelWidth + (d.Date - minDate).Days * _dayWidth;
         double XT(DateTime t) => LabelWidth + (t - minDate).TotalDays * _dayWidth;   // exact (time of day counts)
@@ -145,6 +145,8 @@ public partial class GanttChartControl : UserControl
         }
 
         var accent = Res("AccentBrush");
+        var rowStart = Enumerable.Repeat(double.NaN, rows.Count).ToArray();
+        var rowEnd = Enumerable.Repeat(double.NaN, rows.Count).ToArray();
         for (int i = 0; i < rows.Count; i++)
         {
             var t = rows[i];
@@ -164,7 +166,7 @@ public partial class GanttChartControl : UserControl
                     head.ToolTip = "Double-click to open this project";
                     head.MouseLeftButtonDown += (_, me) => { if (me.ClickCount == 2) { me.Handled = true; RowDoubleClicked?.Invoke(headRow); } };
                 }
-                Add(head, 6, y + 1);
+                Add(head, 6, y + 5);
                 continue;
             }
 
@@ -185,12 +187,12 @@ public partial class GanttChartControl : UserControl
                 var lblRow = t;
                 lbl.MouseLeftButtonDown += (_, me) => { if (me.ClickCount == 2) { me.Handled = true; RowDoubleClicked?.Invoke(lblRow); } };
             }
-            Add(lbl, 4 + t.Indent * 14, y + 1);
+            Add(lbl, 4 + t.Indent * 14, y + 5);
 
             // Several bars on one row: a task split over days, or the all-projects "same task" view.
-            if (t.Segments.Count > 0)
+            if (t.Segments.Count > 0 && t.Source is not ProjectTaskViewModel)
             {
-                bool split = t.Source is ProjectTaskViewModel;
+                bool split = false;
                 double prevRight = double.NaN;
                 foreach (var g in t.Segments.OrderBy(g => g.Start))
                 {
@@ -242,6 +244,7 @@ public partial class GanttChartControl : UserControl
                     Fill = t.Percent >= 100 ? Done : Res("BrandBrush"), Stroke = outline, StrokeThickness = outline == null ? 0 : 2, ToolTip = t.Tip,
                 };
                 RootCanvas.Children.Add(dia);
+                rowStart[i] = cx - s; rowEnd[i] = cx + s;
                 if (AllowEditing && t.Source is ProjectTaskViewModel)
                 {
                     var rowIndex = i;
@@ -267,42 +270,104 @@ public partial class GanttChartControl : UserControl
                 var phFill = Hex(t.Color) ?? Res("BrandBrush");
                 var ph = new Rectangle { Width = bw, Height = 6, Fill = phFill, ToolTip = t.Tip };
                 Canvas.SetLeft(ph, bx);
-                Canvas.SetTop(ph, y + 4);
+                Canvas.SetTop(ph, y + 10);
                 RootCanvas.Children.Add(ph);
                 foreach (var ex in new[] { bx, bx + bw - 5 })
                 {
-                    var cap = new Rectangle { Width = 5, Height = 11, Fill = phFill };
+                    var cap = new Rectangle { Width = 5, Height = 13, Fill = phFill };
                     Canvas.SetLeft(cap, ex);
-                    Canvas.SetTop(cap, y + 4);
+                    Canvas.SetTop(cap, y + 8);
                     RootCanvas.Children.Add(cap);
                 }
                 continue;
             }
 
-            var bar = new Rectangle
+            // Old-style task bar: one short block per working day for the hours actually worked, with
+            // end caps, and a dotted line (....) over nights, weekends, days off and gaps between parts.
+            var pieces = t.WorkPieces();
+            if (pieces.Count > 0)
             {
-                Width = bw, Height = RowHeight - 6, Fill = Hex(t.Color) ?? StatusBrush(t) ?? accent, Opacity = 0.85, RadiusX = 3, RadiusY = 3, ToolTip = t.Tip,
-                Stroke = outline, StrokeThickness = outline == null ? 0 : 2,
-            };
-            Canvas.SetLeft(bar, bx);
-            Canvas.SetTop(bar, y + 3);
-            RootCanvas.Children.Add(bar);
-            if (AllowEditing && t.Source is ProjectTaskViewModel)
+                bx = XT(pieces[0].S);
+                bw = Math.Max(4, XT(pieces[^1].E) - bx);
+            }
+            rowStart[i] = bx; rowEnd[i] = bx + bw;
+            var fillBrush = Hex(t.Color) ?? StatusBrush(t) ?? Res("MutedBrush");
+            var capBrush = t.Late ? Red : t.Critical ? Orange : fillBrush;
+            var grp = new Canvas { Width = bw, Height = RowHeight, Background = Brushes.Transparent, ToolTip = t.Tip };
+            double mid = RowHeight / 2;
+            double prevR = double.NaN;
+            foreach (var (ps, pe) in pieces.Count > 0 ? pieces : new List<(DateTime S, DateTime E)> { (t.Start, t.End) })
             {
-                var rowIndex = i;
-                bar.Cursor = System.Windows.Input.Cursors.SizeAll;
-                bar.ToolTip = t.Tip + "\n(drag to move, drag the right end to change the length)";
-                bar.MouseMove += (_, me) => { if (_drag == null) bar.Cursor = me.GetPosition(bar).X > bar.Width - 7 ? System.Windows.Input.Cursors.SizeWE : System.Windows.Input.Cursors.SizeAll; };
-                bar.MouseLeftButtonDown += (_, me) => BeginDrag(me, me.GetPosition(bar).X > bar.Width - 7 ? "resize" : "move", rowIndex, bar);
+                double px = XT(ps) - bx, pw = Math.Max(2, XT(pe) - XT(ps));
+                if (pieces.Count == 0) { px = 0; pw = bw; }
+                if (!double.IsNaN(prevR) && px > prevR + 1)
+                    grp.Children.Add(new Line
+                    {
+                        X1 = prevR + 1, X2 = px - 1, Y1 = mid, Y2 = mid, Stroke = muted, StrokeThickness = 2,
+                        StrokeDashArray = new DoubleCollection { 0.1, 2.6 }, StrokeDashCap = PenLineCap.Round,
+                        StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false,
+                    });
+                var body = new Rectangle { Width = pw, Height = 8, Fill = fillBrush, Opacity = 0.9, IsHitTestVisible = false };
+                Canvas.SetLeft(body, px); Canvas.SetTop(body, mid - 4);
+                grp.Children.Add(body);
+                foreach (var cx in new[] { px, px + pw - 3 })
+                {
+                    var cap = new Rectangle { Width = 3, Height = 14, Fill = capBrush, RadiusX = 1.5, RadiusY = 1.5, IsHitTestVisible = false };
+                    Canvas.SetLeft(cap, cx); Canvas.SetTop(cap, mid - 7);
+                    grp.Children.Add(cap);
+                }
+                prevR = px + pw;
             }
             if (t.Percent > 0)
             {
-                var prog = new Rectangle { Width = bw * Math.Min(100, t.Percent) / 100.0, Height = 5, Fill = Done, RadiusX = 2, RadiusY = 2, IsHitTestVisible = false };
-                Canvas.SetLeft(prog, bx);
-                Canvas.SetTop(prog, y + RowHeight - 11);
-                RootCanvas.Children.Add(prog);
+                var prog = new Rectangle { Width = bw * Math.Min(100, t.Percent) / 100.0, Height = 3, Fill = Done, IsHitTestVisible = false };
+                Canvas.SetLeft(prog, 0); Canvas.SetTop(prog, mid + 6);
+                grp.Children.Add(prog);
+            }
+            Canvas.SetLeft(grp, bx);
+            Canvas.SetTop(grp, y);
+            RootCanvas.Children.Add(grp);
+            // Name next to the bar, like the old chart.
+            Add(new TextBlock { Text = t.Label, FontSize = 11, Foreground = muted, IsHitTestVisible = false }, bx + bw + 5, y + mid - 8);
+            if (AllowEditing && t.Source is ProjectTaskViewModel task0 && !task0.IsSplit)
+            {
+                var rowIndex = i;
+                grp.Cursor = System.Windows.Input.Cursors.SizeAll;
+                grp.ToolTip = t.Tip + "\n(click for details · drag to move · drag the right end to change the length)";
+                grp.MouseMove += (_, me) => { if (_drag == null) grp.Cursor = me.GetPosition(grp).X > grp.Width - 7 ? System.Windows.Input.Cursors.SizeWE : System.Windows.Input.Cursors.SizeAll; };
+                grp.MouseLeftButtonDown += (_, me) => BeginDrag(me, me.GetPosition(grp).X > grp.Width - 7 ? "resize" : "move", rowIndex, grp);
+            }
+            else if (t.Source is ProjectTaskViewModel && BarClicked != null)
+            {
+                var clickRow = t;
+                grp.Cursor = System.Windows.Input.Cursors.Hand;
+                grp.ToolTip = t.Tip + "\n(click for details)";
+                grp.MouseLeftButtonUp += (_, me) => { me.Handled = true; BarClicked?.Invoke(clickRow); };
             }
         }
+
+        // Dependency lines: from the end of the task waited on, down to the start of the task that waits.
+        for (int i = 0; i < rows.Count; i++)
+            foreach (var (p, type) in rows[i].Preds)
+            {
+                if (p < 0 || p >= rows.Count || double.IsNaN(rowEnd[p]) || double.IsNaN(rowStart[i])) continue;
+                double x1 = type is "SS" or "SF" ? rowStart[p] : rowEnd[p];
+                double x2 = type is "FF" or "SF" ? rowEnd[i] : rowStart[i];
+                double y1 = HeaderHeight + p * RowHeight + RowHeight / 2, y2 = HeaderHeight + i * RowHeight + RowHeight / 2;
+                double down = y2 > y1 ? -7 : 7;
+                var path = new Polyline
+                {
+                    Points = new PointCollection { new(x1, y1), new(x1 + 4, y1), new(x1 + 4, y2 + down), new(x1 + 4, y2), new(x2 - 1, y2) },
+                    Stroke = muted, StrokeThickness = 1, Opacity = 0.8, IsHitTestVisible = false,
+                };
+                if (x2 < x1 + 8) path.Points = new PointCollection { new(x1, y1), new(x1 + 4, y1), new(x1 + 4, y2 - (y2 > y1 ? 7 : -7)), new(x2 - 6, y2 - (y2 > y1 ? 7 : -7)), new(x2 - 6, y2), new(x2 - 1, y2) };
+                RootCanvas.Children.Add(path);
+                RootCanvas.Children.Add(new Polygon
+                {
+                    Points = new PointCollection { new(x2, y2), new(x2 - 5, y2 - 3), new(x2 - 5, y2 + 3) },
+                    Fill = muted, Opacity = 0.8, IsHitTestVisible = false,
+                });
+            }
 
         // Today line
         if (DateTime.Today >= minDate && DateTime.Today <= maxDate)
@@ -518,6 +583,7 @@ public partial class GanttChartControl : UserControl
             Content = chart, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterScreen, Background = Res("BgBrush"),
         };
         chart.ScaleBox.SelectedIndex = ScaleBox.SelectedIndex;
+        chart.PrintScaleBox.SelectedIndex = PrintScaleBox.SelectedIndex;
         chart.RenderRows(_lastRows, _emptyText);
         w.Show();
     }
@@ -527,8 +593,19 @@ public partial class GanttChartControl : UserControl
     {
         var safe = string.Concat(title.Select(c => char.IsLetterOrDigit(c) ? c : '-'));
         var path = System.IO.Path.Combine(AppDbContext.PdfFolder, $"Gantt-{safe}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
-        HandyPaperForces.Services.GanttPdfSheet.Generate(path, title, _lastRows);
+        HandyPaperForces.Services.GanttPdfSheet.Generate(path, title, _lastRows, PrintScale());
         return path;
+    }
+
+    /// <summary>The scale picked under "Print scale" ("Same as chart" follows the chart scale box).</summary>
+    public string PrintScale()
+    {
+        static string Chart(int i) => i switch { 1 => "day", 2 => "week", 3 => "month", 4 => "quarter", 5 => "hour", _ => "fit" };
+        return (PrintScaleBox?.SelectedIndex ?? 0) switch
+        {
+            1 => "fit", 2 => "hour", 3 => "day", 4 => "week", 5 => "month", 6 => "quarter",
+            _ => Chart(ScaleBox?.SelectedIndex ?? 0),
+        };
     }
 
     /// <summary>Print: opens the printable Gantt sheet (same layout as the old app's printed Gantt) so it can be printed from the PDF viewer.</summary>

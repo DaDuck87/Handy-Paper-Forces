@@ -14,6 +14,16 @@
                     <ComboBoxItem Content="Quarter"/>
                     <ComboBoxItem Content="Hour"/>
                 </ComboBox>
+                <TextBlock Text="Print scale" VerticalAlignment="Center" Margin="12,0,6,0" Foreground="{StaticResource MutedBrush}"/>
+                <ComboBox x:Name="PrintScaleBox" Width="130" ToolTip="Scale used when the Gantt is printed or saved as a PDF. Scales too wide for one page carry on over more pages.">
+                    <ComboBoxItem Content="Same as chart" IsSelected="True"/>
+                    <ComboBoxItem Content="Fit all"/>
+                    <ComboBoxItem Content="Hour"/>
+                    <ComboBoxItem Content="Day"/>
+                    <ComboBoxItem Content="Week"/>
+                    <ComboBoxItem Content="Month"/>
+                    <ComboBoxItem Content="Quarter"/>
+                </ComboBox>
                 <Button Content="Today" Click="Today_Click" Margin="6,0,0,0" ToolTip="Scroll the chart to today"/>
                 <Button x:Name="PopOutButton" Content="Pop out" Click="PopOut_Click" Margin="6,0,0,0" ToolTip="Open the Gantt in its own window"/>
             </StackPanel>

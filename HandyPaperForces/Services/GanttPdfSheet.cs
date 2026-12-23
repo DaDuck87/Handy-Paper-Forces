@@ -35,6 +35,34 @@ namespace HandyPaperForces.Views
         public DateTime? EndAt { get; set; }
         /// <summary>Several bars on one row (all-projects view: the same task in different projects).</summary>
         public List<GanttSegment> Segments { get; } = new();
+
+        /// <summary>The stretches of time actually worked, one per working day (old-style bars): shop hours
+        /// only, nights, weekends and days off left out. Empty for headers and milestones.</summary>
+        public List<(DateTime S, DateTime E)> WorkPieces()
+        {
+            var result = new List<(DateTime, DateTime)>();
+            if (Kind is "header" or "milestone") return result;
+            var spans = new List<(DateTime, DateTime)>();
+            static (DateTime, DateTime) Whole(DateTime a, DateTime b)
+                => (a.Date + HandyPaperForces.Models.ShopCalendar.OpenOn(a), b.Date + HandyPaperForces.Models.ShopCalendar.CloseOn(b));
+            if (Segments.Count > 0)
+                foreach (var g in Segments)
+                    spans.Add(g.Start.TimeOfDay == TimeSpan.Zero && g.End.TimeOfDay == TimeSpan.Zero ? Whole(g.Start, g.End) : (g.Start, g.End));
+            else if (StartAt is DateTime sa && EndAt is DateTime ea) spans.Add((sa, ea));
+            else spans.Add(Whole(Start, End));
+            foreach (var (s, e) in spans)
+                for (var day = s.Date; day <= e.Date && result.Count < 2000; day = day.AddDays(1))
+                {
+                    if (!HandyPaperForces.Models.ShopCalendar.IsWorkDay(day)) continue;
+                    var ps = day + HandyPaperForces.Models.ShopCalendar.OpenOn(day);
+                    var pe = day + HandyPaperForces.Models.ShopCalendar.CloseOn(day);
+                    if (s > ps) ps = s;
+                    if (e < pe) pe = e;
+                    if (pe > ps) result.Add((ps, pe));
+                }
+            result.Sort((x, y) => x.Item1.CompareTo(y.Item1));
+            return result;
+        }
     }
 
     public record GanttSegment(DateTime Start, DateTime End, string Color, string Tip);
@@ -71,10 +99,16 @@ namespace HandyPaperForces.Services
         /// <summary>The old "Fit all" scale for the project's span.</summary>
         public static string ZoomFor(int days) => days <= 21 ? "day" : days <= 140 ? "week" : days <= 700 ? "month" : "quarter";
 
-        public static void Generate(string path, string title, IList<GanttRow> rows)
+        /// <summary>Points per day on the printout for each chart scale ("fit" = whole schedule on one page width).</summary>
+        public static double PpdFor(string zoom, int totDays) => zoom switch
+        {
+            "hour" => 255, "day" => 30, "week" => 12, "month" => 4, "quarter" => 1.4, _ => CW / Math.Max(1, totDays),
+        };
+
+        public static void Generate(string path, string title, IList<GanttRow> rows, string scale = "fit")
         {
             Paper.Setup();
-            var pages = Pages(title, rows);
+            var pages = Pages(title, rows, scale);
             QuestPDF.Fluent.Document.Create(doc =>
             {
                 foreach (var (svg, w, h) in pages)
@@ -86,16 +120,33 @@ namespace HandyPaperForces.Services
             }).GeneratePdfSafely(path);
         }
 
-        public static List<(string Svg, double W, double H)> Pages(string title, IList<GanttRow> rows)
+        public static List<(string Svg, double W, double H)> Pages(string title, IList<GanttRow> rows, string scale = "fit")
         {
             var dated = rows.Where(r => r.Kind != "header").ToList();
             var today = DateTime.Today;
             DateTime d0 = dated.Count > 0 ? dated.Min(r => r.Start).Date : today, d1 = dated.Count > 0 ? dated.Max(r => r.End).Date.AddDays(1) : today.AddDays(1);
             if (d1 <= d0) d1 = d0.AddDays(1);
             var totDays = (d1 - d0).Days;
-            var zoom = ZoomFor(totDays);
-            double ppd = CW / totDays;
+            scale = (scale ?? "fit").ToLowerInvariant();
+            var zoom = scale is "hour" or "day" or "week" or "month" or "quarter" ? scale : ZoomFor(totDays);
+            double ppd = PpdFor(scale == zoom ? zoom : "fit", totDays);
+            if (totDays * ppd < CW) ppd = CW / totDays;            // a short schedule still fills the page width
+            // A scale too wide for one page continues on further pages, a slice of dates per page.
+            int sliceDays = Math.Max(1, (int)Math.Floor(CW / ppd + 1e-9));
+            var allD0 = d0; var allD1 = d1;
+            var slices = new List<(DateTime A, DateTime B)>();
+            for (var a = allD0; a < allD1; a = a.AddDays(sliceDays)) slices.Add((a, a.AddDays(sliceDays) < allD1 ? a.AddDays(sliceDays) : allD1));
+            if (slices.Count > 60) { ppd = CW / totDays; slices = new() { (allD0, allD1) }; zoom = ZoomFor(totDays); }   // never hundreds of pages
+            var result = new List<(string, double, double)>();
+            for (int n = 0; n < slices.Count; n++)
+                result.AddRange(SlicePages(title, rows, slices[n].A, slices[n].B, ppd, zoom, today, slices.Count > 1 ? $"part {n + 1} of {slices.Count}" : null));
+            return result;
+        }
+
+        private static List<(string Svg, double W, double H)> SlicePages(string title, IList<GanttRow> rows, DateTime d0, DateTime d1, double ppd, string zoom, DateTime today, string? part)
+        {
             double X(DateTime d) => LBL + (d.Date - d0).TotalDays * ppd;
+            double XT(DateTime t) => LBL + (t - d0).TotalDays * ppd;
 
             double rowsAvail = PAGEH - HDR, RH; int per;
             var maxPerPage = Math.Max(1, (int)Math.Floor(rowsAvail / MINRH));
@@ -105,14 +156,15 @@ namespace HandyPaperForces.Services
             for (int i = 0; i < rows.Count; i += per) chunks.Add(Enumerable.Range(i, Math.Min(per, rows.Count - i)).ToList());
             if (chunks.Count == 0) chunks.Add(new List<int>());
             var range = $"{d0:yyyy-MM-dd} to {d1.AddDays(-1):yyyy-MM-dd}";
-            bool fine = zoom is "day" or "week";
+            bool fine = zoom is "day" or "week" or "hour";
             bool fineNum = ppd >= 12 && zoom != "week";
 
             var major = new List<(DateTime d, string label, bool minor)>();
             for (var d = d0; d < d1; d = d.AddDays(1))
             {
                 bool first = d == d0;
-                if (zoom == "day" && (d.Day == 1 || first)) major.Add((d, $"{Mon[d.Month - 1]} {d.Year}", false));
+                if (zoom == "hour") major.Add((d, $"{d:ddd} {Mon[d.Month - 1]} {d.Day}", false));
+                else if (zoom == "day" && (d.Day == 1 || first)) major.Add((d, $"{Mon[d.Month - 1]} {d.Year}", false));
                 else if (zoom == "week" && (d.DayOfWeek == DayOfWeek.Monday || first)) major.Add((d, $"{Mon[d.Month - 1]} {d.Day}", true));
                 else if (zoom == "month" && (d.Day == 1 || first)) major.Add((d, $"{Mon[d.Month - 1]} {d.Year}", false));
                 else if (zoom == "quarter" && ((d.Month % 3 == 1 && d.Day == 1) || first)) major.Add((d, $"Q{(d.Month - 1) / 3 + 1} {d.Year}", false));
@@ -130,17 +182,25 @@ namespace HandyPaperForces.Services
                 double W = LBL + CW;
                 sb.Append($"<svg xmlns='http://www.w3.org/2000/svg' width='{F(W)}' height='{F(H + 22)}' viewBox='0 -22 {F(W)} {F(H + 22)}' font-family='Segoe UI,Arial,sans-serif' font-size='10'>");
                 // Title line (.ghead)
-                sb.Append($"<text x='0' y='-8' font-size='12' fill='#000'><tspan font-weight='700'>{Esc(title)}</tspan> Project Schedule: {zoom}{(chunks.Count > 1 ? ", rows continued" : "")}</text>");
+                sb.Append($"<text x='0' y='-8' font-size='12' fill='#000'><tspan font-weight='700'>{Esc(title)}</tspan> Project Schedule: {zoom}{(part != null ? ", dates " + part : "")}{(chunks.Count > 1 ? ", rows continued" : "")}</text>");
                 sb.Append($"<text x='{F(W)}' y='-8' font-size='10' text-anchor='end' fill='#000'>{(chunks.Count > 1 ? $"Page {k + 1} of {chunks.Count} · " : "")}{range}</text>");
                 double bodyH = HDR + ch.Count * RH;
                 sb.Append($"<rect x='0' y='0' width='{F(W)}' height='{F(HDR)}' fill='#eef2f5'/><text x='6' y='26' font-weight='700' font-size='11' fill='#000'>Task</text>");
                 if (fine)
                     for (var d = d0; d < d1; d = d.AddDays(1))
                     {
-                        bool wk = d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
-                        if (wk) sb.Append($"<rect x='{F(X(d))}' y='{F(HDR)}' width='{F(ppd)}' height='{F(bodyH - HDR)}' fill='#f3f4f6'/>");
                         sb.Append($"<line x1='{F(X(d))}' x2='{F(X(d))}' y1='24' y2='{F(bodyH)}' stroke='#e4e8eb'/>");
-                        if (fineNum) sb.Append($"<text x='{F(X(d) + 2)}' y='38' fill='#000'>{d.Day}</text>");
+                        if (zoom == "hour")
+                        {
+                            if (!HandyPaperForces.Models.ShopCalendar.IsWorkDay(d)) continue;
+                            var open = HandyPaperForces.Models.ShopCalendar.OpenOn(d); var close = HandyPaperForces.Models.ShopCalendar.CloseOn(d);
+                            for (var h = Math.Ceiling(open.TotalHours); h <= close.TotalHours; h++)
+                            {
+                                var hx = X(d) + h / 24.0 * ppd;
+                                sb.Append($"<line x1='{F(hx)}' x2='{F(hx)}' y1='30' y2='{F(bodyH)}' stroke='#eef1f4'/><text x='{F(hx + 1)}' y='40' font-size='8' fill='#000'>{(h % 12 == 0 ? 12 : h % 12)}{(h < 12 ? "a" : "p")}</text>");
+                            }
+                        }
+                        else if (fineNum) sb.Append($"<text x='{F(X(d) + 2)}' y='38' fill='#000'>{d.Day}</text>");
                     }
                 foreach (var (d, label, minor) in major)
                     sb.Append($"<line x1='{F(X(d))}' x2='{F(X(d))}' y1='4' y2='{F(bodyH)}' stroke='#9aa5b1' stroke-width='{(minor ? 1 : 1.3)}'/><text x='{F(X(d) + 3)}' y='16' font-weight='700' font-size='{(minor ? 10 : 11)}' fill='#000'>{label}</text>");
@@ -159,6 +219,11 @@ namespace HandyPaperForces.Services
                     bool phase = r.Kind == "phase";
                     sb.Append($"<text x='{F(phase ? 6 : 6 + 10 * Math.Max(1, r.Indent))}' y='{F(Yr(i) + RH - RH / 3)}' font-size='{F(fs)}' font-weight='{(phase ? 700 : 400)}' fill='#000'>{Esc(Trunc(r.Label, phase ? 34 : 32))}</text>");
                 }
+                // Weekends and days off shaded (over the row stripes).
+                if (fine)
+                    for (var d = d0; d < d1; d = d.AddDays(1))
+                        if (!HandyPaperForces.Models.ShopCalendar.IsWorkDay(d))
+                            sb.Append($"<rect x='{F(X(d))}' y='{F(HDR)}' width='{F(ppd)}' height='{F(bodyH - HDR)}' fill='#8a97a8' fill-opacity='.13'/>");
                 sb.Append($"<line x1='{F(LBL)}' x2='{F(LBL)}' y1='0' y2='{F(bodyH)}' stroke='#9aa5b1'/>");
                 sb.Append($"<clipPath id='gc{k}'><rect x='{F(LBL)}' y='{F(HDR)}' width='{F(CW)}' height='{F(bodyH - HDR)}'/></clipPath><g clip-path='url(#gc{k})'>");
                 if (today >= d0 && today <= d1)
@@ -172,9 +237,10 @@ namespace HandyPaperForces.Services
                         if (!local.TryGetValue(p, out var pi)) continue;
                         var a = rows[p];
                         bool fsT = type is "FS" or "FF" or "" or null;
-                        double x1 = fsT ? X(a.End.AddDays(1)) : X(a.Start), x2 = type is "FF" or "SF" ? X(r.End.AddDays(1)) : X(r.Start);
+                        var (aS, aE) = Ends(a); var (rS, rE) = Ends(r);
+                        double x1 = fsT ? XT(aE) : XT(aS), x2 = type is "FF" or "SF" ? XT(rE) : XT(rS);
                         double y1 = Yr(pi) + RH / 2, y2 = Yr(i) + RH / 2;
-                        sb.Append($"<path d='M{F(x1)} {F(y1)}H{F(x1 + 6)}V{F(y2)}H{F(x2)}' fill='none' stroke='#6b7785' stroke-width='1'/>");
+                        sb.Append($"<path d='M{F(x1)} {F(y1)}H{F(x1 + 4)}V{F(y2)}H{F(x2 - 1)}' fill='none' stroke='#8a96a3' stroke-width='0.8'/><polygon points='{F(x2)},{F(y2)} {F(x2 - 4)},{F(y2 - 2.5)} {F(x2 - 4)},{F(y2 + 2.5)}' fill='#8a96a3'/>");
                     }
                 }
                 for (int i = 0; i < ch.Count; i++)
@@ -194,17 +260,39 @@ namespace HandyPaperForces.Services
                         sb.Append($"<polygon points='{F(x0)},{F(y + bh / 2)} {F(x0 + bh / 2)},{F(y)} {F(x0 + bh)},{F(y + bh / 2)} {F(x0 + bh / 2)},{F(y + bh)}' fill='{col}'/>");
                         continue;
                     }
-                    var stroke = r.Critical ? "#FF5910" : r.Late ? "#d64545" : "none";
-                    sb.Append($"<rect x='{F(x0)}' y='{F(y)}' width='{F(w)}' height='{F(bh)}' rx='2' fill='{col}' stroke='{stroke}' stroke-width='1.5'/>");
+                    // Old style: a short block for each working day's hours, end caps, dots over the time not worked.
+                    var capCol = r.Late ? "#d64545" : r.Critical ? "#FF5910" : col;
+                    var pcs = r.WorkPieces();
+                    if (pcs.Count == 0) pcs.Add((r.Start, r.End.AddDays(1)));
+                    double mid = Yr(i) + RH / 2, thick = Math.Max(3, Math.Min(7, RH / 3)), capH = Math.Max(6, Math.Min(12, RH - 6));
+                    double prevR = double.NaN, firstX = XT(pcs[0].S), lastX = XT(pcs[^1].E);
+                    foreach (var (ps, pe) in pcs)
+                    {
+                        double px = XT(ps), pw = Math.Max(1.5, XT(pe) - px);
+                        if (!double.IsNaN(prevR) && px > prevR + 1)
+                            sb.Append($"<line x1='{F(prevR + 1)}' x2='{F(px - 1)}' y1='{F(mid)}' y2='{F(mid)}' stroke='#6b7785' stroke-width='1.4' stroke-linecap='round' stroke-dasharray='0.1 2.4'/>");
+                        sb.Append($"<rect x='{F(px)}' y='{F(mid - thick / 2)}' width='{F(pw)}' height='{F(thick)}' fill='{col}'/>");
+                        if (pw >= 3)
+                            sb.Append($"<rect x='{F(px)}' y='{F(mid - capH / 2)}' width='1.6' height='{F(capH)}' fill='{capCol}'/><rect x='{F(px + pw - 1.6)}' y='{F(mid - capH / 2)}' width='1.6' height='{F(capH)}' fill='{capCol}'/>");
+                        prevR = px + pw;
+                    }
                     if (r.Percent > 0)
-                        sb.Append($"<rect x='{F(x0)}' y='{F(y + bh * 0.7)}' width='{F(w * Math.Min(100, r.Percent) / 100.0)}' height='{F(Math.Max(2, bh * 0.3))}' fill='#000' fill-opacity='.35'/>");
+                        sb.Append($"<rect x='{F(firstX)}' y='{F(mid + thick / 2 + 0.5)}' width='{F((lastX - firstX) * Math.Min(100, r.Percent) / 100.0)}' height='1.6' fill='#2e9e5b'/>");
+                    sb.Append($"<text x='{F(lastX + 4)}' y='{F(mid + 3)}' font-size='{F(Math.Max(7, Math.Min(9, RH - 7)))}' fill='#333'>{Esc(Trunc(r.Label, 40))}</text>");
                 }
                 sb.Append("</g>");
-                sb.Append($"<text x='0' y='{F(bodyH + 16)}' font-size='9' fill='#333'>Orange outline = critical path · red outline = late · dashed orange line = today{(fine ? " · shaded columns = weekends" : "")}</text>");
+                sb.Append($"<text x='0' y='{F(bodyH + 16)}' font-size='9' fill='#333'>Orange end marks = critical path · red end marks = late · dots = time not being worked · dashed orange line = today{(fine ? " · shaded columns = weekends and days off" : "")}</text>");
                 sb.Append("</svg>");
                 result.Add((sb.ToString(), W, H));
             }
             return result;
+        }
+
+        /// <summary>Exact start and end of a row's work (time of day counts).</summary>
+        private static (DateTime S, DateTime E) Ends(GanttRow r)
+        {
+            var p = r.WorkPieces();
+            return p.Count > 0 ? (p[0].S, p[^1].E) : (r.Start, r.End.AddDays(1));
         }
 
         private static string Trunc(string s, int n) => s.Length <= n ? s : s[..n];

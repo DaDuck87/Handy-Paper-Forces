@@ -266,6 +266,50 @@ public class OperationsTests : TestDb
     }
 
     [Fact, Trait("HPF", "HPF-064")]
+    public void Gantt_bars_are_split_into_each_days_worked_hours()
+    {
+        // Mon 12/21/2026 10:00 for 13 hours, shop 8:00-16:00: Mon 10-16 (6 h), Tue 8-15 (7 h)
+        var r = new HandyPaperForces.Views.GanttRow
+        {
+            Start = new DateTime(2026, 12, 21), End = new DateTime(2026, 12, 22),
+            StartAt = new DateTime(2026, 12, 21, 10, 0, 0), EndAt = new DateTime(2026, 12, 22, 15, 0, 0),
+        };
+        var p = r.WorkPieces();
+        Assert.Equal(2, p.Count);
+        Assert.Equal((new DateTime(2026, 12, 21, 10, 0, 0), new DateTime(2026, 12, 21, 16, 0, 0)), p[0]);
+        Assert.Equal((new DateTime(2026, 12, 22, 8, 0, 0), new DateTime(2026, 12, 22, 15, 0, 0)), p[1]);
+        // A day task Fri-Mon skips the weekend.
+        var d = new HandyPaperForces.Views.GanttRow { Start = new DateTime(2026, 12, 18), End = new DateTime(2026, 12, 21) };
+        Assert.Equal(2, d.WorkPieces().Count);
+        Assert.Empty(new HandyPaperForces.Views.GanttRow { Kind = "milestone", Start = DateTime.Today, End = DateTime.Today }.WorkPieces());
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Gantt_prints_at_every_scale()
+    {
+        var rows = new List<HandyPaperForces.Views.GanttRow>
+        {
+            new() { Label = "A", Start = new DateTime(2026, 12, 21), End = new DateTime(2026, 12, 23) },
+            new() { Label = "B", Start = new DateTime(2026, 12, 28), End = new DateTime(2027, 2, 3), Percent = 40 },
+        };
+        rows[1].Preds.Add((0, "FS"));
+        foreach (var scale in new[] { "fit", "hour", "day", "week", "month", "quarter" })
+        {
+            var pages = GanttPdfSheet.Pages("Test", rows, scale);
+            Assert.NotEmpty(pages);
+            Assert.Contains($"Project Schedule: {(scale == "fit" ? GanttPdfSheet.ZoomFor(45) : scale)}", pages[0].Svg);
+        }
+        // Hour and day scales carry on over more pages; fit all stays on one.
+        Assert.Single(GanttPdfSheet.Pages("Test", rows, "fit"));
+        Assert.True(GanttPdfSheet.Pages("Test", rows, "hour").Count > GanttPdfSheet.Pages("Test", rows, "day").Count);
+        Assert.True(GanttPdfSheet.Pages("Test", rows, "day").Count > 1);
+        var path = Path.Combine(Path.GetTempPath(), $"gantt-{Guid.NewGuid():N}.pdf");
+        GanttPdfSheet.Generate(path, "Test", rows, "hour");
+        Assert.True(new FileInfo(path).Length > 1000);
+        File.Delete(path);
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
     public void Days_off_and_short_days_shape_the_schedule()
     {
         // Mon-Fri 8:00-14:00; 12/24-12/27 off, 12/31 8:00-12:00, 1/1 off.

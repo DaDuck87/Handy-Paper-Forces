@@ -140,7 +140,7 @@
                                Text="Click a cell to change the name, start date, start time, length, %, status, owner or hours right here (Enter or click away to finish). Double-click the kind, phase or depends-on cells (or use Edit task) for links and other settings. Changes save when you click Save."/>
                     <DataGrid x:Name="TaskGrid" ItemsSource="{Binding Tasks}" SelectedItem="{Binding SelectedTask}"
                               AutoGenerateColumns="False" IsReadOnly="False" CanUserAddRows="False" CanUserDeleteRows="False" Background="{StaticResource SurfaceBrush}"
-                              GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="440" Margin="0,0,0,6" RowHeight="22" FontSize="11" HorizontalAlignment="Left"
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="440" Margin="0,0,0,6" RowHeight="22" FontSize="11" HorizontalAlignment="Center"
                               MouseDoubleClick="Tasks_DoubleClick" CellEditEnding="Tasks_CellEditEnding" SelectionUnit="FullRow" SelectionMode="Single">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Task" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="2*"/>
@@ -184,7 +184,7 @@
                         <Button Content="+ Task" Command="{Binding AddTaskCommand}"/>
                         <Button Content="+ Milestone" Command="{Binding AddMilestoneCommand}"/>
                     </StackPanel>
-                    <local:GanttChartControl x:Name="Gantt" HorizontalAlignment="Left" MinHeight="120"/>
+                    <local:GanttChartControl x:Name="Gantt" HorizontalAlignment="Center" MinHeight="120"/>
                     <TextBlock Text="Click a bar to open that task's details (split it over days there). Drag a bar to move it, or its right end to change the length. A task can't start before the task it depends on allows; a later date leaves a gap. Orange outline = critical path · red outline = late · dashed orange line = today · grey line under a bar = baseline · green strip = % complete · dashed line between bars = a task split over days."
                                TextWrapping="Wrap"
                                FontStyle="Italic" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
