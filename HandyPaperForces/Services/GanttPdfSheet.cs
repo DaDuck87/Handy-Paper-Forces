@@ -81,7 +81,7 @@ namespace HandyPaperForces.Services
     /// </summary>
     public static class GanttPdfSheet
     {
-        private const double LBL = 190, CW = 780, HDR = 44, MINRH = 16, PAGEH = 730;
+        private const double LBL = 190, CW = 780, HDR = 44, MINRH = 14, PAGEH = 680;   // PAGEH + title + legend fits a landscape Letter page at the chart's width
         private static readonly string[] Mon = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
         private static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
@@ -115,7 +115,7 @@ namespace HandyPaperForces.Services
                     doc.Page(page =>
                     {
                         Paper.Setup(page, true, 0.4f);
-                        page.Content().AlignTop().AlignLeft().Svg(svg).FitWidth();
+                        page.Content().AlignTop().AlignLeft().Svg(svg).FitArea();   // never taller than the page
                     });
             }).GeneratePdfSafely(path);
         }

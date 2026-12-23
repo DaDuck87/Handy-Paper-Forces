@@ -4,6 +4,15 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.30.2-beta — 2026-12-22
+
+### Gantt PDF
+- **Fixed: "Couldn't make the PDF: conflicting size constraints."** A project with about 20 to 60 rows made a chart page taller than the paper, so Print Gantt and Gantt PDF failed. Rows are sized to fit, and the chart is now scaled to fit the whole page, never just its width.
+
+### Fewer accidents
+- **The mouse wheel over a closed drop-down box scrolls the page** instead of changing the box's choice. Scrolling down a project used to flip the Gantt's chart scale (or other drop-downs) by accident.
+- **Esc no longer closes the project window.** Use Close. In other windows, Esc with a drop-down list open just closes the list.
+
 ## v0.30.1-beta — 2026-12-22
 
 ### Gantt printing and PDF

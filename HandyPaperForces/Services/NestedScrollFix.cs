@@ -17,6 +17,19 @@ public static class NestedScrollFix
     {
         EventManager.RegisterClassHandler(typeof(ScrollViewer), UIElement.PreviewMouseWheelEvent,
             new MouseWheelEventHandler(OnPreviewMouseWheel));
+        EventManager.RegisterClassHandler(typeof(ComboBox), UIElement.PreviewMouseWheelEvent,
+            new MouseWheelEventHandler(OnComboWheel));
+    }
+
+    /// <summary>The wheel over a closed drop-down box scrolls the page instead of changing the box's choice
+    /// (scrolling down a page used to flip the Gantt's chart scale, or a task's status, by accident).</summary>
+    private static void OnComboWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled || sender is not ComboBox cb || cb.IsDropDownOpen || e.Delta == 0) return;
+        e.Handled = true;
+        var outer = NearestScrollViewer(Parent(cb));
+        while (outer != null && !CanScroll(outer, e.Delta)) outer = ParentScrollViewer(outer);
+        outer?.ScrollToVerticalOffset(outer.VerticalOffset - e.Delta / 120.0 * 48);
     }
 
     private static void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)

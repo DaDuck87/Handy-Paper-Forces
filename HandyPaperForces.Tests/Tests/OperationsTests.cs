@@ -314,6 +314,25 @@ public class OperationsTests : TestDb
     }
 
     [Fact, Trait("HPF", "HPF-064")]
+    public void Gantt_pdf_fits_the_page_for_any_number_of_rows()
+    {
+        // A project with 20-60 rows used to fail with "conflicting size constraints" (the chart was taller than the page).
+        foreach (var n in new[] { 1, 12, 25, 30, 36, 42, 49, 60, 90 })
+        {
+            var rows = new List<HandyPaperForces.Views.GanttRow>();
+            for (int i = 0; i < n; i++)
+                rows.Add(new() { Label = "Row " + i, Kind = i % 8 == 0 ? "phase" : "task", Start = new DateTime(2027, 1, 4).AddDays(i % 40), End = new DateTime(2027, 1, 6).AddDays(i % 40) });
+            foreach (var scale in new[] { "fit", "day", "week" })
+            {
+                var path = Path.Combine(Path.GetTempPath(), $"gantt-{Guid.NewGuid():N}.pdf");
+                GanttPdfSheet.Generate(path, "Test", rows, scale);
+                Assert.True(new FileInfo(path).Length > 1000);
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
     public void Days_off_and_short_days_shape_the_schedule()
     {
         // Mon-Fri 8:00-14:00; 12/24-12/27 off, 12/31 8:00-12:00, 1/1 off.
