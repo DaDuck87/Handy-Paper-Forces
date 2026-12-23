@@ -4,6 +4,17 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.28.1-beta — 2026-12-22
+
+### Line up tasks by hours
+- **"Line up tasks..." can use each task's estimated hours as its length** (a box ticked by default in its window). Tasks then run back to back inside shop hours:
+  - A task longer than the shop day rolls over into the next working day.
+  - When a task ends partway through a day, the next task starts right then, in the same day. For example, a 2.75-hour task followed by a 13.5-hour task on 6-hour days: the second task gets 3.25 hours on day 1, 6 hours on day 2 and 4.25 hours on day 3.
+- Days off, weekends and short days are skipped, the same as everywhere else in scheduling.
+
+### Tests
+- New test for lining up by estimated hours (a task filling the rest of a day, then rolling over). 165 tests pass.
+
 ## v0.28.0-beta — 2026-12-22
 
 ### Days off and short days
