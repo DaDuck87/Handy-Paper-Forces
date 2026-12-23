@@ -13,6 +13,7 @@ namespace HandyPaperForces.Views;
 public partial class ProjectTaskEditWindow : Window
 {
     public ProjectTaskViewModel Result { get; }
+    private (DateTime? Day, string Time) _origStart;
     private const string None = "(none)";
 
     public ProjectTaskEditWindow(ProjectTaskViewModel task, IEnumerable<ProjectTaskViewModel> otherTasks)
@@ -31,6 +32,8 @@ public partial class ProjectTaskEditWindow : Window
         HoursBox.Text = task.EstimatedHours == 0 ? "" : task.EstimatedHours.ToString("0.##");
         StartDateBox.SelectedDate = _phaseHasTasks && task.PhaseFirstStart is DateTime pf ? pf.Date : task.StartDate.Date;
         PercentBox.Text = task.PercentComplete.ToString();
+        LockBox.IsChecked = task.LockedDate;
+        _origStart = (StartDateBox.SelectedDate, StartTimeBox.Text);
         NotesBox.Text = task.Notes;
         KindBox.SelectedIndex = task.IsPhase ? 1 : task.IsMilestone ? 2 : 0;
         CritBox.SelectedIndex = task.CriticalOverride == true ? 1 : task.CriticalOverride == false ? 2 : 0;
@@ -196,6 +199,10 @@ public partial class ProjectTaskEditWindow : Window
                 Result.StartDate = Result.StartDate.Date;
         }
 
+        // A start date or time the user picked stays put; the shop planner works around it.
+        Result.LockedDate = !phase && (LockBox.IsChecked == true
+            || StartDateBox.SelectedDate?.Date != _origStart.Day?.Date || (StartTimeBox.Text ?? "").Trim() != (_origStart.Time ?? "").Trim());
+        FinishTimeWindow.AskIfNeeded(this, Result);
         DialogResult = true;
     }
 

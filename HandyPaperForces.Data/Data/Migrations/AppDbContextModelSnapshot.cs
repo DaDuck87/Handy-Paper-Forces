@@ -1358,6 +1358,9 @@ namespace HandyPaperForces.Data.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Workers")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId");
@@ -1510,6 +1513,9 @@ namespace HandyPaperForces.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("ActualFinish")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("BaselineEnd")
                         .HasColumnType("TEXT");
 
@@ -1543,6 +1549,9 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsPhase")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("LockedDate")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")

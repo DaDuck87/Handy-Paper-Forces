@@ -332,6 +332,82 @@ public class OperationsTests : TestDb
         }
     }
 
+    private static ProjectTask T(int id, string name, decimal hours, int? after = null, bool locked = false, DateTime? at = null, int days = 1)
+        => new() { Id = id, Name = name, EstimatedHours = hours, DurationHours = locked && at?.TimeOfDay == TimeSpan.Zero ? 0 : hours, DurationDays = days,
+                   StartDate = at ?? new DateTime(2027, 1, 4), LockedDate = locked, DependsOnTaskId = after, DependencySpec = after is int a ? $"{a}:FS:0" : "" };
+
+    private static void WithSixHourDays(Action body)
+    {
+        var (o0, c0, h0) = (ShopCalendar.Open, ShopCalendar.Close, ShopCalendar.HoursPerDay);
+        ShopCalendar.Open = new TimeSpan(8, 0, 0); ShopCalendar.Close = new TimeSpan(14, 0, 0); ShopCalendar.HoursPerDay = 6;
+        try { body(); } finally { (ShopCalendar.Open, ShopCalendar.Close, ShopCalendar.HoursPerDay) = (o0, c0, h0); }
+    }
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Shop_planner_queues_projects_for_the_shared_worker_and_works_around_locked_days() => WithSixHourDays(() =>
+    {
+        // A (starts first): 10 h of work, then a locked half-day on Thu 1/7 (corners, 3.5 h from 8:00).
+        var a = new Project { Id = 1, Number = 1, StartDate = new DateTime(2027, 1, 4), Workers = 1, Tasks =
+        {
+            T(1, "A1", 10),
+            new ProjectTask { Id = 2, Name = "A corners", EstimatedHours = 3.5m, DurationDays = 1, StartDate = new DateTime(2027, 1, 7), LockedDate = true, DependencySpec = "1:FS:0" },
+        } };
+        // B waits for the same person: 9 h job, then a 2 h job.
+        var b = new Project { Id = 2, Number = 2, StartDate = new DateTime(2027, 1, 4), Workers = 1, Tasks = { T(3, "B1", 9), T(4, "B2", 2, after: 3) } };
+        ShopScheduler.Plan(new List<Project> { a, b }, new DateTime(2027, 1, 1));
+        Assert.Equal(new DateTime(2027, 1, 4, 8, 0, 0), a.Tasks[0].StartMoment);          // Mon 8:00 - Tue 12:00
+        Assert.Equal(new DateTime(2027, 1, 5, 12, 0, 0), a.Tasks[0].EndMoment);
+        var b1 = b.Tasks[0];
+        Assert.Equal(new DateTime(2027, 1, 5, 12, 0, 0), b1.StartMoment);                 // picks up when A1 ends
+        // Tue 2 h + Wed 6 h, then Thu after the corners (11:30) for the last 1 h: split around the locked half-day.
+        Assert.False(string.IsNullOrEmpty(b1.Parts));
+        Assert.Equal(new DateTime(2027, 1, 7, 12, 30, 0), b1.EndMoment);
+        Assert.Equal(new DateTime(2027, 1, 7, 12, 30, 0), b.Tasks[1].StartMoment);
+        Assert.Equal(new DateTime(2027, 1, 7, 8, 0, 0), a.Tasks[1].StartMoment);          // locked task didn't move
+    });
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Shop_planner_moves_work_up_when_a_task_finishes_early() => WithSixHourDays(() =>
+    {
+        var p = new Project { Id = 1, Number = 1, StartDate = new DateTime(2027, 1, 4), Tasks = { T(1, "Cut", 12), T(2, "Detail", 6, after: 1) } };
+        p.Tasks[0].StartDate = new DateTime(2027, 1, 4, 8, 0, 0);
+        p.Tasks[0].PercentComplete = 100; p.Tasks[0].Status = "Done";
+        p.Tasks[0].ActualFinish = new DateTime(2027, 1, 4, 13, 0, 0);                      // planned for 2 days, done Mon 1:00 PM
+        ShopScheduler.Plan(new List<Project> { p }, new DateTime(2027, 1, 4, 13, 0, 0));
+        Assert.Equal(new DateTime(2027, 1, 4, 13, 0, 0), p.Tasks[1].StartMoment);
+        Assert.Equal(5m, p.Tasks[0].DurationHours);                                       // the finished task shows what it really took
+    });
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Shop_planner_runs_tasks_side_by_side_with_extra_workers() => WithSixHourDays(() =>
+    {
+        Project Make(int workers) => new() { Id = 1, Number = 1, StartDate = new DateTime(2027, 1, 4), Workers = workers,
+            Tasks = { T(1, "Frames", 6), T(2, "Screens", 6), T(3, "Assemble", 3, after: 1) } };
+        var one = Make(1);
+        ShopScheduler.Plan(new List<Project> { one }, new DateTime(2027, 1, 1));
+        Assert.Equal(new DateTime(2027, 1, 5, 8, 0, 0), one.Tasks[1].StartMoment);         // one person: Screens waits for Frames
+        var two = Make(2);
+        ShopScheduler.Plan(new List<Project> { two }, new DateTime(2027, 1, 1));
+        Assert.Equal(two.Tasks[0].StartMoment, two.Tasks[1].StartMoment);                 // both start Monday 8:00
+        Assert.Equal(new DateTime(2027, 1, 5, 8, 0, 0), two.Tasks[2].StartMoment);       // linked task still waits for its predecessor
+        // An extra worker only helps their own project: the other project still queues for the shared person.
+        var other = new Project { Id = 2, Number = 2, StartDate = new DateTime(2027, 1, 4), Tasks = { T(4, "Other", 6) } };
+        var again = Make(2);
+        ShopScheduler.Plan(new List<Project> { again, other }, new DateTime(2027, 1, 1));
+        Assert.True(other.Tasks[0].StartMoment >= new DateTime(2027, 1, 5, 8, 0, 0));
+    });
+
+    [Fact, Trait("HPF", "HPF-064")]
+    public void Shop_planner_never_starts_before_the_project_or_now() => WithSixHourDays(() =>
+    {
+        var p = new Project { Id = 1, Number = 1, StartDate = new DateTime(2027, 2, 1), Tasks = { T(1, "Cut", 2) } };
+        ShopScheduler.Plan(new List<Project> { p }, new DateTime(2027, 1, 4, 9, 7, 0));
+        Assert.Equal(new DateTime(2027, 2, 1, 8, 0, 0), p.Tasks[0].StartMoment);
+        var q = new Project { Id = 2, Number = 2, StartDate = new DateTime(2026, 12, 1), Tasks = { T(2, "Cut", 2) } };
+        ShopScheduler.Plan(new List<Project> { q }, new DateTime(2027, 1, 4, 9, 7, 0));
+        Assert.Equal(new DateTime(2027, 1, 4, 9, 15, 0), q.Tasks[0].StartMoment);          // rounded up to the next quarter hour
+    });
+
     [Fact, Trait("HPF", "HPF-064")]
     public void Days_off_and_short_days_shape_the_schedule()
     {

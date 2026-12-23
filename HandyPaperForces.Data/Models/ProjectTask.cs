@@ -30,6 +30,12 @@ public class ProjectTask
     /// <summary>A task split over several days: its parts, "yyyy-MM-ddTHH:mm=hours;..." (empty = one block).</summary>
     public string Parts { get; set; } = "";
 
+    /// <summary>Keep this task's date: the shop planner works around it instead of moving it
+    /// (truck loading, travel, install, or any task the user pinned).</summary>
+    public bool LockedDate { get; set; }
+    /// <summary>When a finished task actually finished (entered when it's marked done); the tasks after it start from here.</summary>
+    public DateTime? ActualFinish { get; set; }
+
     /// <summary>The parts of a split task, in order (start moment, shop hours).</summary>
     public static System.Collections.Generic.List<(DateTime Start, decimal Hours)> ParseParts(string? parts)
     {

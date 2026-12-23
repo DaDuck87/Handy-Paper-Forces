@@ -101,6 +101,8 @@ public partial class ProjectEditWindow : Window
         Dispatcher.BeginInvoke(new Action(() =>
         {
             _listEditQueued = false;
+            // A task just marked done asks when it actually finished (the rest of the shop moves up from then).
+            foreach (var t in _vm.Tasks.ToList()) FinishTimeWindow.AskIfNeeded(this, t);
             _vm.AfterListEdit();
         }), System.Windows.Threading.DispatcherPriority.Background);
     }

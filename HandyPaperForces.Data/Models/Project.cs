@@ -25,6 +25,9 @@ public class Project : IVersioned
     public DateTime StartDate { get; set; } = DateTime.Today;
     public DateTime? EndDate { get; set; }           // target finish
     public string Status { get; set; } = "Planning"; // Bidding, Planning, Active, On Hold, Completed, Cancelled
+    /// <summary>People on this project. The first is the shop's shared worker (projects queue for them in
+    /// start-date order); each extra one works only this project, so its tasks can run side by side.</summary>
+    public int Workers { get; set; } = 1;
     public static readonly string[] Statuses = { "Bidding", "Planning", "Active", "On Hold", "Completed", "Cancelled" };
     public string Notes { get; set; } = "";
     public decimal ContractValue { get; set; }

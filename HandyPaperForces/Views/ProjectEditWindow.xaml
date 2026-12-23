@@ -68,6 +68,9 @@
                                 <TextBox Text="{Binding ContractValue, StringFormat={}{0:0.00}}"/>
                             </StackPanel>
                         </Grid>
+                        <Label Content="Workers on this project"/>
+                        <TextBox Text="{Binding Workers, UpdateSourceTrigger=LostFocus}" Width="80" HorizontalAlignment="Left"
+                                 ToolTip="1 = the shop's shared worker (projects take turns in start-date order). Each extra worker works only this project, so its tasks can run side by side. The schedule re-plans when you save."/>
                     </StackPanel>
                 </Grid>
 
@@ -161,6 +164,7 @@
                             <DataGridTextColumn Header="Length" Width="0.6*"
                                                 Binding="{Binding LengthText, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"/>
                             <DataGridTextColumn Header="%" Binding="{Binding PercentComplete, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" Width="0.45*"/>
+                            <DataGridCheckBoxColumn Header="Keep date" Binding="{Binding LockedDate, UpdateSourceTrigger=PropertyChanged}" Width="0.6*"/>
                             <DataGridTemplateColumn Header="Status" Width="1.1*" SortMemberPath="Status">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

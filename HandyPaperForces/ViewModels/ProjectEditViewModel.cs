@@ -42,6 +42,9 @@ public class ProjectEditViewModel : ViewModelBase
 
     private decimal _contractValue;
     public decimal ContractValue { get => _contractValue; set { Set(ref _contractValue, value); RecalcSheet(); } }
+    /// <summary>People on this project (1 = the shop's shared worker; extra ones work only this project).</summary>
+    public int Workers { get => _workers; set => Set(ref _workers, Math.Clamp(value, 1, 20)); }
+    private int _workers = 1;
 
     public string ClientDetails => SelectedClient == null ? "" :
         string.Join("  ·  ", new[] { SelectedClient.Contact, SelectedClient.Phone, SelectedClient.Email, SelectedClient.Address }.Where(x => !string.IsNullOrWhiteSpace(x)));
@@ -181,6 +184,7 @@ public class ProjectEditViewModel : ViewModelBase
             Number = p.Number;
             _endDate = p.EndDate;
             _contractValue = p.ContractValue;
+            _workers = Math.Max(1, p.Workers);
             _sheetContingency = p.SheetContingency;
             _sheetMarkup = p.SheetMarkup;
             foreach (var l in p.SheetLines.OrderBy(l => l.SortOrder).ThenBy(l => l.Id))
@@ -217,6 +221,7 @@ public class ProjectEditViewModel : ViewModelBase
                     IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner,
                     Status = string.IsNullOrWhiteSpace(t.Status) ? "Not started" : t.Status, Notes = t.Notes, EstimatedHours = t.EstimatedHours,
                     BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride, Color = t.Color,
+                    LockedDate = t.LockedDate, ActualFinish = t.ActualFinish,
                 };
                 if (t.ProjectAssemblyId is int tpa && paById.TryGetValue(tpa, out var tfa)) vm.FromAssembly = tfa;
                 if (!string.IsNullOrEmpty(t.Parts)) vm.SetParts(t.Parts);
@@ -557,6 +562,7 @@ public class ProjectEditViewModel : ViewModelBase
         entity.Number = Number;
         entity.EndDate = EndDate;
         entity.ContractValue = ContractValue;
+        entity.Workers = Math.Max(1, Workers);
         entity.SheetContingency = SheetContingency;
         entity.SheetMarkup = SheetMarkup;
         db.ProjectSheetLines.RemoveRange(entity.SheetLines);
@@ -604,6 +610,7 @@ public class ProjectEditViewModel : ViewModelBase
                 IsPhase = t.IsPhase, IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Owner = t.Owner, Status = t.Status,
                 Notes = t.Notes, EstimatedHours = t.EstimatedHours, BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd,
                 CriticalOverride = t.CriticalOverride, Color = t.Color ?? "",
+                LockedDate = t.LockedDate && !t.IsPhase, ActualFinish = t.PercentComplete >= 100 ? t.ActualFinish : null,
             };
             if (t.FromAssembly != null && paToEntity.TryGetValue(t.FromAssembly, out var tpa)) taskEntity.ProjectAssembly = tpa;
             entity.Tasks.Add(taskEntity);
@@ -627,7 +634,8 @@ public class ProjectEditViewModel : ViewModelBase
 
         if (wasNew) _id = entity.Id;
 
-        ScheduleCascadeService.Recalculate(entity.Id);
+        // The whole shop is planned again: this project and every other one sharing the shop's people.
+        try { ShopScheduler.RunAll(); } catch (Exception ex) { App.LogError(ex); ScheduleCascadeService.Recalculate(entity.Id); }
 
         // Reload computed start dates back into the VM collection so the Gantt view reflects the cascade.
         // (AsNoTracking: this context still tracks the tasks with their pre-cascade dates, and a
@@ -638,9 +646,12 @@ public class ProjectEditViewModel : ViewModelBase
             if (vmToEntity.TryGetValue(t, out var e) && refreshed.TryGetValue(e.Id, out var fresh))
             {
                 t.Id = fresh.Id;
+                if (fresh.Parts != (t.Parts ?? "")) t.SetParts(fresh.Parts);
                 t.StartDate = fresh.StartDate;
-                e.StartDate = fresh.StartDate;
-                if (fresh.IsHourly) { t.DurationDays = fresh.DurationDays; e.DurationDays = fresh.DurationDays; }
+                t.DurationHours = fresh.DurationHours;
+                t.DurationDays = fresh.DurationDays;
+                t.ActualFinish = fresh.ActualFinish;
+                e.StartDate = fresh.StartDate; e.DurationHours = fresh.DurationHours; e.DurationDays = fresh.DurationDays; e.Parts = fresh.Parts;
             }
         }
         // Cascade may have moved tasks; stretch phases again and store that.

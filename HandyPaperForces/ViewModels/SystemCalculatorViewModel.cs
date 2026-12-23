@@ -305,7 +305,7 @@ public class SystemCalculatorViewModel : ViewModelBase
             start = ShopCalendar.NextWorkDay(t.EndDate.AddDays(1));
             added.Add(t);
         }
-        ScheduleCascadeService.Recalculate(project.Id);
+        try { ShopScheduler.RunAll(); } catch (Exception ex) { App.LogError(ex); ScheduleCascadeService.Recalculate(project.Id); }
         return $"Added {added.Count} task(s) to {project.Name}'s schedule ({groups.Sum(g => g.Item2):0.##} hours).";
     }
 }

@@ -195,6 +195,9 @@ public partial class App : Application
 
             // Deleted records older than 30 days are removed from the trash.
             try { AppDbContext.PurgeOldTrash(); } catch { }
+
+            // The shop plan catches up with today (work not done yet never sits in the past).
+            try { ShopScheduler.FirstRunLocks(); ShopScheduler.RunAll(); } catch (Exception ex) { LogError(ex); }
             Mark("calendar, seed, trash purge");
 
             // Auto-generate any invoices whose recurring schedule has come due.

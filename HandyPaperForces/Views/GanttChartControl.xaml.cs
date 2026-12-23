@@ -627,6 +627,7 @@ public partial class GanttChartControl : UserControl
     {
         var ns = t.StartDate + by;
         t.StartDate = t.IsHourly ? ns : ShopCalendar.NextWorkDay(ns.Date);
+        if (!t.IsPhase) t.LockedDate = true;   // dragged into place: the shop planner keeps it there
     }
 
     private IList<GanttRow> _lastRows = new List<GanttRow>();

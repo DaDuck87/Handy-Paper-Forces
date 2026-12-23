@@ -103,6 +103,7 @@ public partial class AllProjectsGanttView : UserControl
                     Id = t.Id, Name = t.Name, StartDate = t.StartDate, DurationDays = t.DurationDays, DurationHours = t.DurationHours, SortOrder = t.SortOrder, IsPhase = t.IsPhase,
                     IsMilestone = t.IsMilestone, PercentComplete = t.PercentComplete, Status = t.Status, Owner = t.Owner,
                     BaselineStart = t.BaselineStart, BaselineEnd = t.BaselineEnd, CriticalOverride = t.CriticalOverride, Color = t.Color,
+                    LockedDate = t.LockedDate, ActualFinish = t.ActualFinish,
                 };
             foreach (var t in p.Tasks.Where(t => !string.IsNullOrEmpty(t.Parts))) vms[t.Id].SetParts(t.Parts);
             foreach (var t in p.Tasks)
@@ -180,6 +181,7 @@ public partial class AllProjectsGanttView : UserControl
                     en.DurationDays = t.DurationDays;
                     en.DurationHours = t.DurationHours;
                     en.Parts = t.Parts;
+                    en.LockedDate = t.LockedDate;
                     en.PercentComplete = t.PercentComplete;
                     var deps = t.Deps.Select(d => new TaskDependency(d.Task.Id, d.Type, d.Lag)).ToList();
                     en.DependsOnTaskId = deps.Count > 0 ? deps[0].TaskId : null;
@@ -189,7 +191,11 @@ public partial class AllProjectsGanttView : UserControl
                 db.Entry(project).State = EntityState.Modified;
                 saved++;
             }
-            if (saved > 0) db.SaveChanges();
+            if (saved > 0)
+            {
+                db.SaveChanges();
+                ShopScheduler.RunAll();   // the rest of the shop moves around the change
+            }
         }
         catch (Exception ex)
         {

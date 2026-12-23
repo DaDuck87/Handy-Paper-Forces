@@ -73,6 +73,7 @@ public class ProjectTaskViewModel : ViewModelBase
             if (value is not DateTime d || d.Date == StartDate.Date) return;
             if (IsPhase && PhaseHasTasks && PhaseMoveRequested != null) { PhaseMoveRequested(this, d.Date + (PhaseFirstStart ?? StartMoment).TimeOfDay); return; }
             StartDate = d.Date + StartDate.TimeOfDay;
+            if (!IsPhase) LockedDate = true;   // a date the user picked stays (the shop planner works around it)
         }
     }
 
@@ -115,6 +116,7 @@ public class ProjectTaskViewModel : ViewModelBase
             }
             StartDate = StartDate.Date + t;
             DurationDays = HandyPaperForces.Models.ProjectTask.DaysFor(StartDate, DurationHours);
+            if (!IsPhase) LockedDate = true;
         }
     }
 
@@ -194,6 +196,12 @@ public class ProjectTaskViewModel : ViewModelBase
     public string Owner { get => _owner; set => Set(ref _owner, value); }
     private string _status = "Not started";
     public string Status { get => _status; set { Set(ref _status, value); OnPropertyChanged(nameof(IsLate)); } }
+    /// <summary>Keep this task's date: the shop planner works around it instead of moving it.</summary>
+    public bool LockedDate { get => _locked; set => Set(ref _locked, value); }
+    private bool _locked;
+    /// <summary>When the task actually finished (asked when it's marked done).</summary>
+    public DateTime? ActualFinish { get => _actualFinish; set => Set(ref _actualFinish, value); }
+    private DateTime? _actualFinish;
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
     private decimal _hours;

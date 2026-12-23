@@ -4,6 +4,18 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.31.0-beta — 2026-12-22
+
+### The shop plans itself
+- **Every project is planned automatically, all together.** Each time a project is saved (and when the program starts), every active project is re-planned around the shop's people.
+- **One person per project unless you add more.** The first person is the shop's shared worker. Projects take turns for that person in start-date order, and a project further down fills any time the ones above leave free.
+- **Extra workers:** set "Workers on this project" in the project window. Each extra worker works only that project and takes the next task that's ready, so tasks run side by side. Each task keeps its full hours, and links between tasks are still followed.
+- **Finished early? The schedule moves up.** When a task is marked Done or 100%, the program asks when it actually finished. The tasks after it, in that project and the projects queued behind it, move up to start from then. The finished task shows the hours it really took.
+- **Locked dates stay put.** Truck loading and everything after it (travel, install) keep their dates, and so does a set day leading into the truck load. Other work is fitted around them, and a task is split over days when it has to go around one. The project's people are counted as busy during locked tasks, so other projects plan around them too.
+- **New "Keep date" box** on each task, in the task list and the task window. Picking a start date or time by hand, or dragging a bar, ticks it, so a date you choose isn't moved.
+- Nothing that hasn't started is planned before today, or before its project's start date.
+- Work already under way stays where it is.
+
 ## v0.30.4-beta — 2026-12-22
 
 ### All projects schedule: stacked like the old chart
