@@ -42,6 +42,8 @@
             <WrapPanel  Margin="0,0,0,6">
                 <Button Content="+ Add step" Command="{Binding AddStepCommand}"/>
                 <Button Content="Remove step" Command="{Binding RemoveStepCommand}"/>
+                <Button Content="&#x25B2; Move up" Command="{Binding MoveStepUpCommand}" ToolTip="Steps run in this order on the schedule"/>
+                <Button Content="&#x25BC; Move down" Command="{Binding MoveStepDownCommand}"/>
             </WrapPanel>
             <Label Content="Total minutes per piece"/>
             <TextBox Text="{Binding MinutesPerUnit, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:0.##}}" IsReadOnly="{Binding TotalIsComputed, Mode=OneWay}"

@@ -180,6 +180,11 @@ public class ProjectTaskViewModel : ViewModelBase
 
     /// <summary>Set when the task came from an assembly added to the project.</summary>
     public ProjectAssemblyItem? FromAssembly { get; set; }
+    /// <summary>The part on this project this task was made for, and the library part/step/pieces it came from.</summary>
+    public ProjectComponentItem? FromComponent { get; set; }
+    public int? SourceComponentId { get; set; }
+    public string SourceStep { get; set; } = "";
+    public decimal SourcePieces { get; set; }
     public string AssemblyLabel => FromAssembly?.ToString() ?? "";
 
     private bool _isPhase;

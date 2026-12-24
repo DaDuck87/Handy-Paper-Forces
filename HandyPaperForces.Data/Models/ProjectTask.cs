@@ -36,6 +36,16 @@ public class ProjectTask
     /// <summary>When a finished task actually finished (entered when it's marked done); the tasks after it start from here.</summary>
     public DateTime? ActualFinish { get; set; }
 
+    // ---- Made from a part's step (components on the project) ----
+    /// <summary>The project part line this task was made for (removing the part removes its tasks).</summary>
+    public int? ProjectComponentId { get; set; }
+    public ProjectComponent? ProjectComponent { get; set; }
+    /// <summary>The library part and step it was made from, and how many pieces: its hours are worked out
+    /// again from the part's current step times whenever the project opens (until the task is finished).</summary>
+    public int? SourceComponentId { get; set; }
+    public string SourceStep { get; set; } = "";
+    public decimal SourcePieces { get; set; }
+
     /// <summary>The parts of a split task, in order (start moment, shop hours).</summary>
     public static System.Collections.Generic.List<(DateTime Start, decimal Hours)> ParseParts(string? parts)
     {

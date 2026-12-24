@@ -503,6 +503,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<InventoryTransaction>().HasOne<PurchaseOrder>().WithMany().HasForeignKey(t => t.PurchaseOrderId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<PurchaseOrder>().HasOne(o => o.Project).WithMany().HasForeignKey(o => o.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectAssembly).WithMany().HasForeignKey(t => t.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectComponent).WithMany().HasForeignKey(t => t.ProjectComponentId).OnDelete(DeleteBehavior.SetNull);
     }
 
     // ------------------------------------------------------------------

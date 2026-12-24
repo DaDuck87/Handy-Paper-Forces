@@ -38,6 +38,8 @@ public class FabricationComponentEditViewModel : ViewModelBase
         { "Cut", "Weld", "Drill detail", "Deburr", "Install inserts", "Bend", "Drill", "Grind", "Assemble", "Finish", "Paint", "Other" };
     public RelayCommand AddStepCommand { get; }
     public RelayCommand RemoveStepCommand { get; }
+    public RelayCommand MoveStepUpCommand { get; }
+    public RelayCommand MoveStepDownCommand { get; }
     private StepRow? _selectedStep;
     public StepRow? SelectedStep { get => _selectedStep; set => Set(ref _selectedStep, value); }
 
@@ -113,6 +115,9 @@ public class FabricationComponentEditViewModel : ViewModelBase
             if (Steps.Count == 1) _minutesPerUnit = MinutesPerUnit;   // keep the total when the last step goes
             Steps.Remove(SelectedStep);
         }, () => SelectedStep != null);
+        // Step order is the order the part's tasks run in on a project.
+        MoveStepUpCommand = new RelayCommand(() => MoveStep(-1), () => SelectedStep != null && Steps.IndexOf(SelectedStep) > 0);
+        MoveStepDownCommand = new RelayCommand(() => MoveStep(1), () => SelectedStep != null && Steps.IndexOf(SelectedStep) < Steps.Count - 1);
         _notes = component.Notes;
         _scalesBy = string.IsNullOrWhiteSpace(component.ScalesBy) ? "Manual only" : component.ScalesBy;
         _qtyPer = component.QtyPer;
@@ -151,5 +156,14 @@ public class FabricationComponentEditViewModel : ViewModelBase
 
         if (_id == 0) db.FabricationComponents.Add(entity);
         db.SaveChanges();
+    }
+
+    private void MoveStep(int by)
+    {
+        if (SelectedStep is not StepRow row) return;
+        int i = Steps.IndexOf(row), j = i + by;
+        if (i < 0 || j < 0 || j >= Steps.Count) return;
+        Steps.Move(i, j);
+        SelectedStep = row;
     }
 }

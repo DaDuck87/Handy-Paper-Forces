@@ -4,6 +4,18 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.33.0-beta — 2026-12-23
+
+### Parts on the schedule
+- **Parts (components) can be added to a project on their own,** with a quantity, under the new "Parts (components)" row in the project window. "Remove selected part" takes a part and its tasks off again.
+- **Each of a part's steps becomes its own task on the schedule and the Gantt,** named step + part. Tasks follow the order the steps are listed, and each waits for the step before it.
+- **Task hours come from the part:** minutes per piece × share of pieces × quantity, rounded to the quarter hour.
+- **Task hours follow the part's step times.** Change a step's minutes in the component and its unfinished tasks update the next time the project opens. Finished tasks keep the hours they took.
+- **Assemblies work the same way.** Each part in the assembly gets its own step tasks, and the parts can run side by side when there are extra workers. The assembly's own tasks come after, once all its parts are done. Before, an assembly made one combined task per step name across all its parts.
+- **New "Move up" / "Move down" buttons for steps** in the component window. Step order is the order the part's tasks run in.
+- The assembly list and the project's component list show every row, with no scroll bar of their own.
+- Updating doesn't change existing projects, parts or tasks. Only parts and assemblies added from now on make step tasks.
+
 ## v0.32.1-beta — 2026-12-23
 
 ### Dashboard follows the role

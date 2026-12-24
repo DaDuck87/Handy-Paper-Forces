@@ -418,6 +418,29 @@ public class OperationsTests : TestDb
     });
 
     [Fact]
+    public void A_parts_steps_become_tasks_in_step_order()
+    {
+        var part = new FabricationComponent { Id = 7, Name = "Bracket", MinutesPerUnit = 99, Operations =
+        {
+            new ComponentOperation { Step = "Weld", MinutesPerPiece = 4, SharePercent = 50, SortOrder = 2 },
+            new ComponentOperation { Step = "Cut", MinutesPerPiece = 1.5m, SharePercent = 100, SortOrder = 0 },
+            new ComponentOperation { Step = "Drill", MinutesPerPiece = 2, SharePercent = 75, SortOrder = 1 },
+        } };
+        var tasks = HandyPaperForces.ViewModels.AssemblyPlanner.PartTasks(part, 40);
+        Assert.Equal(new[] { "Cut Bracket", "Drill Bracket", "Weld Bracket" }, tasks.Select(t => t.Name));   // listed order, not alphabetical
+        Assert.Equal(1m, tasks[0].Hours);          // 1.5 min x 40 = 60 min
+        Assert.Equal(1m, tasks[1].Hours);          // 2 min x 75% x 40 = 60 min
+        Assert.Equal(1.25m, tasks[2].Hours);       // 4 min x 50% x 40 = 80 min -> quarter hour
+        // Step times change later: the task follows them.
+        part.Operations.Single(o => o.Step == "Weld").MinutesPerPiece = 6;
+        Assert.Equal(2m, HandyPaperForces.ViewModels.AssemblyPlanner.CurrentStepHours(part, "Weld", 40));
+        Assert.Null(HandyPaperForces.ViewModels.AssemblyPlanner.CurrentStepHours(part, "Paint", 40));
+        // A part with no steps is one task for its whole time.
+        var plain = new FabricationComponent { Name = "Plate", Style = "Cut", MinutesPerUnit = 6 };
+        Assert.Equal(("Cut Plate", "Cut", 1m), HandyPaperForces.ViewModels.AssemblyPlanner.PartTasks(plain, 10).Single());
+    }
+
+    [Fact]
     public void Roles_start_with_admin_and_standard()
     {
         using var db = Db();

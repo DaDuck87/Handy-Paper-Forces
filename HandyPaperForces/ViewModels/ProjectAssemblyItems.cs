@@ -28,7 +28,9 @@ public class ProjectComponentItem
     public decimal MinutesPerUnit { get; set; }
     public decimal Quantity { get; set; }
     public decimal TotalHours => MinutesPerUnit * Quantity / 60m;
-    public string AssemblyName => FromAssembly?.Name ?? "";
+    public string AssemblyName => FromAssembly?.Name ?? "(added on its own)";
+    /// <summary>Added straight to the project (not from an assembly): can be removed on its own.</summary>
+    public bool IsDirect => FromAssembly == null;
 }
 
 /// <summary>Turns an assembly into project tasks: its own task list, or (if it has none)
@@ -40,6 +42,24 @@ public static class AssemblyPlanner
 
     /// <summary>Shop order of a step name (unknown steps go last, in name order).</summary>
     public static int StepRank(string step) { var i = Array.IndexOf(OperationOrder, step); return i < 0 ? 99 : i; }
+
+    /// <summary>One schedule task per step of a part, in the order its steps are listed:
+    /// "Cut H-1 Hollow ell", "Drill H-1 Hollow ell"... Hours = the step's minutes per piece x its share of
+    /// the pieces x the number of pieces. A part with no steps is one task for its total time.</summary>
+    public static List<(string Name, string Step, decimal Hours)> PartTasks(FabricationComponent c, decimal pieces)
+        => c.Breakdown()
+            .Select(b => ($"{b.Step} {c.Name}".Trim(), b.Step, StepHours(b.Minutes, pieces)))
+            .ToList();
+
+    /// <summary>Hours for one step of a part right now (null if the part no longer has that step).</summary>
+    public static decimal? CurrentStepHours(FabricationComponent c, string step, decimal pieces)
+    {
+        var minutes = c.Breakdown().Where(b => string.Equals(b.Step, step, StringComparison.OrdinalIgnoreCase)).Select(b => (decimal?)b.Minutes).Sum();
+        return minutes is decimal m && c.Breakdown().Any(b => string.Equals(b.Step, step, StringComparison.OrdinalIgnoreCase)) ? StepHours(m, pieces) : null;
+    }
+
+    private static decimal StepHours(decimal minutesPerPiece, decimal pieces)
+        => Math.Max(0.25m, Math.Round(minutesPerPiece * pieces / 60m * 4m, 0, MidpointRounding.AwayFromZero) / 4m);   // to the quarter hour
 
     public static List<(string Name, decimal HoursPerAssembly)> TaskPlan(Assembly a)
     {

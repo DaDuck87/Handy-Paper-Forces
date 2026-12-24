@@ -1602,11 +1602,24 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<int?>("ProjectAssemblyId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ProjectComponentId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("ProjectId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SourceComponentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("SourcePieces")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceStep")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("TEXT");
@@ -1620,6 +1633,8 @@ namespace HandyPaperForces.Data.Migrations
                     b.HasIndex("DependsOnTaskId");
 
                     b.HasIndex("ProjectAssemblyId");
+
+                    b.HasIndex("ProjectComponentId");
 
                     b.HasIndex("ProjectId");
 
@@ -2914,6 +2929,11 @@ namespace HandyPaperForces.Data.Migrations
                         .HasForeignKey("ProjectAssemblyId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("HandyPaperForces.Models.ProjectComponent", "ProjectComponent")
+                        .WithMany()
+                        .HasForeignKey("ProjectComponentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("HandyPaperForces.Models.Project", "Project")
                         .WithMany("Tasks")
                         .HasForeignKey("ProjectId")
@@ -2925,6 +2945,8 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("ProjectAssembly");
+
+                    b.Navigation("ProjectComponent");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.PurchaseOrder", b =>

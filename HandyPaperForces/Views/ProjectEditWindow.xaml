@@ -83,7 +83,7 @@
                 <StackPanel Margin="0,16,0,0">
                     <TextBlock Text="Assemblies" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
                     <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
-                               Text="Adding an assembly puts its components (times the quantity) on this project and adds its tasks to the schedule in order. Removing it takes them off again. Set up assemblies under Manufacturing &gt; Assemblies."/>
+                               Text="Adding an assembly puts its components (times the quantity) on this project: each part's steps become tasks, then the assembly's own tasks follow once its parts are done. Removing it takes them off again. Set up assemblies under Manufacturing &gt; Assemblies."/>
                     <WrapPanel Margin="0,0,0,6">
                         <ComboBox ItemsSource="{Binding LibraryAssemblies}" SelectedItem="{Binding PickedAssembly}" DisplayMemberPath="Name" Width="280"/>
                         <TextBlock Text="Qty" VerticalAlignment="Center" Margin="10,0,6,8"/>
@@ -96,7 +96,7 @@
                                Visibility="{Binding HasAssemblyLibrary, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"/>
                     <DataGrid ItemsSource="{Binding Assemblies}" SelectedItem="{Binding SelectedAssembly}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
-                              MaxHeight="130" Margin="0,0,0,8">
+                              VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="ASSEMBLY" Binding="{Binding Name}" Width="2*"/>
                             <DataGridTextColumn Header="QTY" Binding="{Binding Quantity, StringFormat={}{0:0.##}}" Width="0.5*"/>
@@ -105,10 +105,22 @@
                             <DataGridTextColumn Header="ADDED" Binding="{Binding AddedAt, StringFormat=d}" Width="0.8*"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <Expander Header="Components on this project" IsExpanded="False">
+                    <!-- Parts on their own: each of the part's steps becomes a task on the schedule and Gantt -->
+                    <TextBlock Text="Parts (components)" FontSize="14" FontWeight="Bold" Margin="0,10,0,4"/>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Add a part with its quantity and each of its steps becomes its own task, in the order the steps are listed (for example Cut, then Drill, then Weld for that part), each waiting for the one before. Task hours come from the part's minutes per piece x share of pieces x quantity, and follow the part's step times until the task is finished. Parts in an assembly get their step tasks the same way."/>
+                    <WrapPanel Margin="0,0,0,6">
+                        <ComboBox ItemsSource="{Binding LibraryComponents}" SelectedItem="{Binding PickedComponent}" DisplayMemberPath="Name" Width="280"/>
+                        <TextBlock Text="Qty (pieces)" VerticalAlignment="Center" Margin="10,0,6,8"/>
+                        <TextBox Text="{Binding PickedComponentQty, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                        <Button Content="Add part" Style="{StaticResource AccentButton}" Command="{Binding AddComponentCommand}" Margin="8,0,8,8"/>
+                        <Button Content="Remove selected part" Command="{Binding RemoveComponentCommand}" Margin="0,0,8,8"
+                                ToolTip="Removes a part added on its own and the tasks made for it (parts from an assembly go when the assembly is removed)"/>
+                    </WrapPanel>
+                    <Expander Header="Components on this project" IsExpanded="True">
                         <StackPanel Margin="0,6,0,0">
-                            <DataGrid ItemsSource="{Binding ProjectComponents}" AutoGenerateColumns="False" IsReadOnly="True"
-                                      CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="200">
+                            <DataGrid ItemsSource="{Binding ProjectComponents}" SelectedItem="{Binding SelectedComponent}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="COMPONENT" Binding="{Binding Name}" Width="1.8*"/>
                                     <DataGridTextColumn Header="OPERATION" Binding="{Binding Style}" Width="0.8*"/>

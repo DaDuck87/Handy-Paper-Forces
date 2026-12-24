@@ -137,6 +137,17 @@ public class ProjectEditViewModel : ViewModelBase
     public decimal TotalComponentHours => ProjectComponents.Sum(c => c.TotalHours);
     public bool HasAssemblyLibrary => LibraryAssemblies.Count > 0;
 
+    // Parts added to the project on their own (not inside an assembly): each step becomes a task.
+    public ObservableCollection<FabricationComponent> LibraryComponents { get; } = new();
+    private FabricationComponent? _pickedComponent;
+    public FabricationComponent? PickedComponent { get => _pickedComponent; set => Set(ref _pickedComponent, value); }
+    private decimal _pickedComponentQty = 1;
+    public decimal PickedComponentQty { get => _pickedComponentQty; set => Set(ref _pickedComponentQty, value); }
+    private ProjectComponentItem? _selectedComponent;
+    public ProjectComponentItem? SelectedComponent { get => _selectedComponent; set => Set(ref _selectedComponent, value); }
+    public RelayCommand AddComponentCommand { get; }
+    public RelayCommand RemoveComponentCommand { get; }
+
     public RelayCommand AddAssemblyCommand { get; }
     public RelayCommand RemoveAssemblyCommand { get; }
 
@@ -167,9 +178,11 @@ public class ProjectEditViewModel : ViewModelBase
         foreach (var c in db.Clients.OrderBy(c => c.Company))
             Clients.Add(c);
 
-        foreach (var a in db.Assemblies.Include(a => a.Components).ThenInclude(c => c.Component).Include(a => a.Tasks)
+        foreach (var a in db.Assemblies.Include(a => a.Components).ThenInclude(c => c.Component!).ThenInclude(c => c.Operations).Include(a => a.Tasks)
                      .OrderBy(a => a.Name).ToList())
             LibraryAssemblies.Add(a);
+        foreach (var c in db.FabricationComponents.Include(c => c.Operations).OrderBy(c => c.Group).ThenBy(c => c.Name).ToList())
+            LibraryComponents.Add(c);
 
         if (id is int projectId)
         {
@@ -197,13 +210,18 @@ public class ProjectEditViewModel : ViewModelBase
                 Assemblies.Add(item);
                 paById[pa.Id] = item;
             }
+            var pcById = new Dictionary<int, ProjectComponentItem>();
             foreach (var c in p.Components.OrderBy(c => c.Id))
-                ProjectComponents.Add(new ProjectComponentItem
+            {
+                var ci = new ProjectComponentItem
                 {
                     FromAssembly = c.ProjectAssemblyId is int cpa && paById.TryGetValue(cpa, out var fa) ? fa : null,
                     ComponentId = c.ComponentId, Name = c.Name, Group = c.Group, Style = c.Style,
                     MinutesPerUnit = c.MinutesPerUnit, Quantity = c.Quantity
-                });
+                };
+                ProjectComponents.Add(ci);
+                pcById[c.Id] = ci;
+            }
 
             Name = p.Name;
             Location = p.Location;
@@ -224,6 +242,8 @@ public class ProjectEditViewModel : ViewModelBase
                     LockedDate = t.LockedDate, ActualFinish = t.ActualFinish,
                 };
                 if (t.ProjectAssemblyId is int tpa && paById.TryGetValue(tpa, out var tfa)) vm.FromAssembly = tfa;
+                if (t.ProjectComponentId is int tpc && pcById.TryGetValue(tpc, out var tfc)) vm.FromComponent = tfc;
+                vm.SourceComponentId = t.SourceComponentId; vm.SourceStep = t.SourceStep ?? ""; vm.SourcePieces = t.SourcePieces;
                 if (!string.IsNullOrEmpty(t.Parts)) vm.SetParts(t.Parts);
                 Tasks.Add(vm);
                 vmById[t.Id] = vm;
@@ -235,6 +255,7 @@ public class ProjectEditViewModel : ViewModelBase
                     vmById[t.Id].Phase = parVm;
             }
 
+            RefreshPartTaskHours();
             ScheduleMath.FitPhases(Tasks);   // phases show the span of their tasks from the start
 
             foreach (var a in p.Attachments.OrderBy(a => a.AddedAt))
@@ -252,6 +273,8 @@ public class ProjectEditViewModel : ViewModelBase
         SetBaselineCommand = new RelayCommand(SetBaseline, () => Tasks.Count > 0);
         RefreshFinance();
         AddAssemblyCommand = new RelayCommand(AddAssembly, () => PickedAssembly != null);
+        AddComponentCommand = new RelayCommand(AddComponent, () => PickedComponent != null);
+        RemoveComponentCommand = new RelayCommand(RemoveComponent, () => SelectedComponent?.IsDirect == true);
         RemoveAssemblyCommand = new RelayCommand(RemoveAssembly, () => SelectedAssembly != null);
 
         AddTaskCommand = new RelayCommand(AddTask);
@@ -284,18 +307,24 @@ public class ProjectEditViewModel : ViewModelBase
             });
         }
 
-        ProjectTaskViewModel? prev = null;
+        // Each part's steps become their own tasks (in step order, one after another), then the
+        // assembly's own work (if it has any) waits for all of its parts.
         var label = qty == 1 ? a.Name : $"{a.Name} x{qty:0.##}";
-        foreach (var (name, hours) in AssemblyPlanner.TaskPlan(a))
+        var partEnds = new List<ProjectTaskViewModel>();
+        foreach (var ci in ProjectComponents.Where(c => c.FromAssembly == item).ToList())
         {
-            var task = new ProjectTaskViewModel
-            {
-                Name = $"{label}: {name}",
-                DurationDays = ShopCalendar.DaysForHours(hours * qty),
-                StartDate = prev == null ? ShopCalendar.NextWorkDay(StartDate) : ShopCalendar.NextWorkDay(prev.EndDate.AddDays(1)),
-                DependsOn = prev,
-                FromAssembly = item,
-            };
+            var lib = a.Components.FirstOrDefault(c => c.ComponentId == ci.ComponentId)?.Component;
+            if (lib == null) continue;
+            var last = AddPartTasks(lib, ci.Quantity, ci, item, null);
+            if (last != null) partEnds.Add(last);
+        }
+        ProjectTaskViewModel? prev = null;
+        foreach (var at in a.Tasks.OrderBy(t => t.SortOrder).ThenBy(t => t.Id))
+        {
+            var hours = Math.Max(0.25m, at.HoursPerAssembly * qty);
+            var task = NewHourTask($"{label}: {at.Name}", hours, item, null);
+            if (prev != null) task.DependsOn = prev;
+            else task.SetDeps(partEnds.Select(e => new DepLink(e, "FS", 0)));
             Tasks.Add(task);
             prev = task;
         }
@@ -303,6 +332,81 @@ public class ProjectEditViewModel : ViewModelBase
         PickedAssemblyQty = 1;
         RefreshAssemblyStats();
         TasksChanged?.Invoke();
+    }
+
+    /// <summary>A part added on its own: its steps become tasks, in order.</summary>
+    private void AddComponent()
+    {
+        var c = PickedComponent;
+        if (c == null) return;
+        var qty = PickedComponentQty <= 0 ? 1 : PickedComponentQty;
+        var ci = new ProjectComponentItem
+        {
+            ComponentId = c.Id, Name = c.Name, Group = c.Group, Style = c.Style,
+            MinutesPerUnit = c.MinutesPerUnit, Quantity = qty,
+        };
+        ProjectComponents.Add(ci);
+        AddPartTasks(c, qty, ci, null, null);
+        PickedComponentQty = 1;
+        RefreshAssemblyStats();
+        AfterListEdit();
+        TasksChanged?.Invoke();
+    }
+
+    private void RemoveComponent()
+    {
+        var ci = SelectedComponent;
+        if (ci == null || !ci.IsDirect) return;
+        if (MessageBox.Show($"Remove \"{ci.Name}\" and the tasks made for it?", "Remove part",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var removing = Tasks.Where(t => t.FromComponent == ci).ToList();
+        foreach (var t in Tasks)
+            foreach (var p in t.Predecessors.Where(removing.Contains).ToList()) t.RemovePredecessor(p);
+        foreach (var t in removing) Tasks.Remove(t);
+        ProjectComponents.Remove(ci);
+        RefreshAssemblyStats();
+        AfterListEdit();
+        TasksChanged?.Invoke();
+    }
+
+    /// <summary>Adds one task per step of a part ("Cut H-1 Hollow ell", "Drill ..."), each after the one before.
+    /// Returns the last one.</summary>
+    private ProjectTaskViewModel? AddPartTasks(FabricationComponent lib, decimal pieces, ProjectComponentItem ci, ProjectAssemblyItem? fromAssembly, ProjectTaskViewModel? after)
+    {
+        var prev = after;
+        foreach (var (name, step, hours) in AssemblyPlanner.PartTasks(lib, pieces))
+        {
+            var task = NewHourTask(name, hours, fromAssembly, ci);
+            task.SourceComponentId = lib.Id; task.SourceStep = step; task.SourcePieces = pieces;
+            if (prev != null) task.DependsOn = prev;
+            Tasks.Add(task);
+            prev = task;
+        }
+        return prev;
+    }
+
+    private ProjectTaskViewModel NewHourTask(string name, decimal hours, ProjectAssemblyItem? fromAssembly, ProjectComponentItem? fromComponent)
+    {
+        var start = ShopCalendar.NextWorkMoment(StartDate.Date + ShopCalendar.OpenOn(StartDate));
+        return new ProjectTaskViewModel
+        {
+            Name = name, StartDate = start, DurationHours = hours, EstimatedHours = hours,
+            DurationDays = ProjectTask.DaysFor(start, hours), FromAssembly = fromAssembly, FromComponent = fromComponent,
+        };
+    }
+
+    /// <summary>Tasks made from a part's steps follow the part's current step times (until they're finished):
+    /// change a step's minutes under Manufacturing > Components and the task hours here change with it.</summary>
+    private void RefreshPartTaskHours()
+    {
+        foreach (var t in Tasks.Where(t => t.SourceComponentId != null && t.SourcePieces > 0 && t.PercentComplete < 100 && t.Status != "Done" && !t.IsSplit))
+        {
+            var lib = LibraryComponents.FirstOrDefault(c => c.Id == t.SourceComponentId);
+            if (lib == null) continue;
+            if (AssemblyPlanner.CurrentStepHours(lib, t.SourceStep, t.SourcePieces) is not decimal h || h == t.EstimatedHours) continue;
+            t.EstimatedHours = h;
+            if (t.IsHourly) { t.DurationHours = h; t.DurationDays = ProjectTask.DaysFor(t.StartDate, h); }
+        }
     }
 
     private void RemoveAssembly()
@@ -591,13 +695,18 @@ public class ProjectEditViewModel : ViewModelBase
             entity.Assemblies.Add(pa);
             paToEntity[a] = pa;
         }
+        var pcToEntity = new Dictionary<ProjectComponentItem, ProjectComponent>();
         foreach (var c in ProjectComponents)
-            entity.Components.Add(new ProjectComponent
+        {
+            var pc = new ProjectComponent
             {
                 ProjectAssembly = c.FromAssembly != null && paToEntity.TryGetValue(c.FromAssembly, out var cpa) ? cpa : null,
                 ComponentId = c.ComponentId, Name = c.Name, Group = c.Group, Style = c.Style,
                 MinutesPerUnit = c.MinutesPerUnit, Quantity = c.Quantity
-            });
+            };
+            entity.Components.Add(pc);
+            pcToEntity[c] = pc;
+        }
 
         var vmToEntity = new Dictionary<ProjectTaskViewModel, ProjectTask>();
         foreach (var t in Tasks)
@@ -613,6 +722,8 @@ public class ProjectEditViewModel : ViewModelBase
                 LockedDate = t.LockedDate && !t.IsPhase, ActualFinish = t.PercentComplete >= 100 ? t.ActualFinish : null,
             };
             if (t.FromAssembly != null && paToEntity.TryGetValue(t.FromAssembly, out var tpa)) taskEntity.ProjectAssembly = tpa;
+            if (t.FromComponent != null && pcToEntity.TryGetValue(t.FromComponent, out var tpc)) taskEntity.ProjectComponent = tpc;
+            taskEntity.SourceComponentId = t.SourceComponentId; taskEntity.SourceStep = t.SourceStep ?? ""; taskEntity.SourcePieces = t.SourcePieces;
             entity.Tasks.Add(taskEntity);
             vmToEntity[t] = taskEntity;
         }
