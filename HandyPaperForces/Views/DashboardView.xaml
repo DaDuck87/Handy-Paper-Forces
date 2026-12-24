@@ -30,6 +30,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
@@ -62,61 +63,61 @@
         </Border>
 
         <WrapPanel Grid.Row="2">
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowInvoiceMoney, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding InvoicedThisMonth, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Invoiced this month" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowInvoiceMoney, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding PaidThisMonth, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Payments received this month" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowExpenses, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding ExpensesThisMonth, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Expenses this month" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowInvoiceMoney, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding TotalOutstandingAR, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Outstanding receivables" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowInvoiceMoney, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding OverdueInvoiceCount}" Style="{StaticResource CardNumber}" Foreground="{DynamicResource DangerTextBrush}"/>
                     <TextBlock Text="Overdue invoices" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowStock, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding LowStockPartsCount}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Parts at/below reorder point" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowWorkOrders, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding OpenWorkOrdersCount}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Open work orders" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowPurchaseOrders, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding OpenPurchaseOrdersCount}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Open purchase orders" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowTax, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding TaxSetAside, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="{Binding TaxSetAsideLabel}" Style="{StaticResource CardLabel}" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowReservations, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding OpenReservationsCount}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Open part reservations" Style="{StaticResource CardLabel}"/>
@@ -164,7 +165,8 @@
                 </WrapPanel>
             </StackPanel>
         </Border>
-        <Border Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch">
+        <Border Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch"
+                Visibility="{Binding ShowRecent, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
                 <TextBlock Text="Recent documents" FontWeight="Bold" Margin="0,0,0,8"/>
                 <DataGrid ItemsSource="{Binding RecentDocuments}" SelectedItem="{Binding SelectedRecent}" MouseDoubleClick="Recent_DoubleClick"
@@ -184,7 +186,8 @@
         </Border>
         </StackPanel>
 
-        <Border Grid.Row="5" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch">
+        <Border Grid.Row="5" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch"
+                Visibility="{Binding ShowTasks, Converter={StaticResource BoolToVisibility}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -202,6 +205,25 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>
+        </Border>
+
+        <!-- My pay: the signed-in person's own payroll records (shown to any role, only their own). -->
+        <Border Grid.Row="6" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch"
+                Visibility="{Binding ShowMyPay, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <TextBlock Text="My pay" FontWeight="Bold" Margin="0,0,0,8"/>
+                <DataGrid ItemsSource="{Binding MyPay}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Pay period" Binding="{Binding Period}" Width="1.6*"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.8*"/>
+                        <DataGridTextColumn Header="Hours" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                        <DataGridTextColumn Header="Gross" Binding="{Binding Gross, StringFormat=C}" Width="0.8*"/>
+                        <DataGridTextColumn Header="Withheld" Binding="{Binding Withheld, StringFormat=C}" Width="0.8*"/>
+                        <DataGridTextColumn Header="Net" Binding="{Binding Net, StringFormat=C}" Width="0.8*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
         </Border>
     </Grid>
     </ScrollViewer>

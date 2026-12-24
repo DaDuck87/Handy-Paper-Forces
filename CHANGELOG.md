@@ -4,6 +4,19 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.32.1-beta — 2026-12-23
+
+### Dashboard follows the role
+- **Each dashboard card shows only if the person's role can open the page it comes from:**
+  - The invoice totals, receivables, overdue and due-soon lists need Invoices.
+  - Expenses this month needs Expenses.
+  - The tax set-aside needs the Financial Overview.
+  - Low stock needs Parts or Inventory.
+  - Open work orders, purchase orders and part reservations need their own pages.
+  - Upcoming project tasks need Projects or the Schedule.
+- **Recent documents only lists the types the role can open:** estimates, invoices, or all of them with the Documents page.
+- **New "My pay" card:** someone whose user account is linked to an employee sees their own recent payroll records (pay period, hours, gross, withheld, net) whatever their role. Nobody else's pay is shown.
+
 ## v0.32.0-beta — 2026-12-23
 
 ### Roles and page access

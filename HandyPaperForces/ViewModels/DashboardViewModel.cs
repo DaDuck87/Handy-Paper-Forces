@@ -12,6 +12,22 @@ public class DashboardViewModel : ViewModelBase
     public string WelcomeText => CurrentUser == null ? "Welcome" : $"Welcome, {CurrentUser.Username}";
     private User? CurrentUser => Services.CurrentSession.CurrentUser;
 
+    // What the signed-in person's role may see (Team > Roles). Money from invoices needs Invoices,
+    // expenses need Expenses, the tax set-aside needs the financial Overview, and so on.
+    public bool ShowInvoiceMoney { get; } = Services.PageAccess.CanOpen("invoices");
+    public bool ShowExpenses { get; } = Services.PageAccess.CanOpen("expenses");
+    public bool ShowTax { get; } = Services.PageAccess.CanOpen("financeoverview");
+    public bool ShowStock { get; } = Services.PageAccess.CanOpen("parts") || Services.PageAccess.CanOpen("stock");
+    public bool ShowWorkOrders { get; } = Services.PageAccess.CanOpen("workorders");
+    public bool ShowPurchaseOrders { get; } = Services.PageAccess.CanOpen("purchaseorders");
+    public bool ShowReservations { get; } = Services.PageAccess.CanOpen("reservations");
+    public bool ShowTasks { get; } = Services.PageAccess.CanOpen("projects") || Services.PageAccess.CanOpen("schedule");
+    public bool ShowRecent => RecentDocuments.Count > 0 || Services.PageAccess.CanOpen("invoices") || Services.PageAccess.CanOpen("estimates");
+
+    /// <summary>The signed-in person's own pay (when their user is linked to an employee), whatever their role.</summary>
+    public ObservableCollection<MyPayRow> MyPay { get; } = new();
+    public bool ShowMyPay => MyPay.Count > 0;
+
     public decimal TotalOutstandingAR { get; private set; }
     public decimal InvoicedThisMonth { get; private set; }
     public decimal PaidThisMonth { get; private set; }
@@ -19,10 +35,10 @@ public class DashboardViewModel : ViewModelBase
     public string CompanyNameUpper { get; private set; } = "";
     public ObservableCollection<Document> Overdue { get; } = new();
     public ObservableCollection<Document> RecentDocuments { get; } = new();
-    public bool HasOverdue => Overdue.Count > 0;
+    public bool HasOverdue => ShowInvoiceMoney && Overdue.Count > 0;
     /// <summary>Old dashboard: invoices with a balance that come due within the next 7 days.</summary>
     public ObservableCollection<Document> DueSoon { get; } = new();
-    public bool HasDueSoon => DueSoon.Count > 0;
+    public bool HasDueSoon => ShowInvoiceMoney && DueSoon.Count > 0;
     public string DueSoonTitle => $"Due in the next 7 days · {DueSoon.Count}";
     public string OverdueTitle => $"Overdue invoices · {Overdue.Count} · {Overdue.Sum(d => d.Balance):C} to collect";
     private Document? _selectedDueSoon;
@@ -99,7 +115,11 @@ public class DashboardViewModel : ViewModelBase
         using var db = new AppDbContext();
         var today = DateTime.Today;
 
-        var allDocs = db.Documents.Include(d => d.Items).Include(d => d.Payments).ToList();
+        // Only document types the role can open (estimates, invoices, ...); none at all without those pages.
+        bool canDocs = Services.PageAccess.CanOpen("documents");
+        var allDocs = db.Documents.Include(d => d.Items).Include(d => d.Payments).ToList()
+            .Where(d => canDocs || (d.Type == DocType.Invoice ? ShowInvoiceMoney : d.Type == DocType.Estimate ? Services.PageAccess.CanOpen("estimates") : false))
+            .ToList();
         var allInvoices = allDocs.Where(d => d.Type == DocType.Invoice).ToList();
         var invoices = allInvoices.Where(d => d.Balance > 0).ToList();
         TotalOutstandingAR = invoices.Sum(d => d.Balance);
@@ -137,6 +157,7 @@ public class DashboardViewModel : ViewModelBase
             .Where(t => t.StartDate >= today && t.StartDate <= weekOut)
             .OrderBy(t => t.StartDate)
             .ToList();
+        if (!ShowTasks) tasks.Clear();
         foreach (var t in tasks)
             UpcomingTasks.Add(new DashboardTaskRow
             {
@@ -161,5 +182,28 @@ public class DashboardViewModel : ViewModelBase
         OnPropertyChanged(nameof(TaxSetAside));
         OnPropertyChanged(nameof(TaxSetAsideLabel));
         OnPropertyChanged(nameof(OpenReservationsCount));
+
+        // My pay: the last few payroll runs this person was paid in (finalized or draft).
+        MyPay.Clear();
+        if (Services.CurrentSession.CurrentUser?.EmployeeId is int empId)
+            foreach (var i in db.PayrollRunItems.Include(i => i.PayrollRun).Where(i => i.EmployeeId == empId).ToList()
+                         .OrderByDescending(i => i.PayrollRun!.PeriodEnd).Take(6))
+                MyPay.Add(new MyPayRow
+                {
+                    Period = $"{i.PayrollRun!.PeriodStart:d} - {i.PayrollRun.PeriodEnd:d}", Status = i.PayrollRun.Status,
+                    Hours = i.RegularHours + i.OvertimeHours, Gross = i.GrossPay, Withheld = i.Withheld, Net = i.NetPay,
+                });
+        OnPropertyChanged(nameof(ShowMyPay));
+        OnPropertyChanged(nameof(ShowRecent));
     }
+}
+
+public class MyPayRow
+{
+    public string Period { get; set; } = "";
+    public string Status { get; set; } = "";
+    public decimal Hours { get; set; }
+    public decimal Gross { get; set; }
+    public decimal Withheld { get; set; }
+    public decimal Net { get; set; }
 }
