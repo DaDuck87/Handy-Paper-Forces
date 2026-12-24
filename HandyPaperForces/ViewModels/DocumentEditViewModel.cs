@@ -768,7 +768,10 @@ public class DocumentEditViewModel : ViewModelBase
         };
         if (dlg.ShowDialog() != true) return;
 
-        var relPath = AttachmentFileService.CopyIntoStorage(docId, dlg.FileName);
+        // Filed with the estimate/invoice: in its project's Estimates/Invoices folder (or the client's).
+        var kind = Type == DocType.Invoice ? "Invoices" : "Estimates";
+        var folder = SelectedProject?.Id is int dpid ? AppDbContext.ProjectFolder(dpid, kind) : AppDbContext.JobFolder(CustomerName, null, "Clients", kind);
+        var relPath = AttachmentFileService.CopyIntoFolder(folder, dlg.FileName);
 
         using var db = new AppDbContext();
         var attachment = new Attachment

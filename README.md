@@ -47,7 +47,7 @@ This split exists because `dotnet-ef`'s migration tooling can't run directly aga
 
 **Several PCs in one company (shared data):** on the main PC, an admin moves the data to a network drive (Settings > Data & backups). On each other PC, install the program and click **"Use our company's shared data..."** on the first screen, then pick that network folder. Don't use OneDrive/Dropbox/Google Drive folders for shared data.
 
-Building the installer: `makensis -DVERSION=X.Y.Z -DSRC=<publish folder> -DOUT=HandyPaperForces-Setup-vX.Y.Z.exe installer/HandyPaperForces.nsi` (NSIS 3).
+Building the installer: `makensis -DVERSION=X.Y.Z -DSRC=<publish folder> -DICON=HandyPaperForces/app.ico -DOUT=HandyPaperForces-Setup-vX.Y.Z.exe installer/HandyPaperForces.nsi` (NSIS 3).
 
 ## Requirements
 - .NET 10 SDK (or just the runtime, if running a self-contained published build)

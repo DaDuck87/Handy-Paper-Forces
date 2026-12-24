@@ -11,6 +11,36 @@
         <SolidColorBrush x:Key="AccentHoverBrush" Color="#E04E0E"/>
         <SolidColorBrush x:Key="DarkBrush" Color="#0F2A5E"/>
         <SolidColorBrush x:Key="BrandBrush" Color="#0038A8"/>
+        <!-- Program logo: a page with lines of writing and an orange pen (same as the program icon) -->
+        <DrawingImage x:Key="AppLogo">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#0038A8"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,38,38" RadiusX="6" RadiusY="6"/></GeometryDrawing.Geometry></GeometryDrawing>
+                    <GeometryDrawing Brush="#FFFFFF" Geometry="M8,5 H23 L28,10 V32 H8 Z"/>
+                    <GeometryDrawing Brush="#C9D6F0" Geometry="M23,5 V10 H28 Z"/>
+                    <GeometryDrawing Geometry="M11,9 L19,9 M11,13 L25,13 M11,17 L25,17 M11,21 L20,21">
+                        <GeometryDrawing.Pen><Pen Brush="#9AA8C2" Thickness="1.4" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                    </GeometryDrawing>
+                    <GeometryDrawing Geometry="M11,26 Q13,23.5 14.5,26 T18,26">
+                        <GeometryDrawing.Pen><Pen Brush="#0038A8" Thickness="1.2" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                    </GeometryDrawing>
+                    <DrawingGroup>
+                        <DrawingGroup.Transform>
+                            <TransformGroup>
+                                <RotateTransform Angle="-45"/>
+                                <TranslateTransform X="18.6" Y="26.4"/>
+                            </TransformGroup>
+                        </DrawingGroup.Transform>
+                        <GeometryDrawing Brush="#33363D" Geometry="M0,0 L3.2,-1.7 L3.2,1.7 Z"/>
+                        <GeometryDrawing Brush="#C9CFD9"><GeometryDrawing.Geometry><RectangleGeometry Rect="3.2,-1.9,3,3.8"/></GeometryDrawing.Geometry></GeometryDrawing>
+                        <GeometryDrawing Brush="#FF5910"><GeometryDrawing.Geometry><RectangleGeometry Rect="6.2,-1.9,13,3.8" RadiusX="0.4" RadiusY="0.4"/></GeometryDrawing.Geometry></GeometryDrawing>
+                        <GeometryDrawing Brush="#33363D"><GeometryDrawing.Geometry><RectangleGeometry Rect="19.2,-1.9,2.6,3.8" RadiusX="1" RadiusY="1"/></GeometryDrawing.Geometry></GeometryDrawing>
+                        <GeometryDrawing Brush="#C9CFD9"><GeometryDrawing.Geometry><RectangleGeometry Rect="9,-2.6,7,1" RadiusX="0.5" RadiusY="0.5"/></GeometryDrawing.Geometry></GeometryDrawing>
+                    </DrawingGroup>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+
         <SolidColorBrush x:Key="BgBrush" Color="#F1F4F6"/>
         <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
         <SolidColorBrush x:Key="LineBrush" Color="#DFE7EC"/>

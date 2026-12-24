@@ -43,10 +43,9 @@ public static class DocumentPdfBuilder
     {
         var typeLabel = doc.Type == DocType.Invoice ? "Invoice" : "Estimate";
         var fileName = $"{typeLabel}-{doc.Number}.pdf";
-        string? projectName = null;
-        if (doc.ProjectId is int pid)
-            try { using var pdb = new AppDbContext(); projectName = pdb.Projects.Find(pid)?.Name; } catch { }
-        var path = WritablePath(Path.Combine(AppDbContext.JobFolder(doc.CustomerName, projectName), fileName));
+        var kind = doc.Type == DocType.Invoice ? "Invoices" : "Estimates";
+        var folder = doc.ProjectId is int pid ? AppDbContext.ProjectFolder(pid, kind) : AppDbContext.JobFolder(doc.CustomerName, null, "Clients", kind);
+        var path = WritablePath(Path.Combine(folder, fileName));
 
         byte[]? qrBytes = null;
         if (doc.Type == DocType.Invoice && company.PayLinkEnabled && !string.IsNullOrWhiteSpace(company.PayLinkUrl) && doc.Balance > 0)

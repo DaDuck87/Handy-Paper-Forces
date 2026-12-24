@@ -20,7 +20,7 @@ public static class RfqRfiPdfBuilder
         using var db = new AppDbContext();
         var co = db.Companies.Find(1) ?? new Company();
         var r = db.Rfqs.Include(x => x.Items).Include(x => x.Vendors).Include(x => x.Project).First(x => x.Id == rfqId);
-        var path = Path.Combine(AppDbContext.JobFolder(r.Project?.Name ?? "Projects", null, "Projects"), $"RFQ-{r.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
+        var path = Path.Combine(r.ProjectId is int qp ? AppDbContext.ProjectFolder(qp, "RFQs") : AppDbContext.JobFolder("(no project)", null, "Clients", "RFQs"), $"RFQ-{r.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
         Build(co, "Request for Quotation", r.Number, r.Date, r.Due is DateTime d ? $"Quotes due: {d:MM/dd/yyyy}" : null, col =>
         {
             col.Item().PaddingVertical(16.5f).Column(b =>
@@ -52,7 +52,7 @@ public static class RfqRfiPdfBuilder
         using var db = new AppDbContext();
         var co = db.Companies.Find(1) ?? new Company();
         var r = db.Rfis.Include(x => x.Project).First(x => x.Id == rfiId);
-        var path = Path.Combine(AppDbContext.JobFolder(r.Project?.Name ?? "Projects", null, "Projects"), $"RFI-{r.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
+        var path = Path.Combine(r.ProjectId is int ip ? AppDbContext.ProjectFolder(ip, "RFIs") : AppDbContext.JobFolder("(no project)", null, "Clients", "RFIs"), $"RFI-{r.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
         Build(co, "Request for Information", r.Number, r.Date, r.Due is DateTime d ? $"Response needed by: {d:MM/dd/yyyy}" : null, col =>
         {
             col.Item().PaddingVertical(16.5f).Column(b =>

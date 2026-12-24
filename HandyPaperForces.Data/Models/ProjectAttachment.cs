@@ -10,6 +10,8 @@ public class ProjectAttachment
     public Project? Project { get; set; }
 
     public string FileName { get; set; } = "";
+    /// <summary>What it is (Drawings, Field Reports, Site Visit Reports, Hardware Lists...): also its folder.</summary>
+    public string Category { get; set; } = "";
     // Path is relative to AppDbContext.FilesFolder.
     public string RelativePath { get; set; } = "";
     public DateTime AddedAt { get; set; } = DateTime.Now;

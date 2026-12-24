@@ -4,6 +4,21 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.38.0-beta — 2026-12-24
+
+### New logo
+- **New logo:** a page of writing with an orange pen, on the blue square. It's in the top bar and on the sign-in screen, and it's the program's icon on the taskbar, Start menu, desktop shortcut and window title bars. Setup and the uninstaller use it too.
+
+### Manufacturing page
+- **"Recently added" list under the Manufacturing tiles:** the last 10 components, assemblies and system types added, with the date, type, name and who added it. Time estimates are left out. Double-click a component or assembly to open it.
+
+### Organized project folders
+- **Every project has its own folder, with a folder for each kind of document:** files\Clients\<client>\<project number and name>\ holds Drawings, Field Reports, Site Visit Reports, Hardware Lists, RFQs, RFIs, Estimates, Invoices, Work Orders, Purchase Orders, Photos and Other. "Open folder" on a project creates these folders and opens it.
+- **Adding a file to a project asks what it is**, starting on Drawings, and files it in that folder under its own name. The attachment list shows each file's type. Adding several files at once works.
+- **PDFs the program makes go in the right folder:** estimates, invoices, RFQs, RFIs, work orders and purchase orders for a project go in that project's folder. Ones without a project go in the client's (or vendor's) folder, sorted by kind, and client statements go in a Statements folder.
+- **Files attached to an estimate or invoice** go in that project's (or client's) Estimates or Invoices folder.
+- Files and PDFs from earlier versions stay where they are and still open.
+
 ## v0.37.0-beta — 2026-12-24
 
 ### Installer

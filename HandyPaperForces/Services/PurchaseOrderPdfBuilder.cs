@@ -19,7 +19,9 @@ public static class PurchaseOrderPdfBuilder
         using var db = new AppDbContext();
         var co = db.Companies.Find(1) ?? new Company();
         var po = db.PurchaseOrders.Include(o => o.Items).Include(o => o.Vendor).Include(o => o.Project).First(o => o.Id == purchaseOrderId);
-        var path = Path.Combine(AppDbContext.JobFolder(po.Vendor?.Name ?? "(no vendor)", po.Project?.Name, "Vendors"), $"PurchaseOrder-{po.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
+        // A PO for a project is filed with the project; others under the vendor.
+        var folder = po.ProjectId is int pp ? AppDbContext.ProjectFolder(pp, "Purchase Orders") : AppDbContext.JobFolder(po.Vendor?.Name ?? "(no vendor)", null, "Vendors", "Purchase Orders");
+        var path = Path.Combine(folder, $"PurchaseOrder-{po.Number}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
 
         // Old app's PMPreview for a purchase order (no logo on these forms in the old program).
         QuestPDF.Fluent.Document.Create(doc => doc.Page(page =>

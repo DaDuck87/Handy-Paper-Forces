@@ -24,6 +24,19 @@ public static class AttachmentFileService
         return Path.Combine(category, ownerId.ToString(), destName);
     }
 
+    /// <summary>Copies a file into an organized folder (e.g. the project's Drawings folder), keeping its name
+    /// ("name (2).pdf" if that name is taken). Returns the path relative to the files folder.</summary>
+    public static string CopyIntoFolder(string folder, string sourcePath)
+    {
+        Directory.CreateDirectory(folder);
+        var name = Path.GetFileNameWithoutExtension(sourcePath);
+        var ext = Path.GetExtension(sourcePath);
+        var dest = Path.Combine(folder, name + ext);
+        for (int n = 2; File.Exists(dest); n++) dest = Path.Combine(folder, $"{name} ({n}){ext}");
+        File.Copy(sourcePath, dest);
+        return Path.GetRelativePath(AppDbContext.FilesFolder, dest);
+    }
+
     // Backwards-compatible overload for the Estimate attachments added in the Core Documents round.
     public static string CopyIntoStorage(int documentId, string sourcePath)
         => CopyIntoStorage("estimates", documentId, sourcePath);

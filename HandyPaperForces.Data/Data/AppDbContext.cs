@@ -99,8 +99,26 @@ public class AppDbContext : DbContext
         }
     }
 
-    /// <summary>PDFs filed by client and project: pdf\Clients\&lt;client&gt;\&lt;project&gt; (or pdf\Vendors\&lt;vendor&gt;).</summary>
-    public static string JobFolder(string? client, string? project, string group = "Clients")
+    /// <summary>Kinds of project document, each with its own folder inside the project's folder.</summary>
+    public static readonly string[] ProjectFileKinds =
+    {
+        "Drawings", "Field Reports", "Site Visit Reports", "Hardware Lists", "RFQs", "RFIs",
+        "Estimates", "Invoices", "Work Orders", "Purchase Orders", "Photos", "Other",
+    };
+
+    /// <summary>Folder for one kind of document of one project:
+    /// files\Clients\&lt;client&gt;\&lt;PRJ number&gt; &lt;project name&gt;\&lt;kind&gt; (kind null = the project folder itself).</summary>
+    public static string ProjectFolder(int projectId, string? kind)
+    {
+        using var db = new AppDbContext();
+        var p = db.Projects.Include(x => x.Client).FirstOrDefault(x => x.Id == projectId);
+        if (p == null) return JobFolder("(no client)", null, "Clients", kind);
+        return JobFolder(p.Client?.Name ?? "(no client)", $"{p.NumberLabel} {p.Name}".Trim(), "Clients", kind);
+    }
+
+    /// <summary>Documents filed by client and project, one folder per kind of document:
+    /// files\Clients\&lt;client&gt;\&lt;project&gt;\&lt;kind&gt; (or files\Vendors\&lt;vendor&gt;\&lt;kind&gt;).</summary>
+    public static string JobFolder(string? client, string? project, string group = "Clients", string? kind = null)
     {
         static string Clean(string s)
         {
@@ -108,8 +126,9 @@ public class AppDbContext : DbContext
             var c = new string(s.Trim().Select(ch => bad.Contains(ch) ? '-' : ch).ToArray()).Trim(' ', '.');
             return c.Length > 60 ? c[..60].Trim() : c;
         }
-        var folder = Path.Combine(PdfFolder, group, string.IsNullOrWhiteSpace(client) ? "(no name)" : Clean(client));
+        var folder = Path.Combine(FilesFolder, group, string.IsNullOrWhiteSpace(client) ? "(no name)" : Clean(client));
         if (!string.IsNullOrWhiteSpace(project)) folder = Path.Combine(folder, Clean(project));
+        if (!string.IsNullOrWhiteSpace(kind)) folder = Path.Combine(folder, Clean(kind));
         Directory.CreateDirectory(folder);
         return folder;
     }

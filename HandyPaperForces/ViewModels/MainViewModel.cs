@@ -182,6 +182,7 @@ public class MainViewModel : ViewModelBase
         {
             "jobs" => new InHouseList(),
             "sales" when PageAccess.CanOpen("estimates") => new OpenEstimatesList(),
+            "manufacturing" => new RecentManufacturingList(),
             "purchasing" when PageAccess.CanOpen("parts") || PageAccess.CanOpen("stock") => new LowStockList(),
             "team" => TeamLists(),
             "financial" when PageAccess.CanOpen("financeoverview") => Unscrolled(new FinancialOverviewView()),

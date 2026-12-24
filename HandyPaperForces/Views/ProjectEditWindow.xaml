@@ -238,15 +238,19 @@
                         <TextBlock Text="Save this project once before adding attachments." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
                                    Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
                                    Margin="0,0,0,8"/>
+                        <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Text="Pick what you're adding; each kind goes in its own folder inside this project's folder (Open folder)."/>
                         <WrapPanel  Margin="0,0,0,8">
+                            <ComboBox ItemsSource="{Binding AttachmentKinds}" SelectedItem="{Binding AttachmentKind}" Width="170" Margin="0,0,8,8"/>
                             <Button Content="+ Add file" Command="{Binding AddAttachmentCommand}"/>
                             <Button Content="Open" Command="{Binding OpenAttachmentCommand}"/>
                             <Button Content="Remove" Command="{Binding RemoveAttachmentCommand}" Background="#B4232D" Foreground="White"/>
                         </WrapPanel>
                         <DataGrid ItemsSource="{Binding Attachments}" SelectedItem="{Binding SelectedAttachment}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Background="{StaticResource SurfaceBrush}"
-                                  GridLinesVisibility="Horizontal" HeadersVisibility="Column" MaxHeight="150">
+                                  GridLinesVisibility="Horizontal" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
                             <DataGrid.Columns>
+                                <DataGridTextColumn Header="Type" Binding="{Binding Category}" Width="1*"/>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="2*"/>
                                 <DataGridTextColumn Header="Added" Binding="{Binding AddedAt, StringFormat={}{0:MM/dd/yyyy h:mm tt}}" Width="1.3*"/>
                             </DataGrid.Columns>

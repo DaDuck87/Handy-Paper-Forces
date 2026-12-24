@@ -281,7 +281,7 @@ public class ProjectEditViewModel : ViewModelBase
             ScheduleMath.FitPhases(Tasks);   // phases show the span of their tasks from the start
 
             foreach (var a in p.Attachments.OrderBy(a => a.AddedAt))
-                Attachments.Add(new AttachmentViewModel { Id = a.Id, FileName = a.FileName, RelativePath = a.RelativePath, AddedAt = a.AddedAt });
+                Attachments.Add(new AttachmentViewModel { Id = a.Id, FileName = a.FileName, Category = a.Category, RelativePath = a.RelativePath, AddedAt = a.AddedAt });
         }
 
         if (id == null)
@@ -884,23 +884,38 @@ public class ProjectEditViewModel : ViewModelBase
         return true;
     }
 
+    /// <summary>Kinds of file added on the project (each goes in its own folder in the project's folder).</summary>
+    public string[] AttachmentKinds { get; } = { "Drawings", "Field Reports", "Site Visit Reports", "Hardware Lists", "Photos", "Other" };
+    private string _attachmentKind = "Drawings";
+    public string AttachmentKind { get => _attachmentKind; set => Set(ref _attachmentKind, value); }
+
     private void AddAttachment()
     {
         if (_id is not int projectId) return;
 
         var dlg = new OpenFileDialog
         {
-            Filter = "PDF and drawing files (*.pdf;*.dwg;*.dxf)|*.pdf;*.dwg;*.dxf|All files (*.*)|*.*"
+            Title = "Add to " + AttachmentKind,
+            Filter = AttachmentKind == "Drawings"
+                ? "Drawings (*.dwg;*.dxf;*.pdf)|*.dwg;*.dxf;*.pdf|All files (*.*)|*.*"
+                : AttachmentKind == "Photos" ? "Photos (*.jpg;*.jpeg;*.png;*.heic)|*.jpg;*.jpeg;*.png;*.heic|All files (*.*)|*.*"
+                : "PDF and Office files (*.pdf;*.docx;*.xlsx)|*.pdf;*.docx;*.xlsx|All files (*.*)|*.*",
+            Multiselect = true,
         };
         if (dlg.ShowDialog() != true) return;
+        foreach (var file in dlg.FileNames) AddAttachmentFile(projectId, file);
+    }
 
-        var relPath = AttachmentFileService.CopyIntoStorage("projects", projectId, dlg.FileName);
+    private void AddAttachmentFile(int projectId, string source)
+    {
+        var relPath = AttachmentFileService.CopyIntoFolder(AppDbContext.ProjectFolder(projectId, AttachmentKind), source);
 
         using var db = new AppDbContext();
         var attachment = new ProjectAttachment
         {
             ProjectId = projectId,
-            FileName = Path.GetFileName(dlg.FileName),
+            FileName = Path.GetFileName(source),
+            Category = AttachmentKind,
             RelativePath = relPath,
             AddedAt = DateTime.Now
         };
@@ -911,6 +926,7 @@ public class ProjectEditViewModel : ViewModelBase
         {
             Id = attachment.Id,
             FileName = attachment.FileName,
+            Category = attachment.Category,
             RelativePath = attachment.RelativePath,
             AddedAt = attachment.AddedAt
         });

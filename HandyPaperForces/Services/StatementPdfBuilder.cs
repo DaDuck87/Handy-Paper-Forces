@@ -23,7 +23,7 @@ public static class StatementPdfBuilder
     public static string Generate(Client c, List<HandyPaperForces.Models.Document> open, Company co)
     {
         Paper.Setup();
-        var path = Path.Combine(AppDbContext.JobFolder(c.Name, null), $"Statement-{Safe(c.Name)}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
+        var path = Path.Combine(AppDbContext.JobFolder(c.Name, null, "Clients", "Statements"), $"Statement-{Safe(c.Name)}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
         QuestPDF.Fluent.Document.Create(doc => doc.Page(page =>
         {
             // Old app's statementOf() layout, printed from its print preview (0.4in margins, 14px text).

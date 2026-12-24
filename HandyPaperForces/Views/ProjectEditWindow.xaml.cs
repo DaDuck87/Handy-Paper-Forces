@@ -163,7 +163,9 @@ public partial class ProjectEditWindow : Window
     {
         try
         {
-            var folder = Data.AppDbContext.JobFolder(_vm.SelectedClient?.Name ?? "(no client)", string.IsNullOrWhiteSpace(_vm.Name) ? null : _vm.Name);
+            if (_vm.SavedProjectId is not int pid) { MessageBox.Show(this, "Save the project first.", "Documents folder"); return; }
+            var folder = Data.AppDbContext.ProjectFolder(pid, null);
+            foreach (var k in Data.AppDbContext.ProjectFileKinds) System.IO.Directory.CreateDirectory(System.IO.Path.Combine(folder, k));
             Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
         }
         catch (Exception ex) { MessageBox.Show("Could not open the folder: " + ex.Message, "Documents folder"); }

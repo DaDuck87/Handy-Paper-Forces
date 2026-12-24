@@ -186,3 +186,58 @@ public class MySupervisorCard : Border
         Child = body;
     }
 }
+
+/// <summary>Manufacturing landing page, under the tiles: the last 10 components, assemblies and system types
+/// added (from the activity log; time estimates left out). Double-click a component or assembly to open it.</summary>
+public class RecentManufacturingList : SectionList
+{
+    private sealed record AddedRow(DateTime At, string Kind, string Name, string By);
+
+    private static readonly (string Prefix, string Kind, string Page)[] Kinds =
+    {
+        ("Added component: ", "Component", "components"),
+        ("Added assembly: ", "Assembly", "assemblies"),
+        ("Added system type: ", "System type", "systemtypes"),
+    };
+
+    public RecentManufacturingList()
+    {
+        Col("Added", "At", 1, "MM/dd/yyyy h:mm tt"); Col("Type", "Kind", 0.8); Col("Name", "Name", 2.2); Col("By", "By", 0.8);
+        List.ToolTip = "Double-click a component or assembly to open it";
+        List.MouseDoubleClick += (_, e) =>
+        {
+            if (Row(e) is not AddedRow r) return;
+            using var db = new AppDbContext();
+            if (r.Kind == "Component" && db.FabricationComponents.FirstOrDefault(c => c.Name == r.Name) is FabricationComponent c)
+                new FabricationComponentEditWindow(c) { Owner = Window.GetWindow(this) }.ShowDialog();
+            else if (r.Kind == "Assembly" && db.Assemblies.FirstOrDefault(a => a.Name == r.Name) is Assembly a)
+                new AssemblyEditWindow(a.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
+            else return;
+            Refresh();
+        };
+    }
+
+    protected override void Refresh()
+    {
+        using var db = new AppDbContext();
+        var allowed = Kinds.Where(k => Services.PageAccess.CanOpen(k.Page)).ToList();
+        // Only items that still exist (by name) are listed.
+        var comps = db.FabricationComponents.Select(c => c.Name).ToHashSet();
+        var asms = db.Assemblies.Select(a => a.Name).ToHashSet();
+        var systems = db.SystemTypes.Select(s => s.Name).ToHashSet();
+        var rows = new System.Collections.Generic.List<AddedRow>();
+        foreach (var log in db.ActivityLog.AsNoTracking().Where(l => l.Text.StartsWith("Added ")).OrderByDescending(l => l.At).ThenByDescending(l => l.Id).Take(2000))
+        {
+            foreach (var k in allowed)
+            {
+                if (!log.Text.StartsWith(k.Prefix)) continue;
+                var name = log.Text[k.Prefix.Length..].Trim();
+                var exists = k.Kind switch { "Component" => comps.Contains(name), "Assembly" => asms.Contains(name), _ => systems.Contains(name) };
+                if (exists && !rows.Any(r => r.Kind == k.Kind && r.Name == name)) rows.Add(new AddedRow(log.At, k.Kind, name, log.User));
+            }
+            if (rows.Count >= 10) break;
+        }
+        List.ItemsSource = rows;
+        Heading.Text = "Recently added";
+    }
+}
