@@ -4,6 +4,17 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.37.0-beta — 2026-12-24
+
+### Installer
+- **New Setup.exe** (HandyPaperForces-Setup-vX.Y.Z.exe on each release). It installs for the current Windows user with no admin rights, adds Start menu and desktop shortcuts, and lists the program under Windows Settings > Apps so it can be uninstalled. Running a newer Setup.exe updates the program, and Setup asks you to close the program first if it's open. Installing, updating and uninstalling never touch the data.
+- **Updates are manual only.** The program no longer checks for updates when it starts. Use Settings > Check for updates, or run a new Setup.exe.
+
+### Shared company data (several PCs)
+- **New PCs can join a company's shared data.** A new "Use our company's shared data..." link on the first screen picks the network folder that holds the company's data, then the program restarts and you sign in with the account your admin made. It warns if the folder is a cloud-sync folder (OneDrive, Dropbox...), because sync can damage a database several PCs use at once.
+- **A shared folder that can't be reached stops the program instead of quietly opening this PC's own (different) data.** You choose to try again, use this PC's data for now, or close.
+- **Someone else in the same record:** when you click Save in an edit window and someone else has that same record open, a message says who and where (and since when), and asks you to check with them first. The buttons are "Confirm save" and "Cancel". Whoever saves last replaces the other person's changes.
+
 ## v0.36.0-beta — 2026-12-24
 
 ### Team page

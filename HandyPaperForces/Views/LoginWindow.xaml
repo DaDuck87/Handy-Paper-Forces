@@ -39,6 +39,9 @@
         <DockPanel Grid.Row="4" LastChildFill="False">
             <Button x:Name="ForgotButton" DockPanel.Dock="Left" Content="Forgot password?" Click="Forgot_Click"
                     Background="Transparent" BorderThickness="0" Foreground="{StaticResource BrandBrush}" Padding="0,8"/>
+            <Button x:Name="JoinButton" DockPanel.Dock="Left" Content="Use our company's shared data..." Click="Join_Click" Visibility="Collapsed"
+                    Background="Transparent" BorderThickness="0" Foreground="{StaticResource BrandBrush}" Padding="0,8"
+                    ToolTip="Your company already uses Handy Paper Forces: pick the shared data folder (on the network drive) instead of starting new"/>
             <Button DockPanel.Dock="Right" x:Name="ActionButton" Content="Log in" Margin="0"
                     Style="{StaticResource AccentButton}" Click="Action_Click" IsDefault="True"/>
         </DockPanel>

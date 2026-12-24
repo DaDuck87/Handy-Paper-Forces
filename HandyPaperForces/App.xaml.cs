@@ -98,6 +98,19 @@ public partial class App : Application
             // Was the last update undone by the update helper? (Read before anything else can fail.)
             var failedUpdate = UpdateService.TakeFailedUpdateNote();
 
+            // A shared data folder (network drive) that can't be reached: never quietly fall back to
+            // this PC's own (different) data.
+            while (AppConfig.GetConfiguredDataRoot() is string shared && !Directory.Exists(shared))
+            {
+                var ans = MessageBox.Show(
+                    $"The shared data folder can't be reached:\n\n{shared}\n\nCheck that this PC is on the network and the drive is connected.\n\n" +
+                    "Yes = try again\nNo = use this PC's own data instead (until you pick the shared folder again in Settings > Data & backups)\nCancel = close",
+                    "Shared data folder", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+                if (ans == MessageBoxResult.Cancel) { Shutdown(); return; }
+                if (ans == MessageBoxResult.No) { AppConfig.ClearCustomDataRoot(); break; }
+            }
+            Mark("data folder");
+
             // Rollback journal, not WAL: WAL can't be used safely on a network share. This has to
             // happen before anything opens the database (it can't switch while a connection is open).
             DatabaseHealth.UseRollbackJournal(AppDbContext.DbPath);
@@ -254,6 +267,7 @@ public partial class App : Application
             Mark("sign-in");
             var others = SessionPresence.Others();
             SessionPresence.Start(AppDbContext.CurrentUserName);
+            RecordPresence.Install();
             if (others.Count > 0)
             {
                 var cloud = SessionPresence.CloudSyncName(AppDbContext.DataFolder);
@@ -282,8 +296,7 @@ public partial class App : Application
             // didn't shut the whole application down before the main window ever opened).
             ShutdownMode = ShutdownMode.OnMainWindowClose;
 
-            // Look for a newer release on GitHub in the background (silent if offline or up to date).
-            _ = CheckForUpdateOnLaunchAsync();
+            // Updates are manual only (Settings > Check for updates); nothing is checked at start-up.
         }
         catch (Exception ex)
         {

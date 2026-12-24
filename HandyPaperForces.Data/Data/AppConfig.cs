@@ -35,6 +35,22 @@ public static class AppConfig
         return null;
     }
 
+    /// <summary>The data folder this PC is set to use, even if it can't be reached right now (e.g. a
+    /// shared network folder while the network is down). Null = this PC's own AppData folder.</summary>
+    public static string? GetConfiguredDataRoot()
+    {
+        try
+        {
+            if (File.Exists(ConfigFile))
+            {
+                var path = File.ReadAllText(ConfigFile).Trim();
+                return string.IsNullOrWhiteSpace(path) ? null : path;
+            }
+        }
+        catch { }
+        return null;
+    }
+
     public static void SetCustomDataRoot(string path)
     {
         Directory.CreateDirectory(ConfigDir);

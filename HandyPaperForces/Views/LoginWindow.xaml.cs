@@ -2,6 +2,7 @@ using System.Windows;
 using HandyPaperForces.Data;
 using HandyPaperForces.Models;
 using HandyPaperForces.ViewModels;
+using HandyPaperForces.Services;
 
 namespace HandyPaperForces.Views;
 
@@ -24,9 +25,36 @@ public partial class LoginWindow : Window
             ConfirmPanel.Visibility = Visibility.Visible;
             ActionButton.Content = "Create account";
             ForgotButton.Visibility = Visibility.Collapsed;
+            JoinButton.Visibility = Visibility.Visible;
         }
 
         UsernameBox.Focus();
+    }
+
+    /// <summary>A new PC at a company that already uses the program: point it at the shared data folder
+    /// (the one holding handypaperforces.db on the network drive) and restart, instead of making a new admin.</summary>
+    private void Join_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Pick your company's shared Handy Paper Forces data folder" };
+        if (dlg.ShowDialog(this) != true) return;
+        var folder = dlg.FolderName;
+        if (!System.IO.File.Exists(System.IO.Path.Combine(folder, "handypaperforces.db")))
+        {
+            MessageBox.Show(this, "That folder doesn't have Handy Paper Forces data in it (no handypaperforces.db).\n\n" +
+                "On the PC that already uses the program, the folder is shown under Settings > Data & backups.",
+                "Shared data", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var cloud = SessionPresence.CloudSyncName(folder);
+        if (cloud != null && MessageBox.Show(this, $"That folder is synced by {cloud}. Sync services can damage a database that several PCs use at once; a network drive or shared folder is safe.\n\nUse it anyway?",
+                "Shared data", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        AppConfig.SetCustomDataRoot(folder);
+        MessageBox.Show(this, "This PC will now use the shared data. Handy Paper Forces will restart: sign in with the account your admin made for you.",
+            "Shared data", MessageBoxButton.OK, MessageBoxImage.Information);
+        var exe = System.Environment.ProcessPath;
+        if (exe != null) System.Diagnostics.Process.Start(exe);
+        Application.Current.Shutdown();
     }
 
     private void Action_Click(object sender, RoutedEventArgs e)

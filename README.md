@@ -38,6 +38,17 @@ The project is split into two parts on purpose:
 
 This split exists because `dotnet-ef`'s migration tooling can't run directly against a WPF project in every build environment; keeping the data layer in its own plain library sidesteps that.
 
+## Installing (for users)
+
+1. Download **HandyPaperForces-Setup-vX.Y.Z.exe** from the latest release on the Releases page.
+2. Run it. Windows may show a SmartScreen warning (the program isn't code-signed yet): click **More info**, then **Run anyway**.
+3. It installs for the current Windows user (no admin rights needed), with Start menu and desktop shortcuts. Remove it from Windows Settings > Apps.
+4. To update, run the newer Setup.exe (or use Settings > Check for updates in the program). Data is never touched by installing, updating or uninstalling.
+
+**Several PCs in one company (shared data):** on the main PC, an admin moves the data to a network drive (Settings > Data & backups). On each other PC, install the program and click **"Use our company's shared data..."** on the first screen, then pick that network folder. Don't use OneDrive/Dropbox/Google Drive folders for shared data.
+
+Building the installer: `makensis -DVERSION=X.Y.Z -DSRC=<publish folder> -DOUT=HandyPaperForces-Setup-vX.Y.Z.exe installer/HandyPaperForces.nsi` (NSIS 3).
+
 ## Requirements
 - .NET 10 SDK (or just the runtime, if running a self-contained published build)
 - Windows 10/11 to run the WPF app (WPF is Windows-only)
