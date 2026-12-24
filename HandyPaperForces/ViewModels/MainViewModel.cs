@@ -114,7 +114,6 @@ public class MainViewModel : ViewModelBase
             }),
             "financial" => ("Financial", "Money in, money out, payroll and reports.", new[]
             {
-                new HubItem("Overview", "Income, expenses, profit and cash trends.", ShowFinanceOverviewCommand, Page: "financeoverview"),
                 new HubItem("Expenses", "Receipts and costs, billable to invoices and projects.", ShowExpensesCommand, Page: "expenses"),
                 new HubItem("AR Aging", "Who owes you and how late.", ShowARAgingCommand, Page: "araging"),
                 new HubItem("Payroll Runs", "Pay periods, withholding and net pay.", ShowPayrollRunsCommand, Page: "payrollruns"),
@@ -160,7 +159,27 @@ public class MainViewModel : ViewModelBase
             _ => null,
         };
         ActiveNav = k;
-        CurrentView = new CategoryHubView(title, title, blurb, items, IsAdmin, k == "jobs" ? new InHouseList() : null, actions);
+        // Under the tiles: what's open in that section.
+        UIElement? below = k switch
+        {
+            "jobs" => new InHouseList(),
+            "sales" when PageAccess.CanOpen("estimates") => new OpenEstimatesList(),
+            "purchasing" when PageAccess.CanOpen("parts") || PageAccess.CanOpen("stock") => new LowStockList(),
+            "financial" when PageAccess.CanOpen("financeoverview") => Unscrolled(new FinancialOverviewView()),
+            _ => null,
+        };
+        CurrentView = new CategoryHubView(title, title, blurb, items, IsAdmin, below, actions);
+    }
+
+    /// <summary>A page shown under a section's tiles scrolls with the section page, not on its own.</summary>
+    private static System.Windows.Controls.UserControl Unscrolled(System.Windows.Controls.UserControl page)
+    {
+        if (page.Content is System.Windows.Controls.ScrollViewer sv && sv.Content is UIElement inner)
+        {
+            sv.Content = null;
+            page.Content = inner;
+        }
+        return page;
     }
 
     public bool IsAdmin => CurrentSession.IsAdmin;

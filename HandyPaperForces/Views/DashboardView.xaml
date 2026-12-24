@@ -37,6 +37,9 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="{Binding WelcomeText}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
                 <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="16,0,0,0"/>
+                <Button Content="Choose cards..." Click="Customize_Click" Margin="8,0,0,0"
+                        Visibility="{Binding CanCustomize, Converter={StaticResource BoolToVisibility}}"
+                        ToolTip="Pick which cards show on the dashboard (for everyone)"/>
             </StackPanel>
         </StackPanel>
 
@@ -52,61 +55,61 @@
         </Border>
 
         <WrapPanel Grid.Row="2">
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowInvoiceMoney, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardInvoiced, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding InvoicedThisMonth, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Invoiced this month" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowInvoiceMoney, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardPaid, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding PaidThisMonth, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Payments received this month" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowExpenses, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardExpenses, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding ExpensesThisMonth, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Expenses this month" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowInvoiceMoney, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardAR, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding TotalOutstandingAR, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Outstanding receivables" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowInvoiceMoney, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardOverdue, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding OverdueInvoiceCount}" Style="{StaticResource CardNumber}" Foreground="{DynamicResource DangerTextBrush}"/>
                     <TextBlock Text="Overdue invoices" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowStock, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardLowStock, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding LowStockPartsCount}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Parts at/below reorder point" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowWorkOrders, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardWorkOrders, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding OpenWorkOrdersCount}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Open work orders" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowPurchaseOrders, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardPurchaseOrders, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding OpenPurchaseOrdersCount}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Open purchase orders" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowTax, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardTax, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding TaxSetAside, StringFormat={}{0:C}}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="{Binding TaxSetAsideLabel}" Style="{StaticResource CardLabel}" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding ShowReservations, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardReservations, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <TextBlock Text="{Binding OpenReservationsCount}" Style="{StaticResource CardNumber}"/>
                     <TextBlock Text="Open part reservations" Style="{StaticResource CardLabel}"/>

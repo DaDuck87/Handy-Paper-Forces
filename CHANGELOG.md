@@ -4,6 +4,20 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.35.0-beta — 2026-12-24
+
+### Layout
+- **Time Clock moved to the top bar**, just left of Sign out, for roles that can open it.
+- **Settings moved to the bottom of the left sidebar**, where Time Clock was.
+
+### Section pages show what's open
+- **Sales & Clients lists open estimates** (every estimate not yet converted) under its tiles. Double-click one to open it.
+- **Purchasing & Inventory lists low inventory** under its tiles: parts short for jobs or at/below their reorder point, counting what's reserved and on order, with a suggested order quantity.
+- **Financial shows the overview right on the section page**, under its tiles, instead of on a page of its own.
+
+### Dashboard cards
+- **Admins can choose which cards show on the dashboard** with the new "Choose cards..." button next to Refresh. The choice applies to everyone, and roles still hide cards for pages they can't open.
+
 ## v0.34.0-beta — 2026-12-23
 
 ### Hardware from inventory

@@ -15,6 +15,29 @@ public class DashboardViewModel : ViewModelBase
     // What the signed-in person's role may see (Team > Roles). Money from invoices needs Invoices,
     // expenses need Expenses, the tax set-aside needs the financial Overview, and so on.
     public bool ShowInvoiceMoney { get; } = Services.PageAccess.CanOpen("invoices");
+
+    /// <summary>The dashboard cards an admin can turn on and off (key, label).</summary>
+    public static readonly (string Key, string Label)[] Cards =
+    {
+        ("invoiced", "Invoiced this month"), ("paid", "Payments received this month"), ("expenses", "Expenses this month"),
+        ("ar", "Outstanding receivables"), ("overdue", "Overdue invoices"), ("lowstock", "Parts at/below reorder point"),
+        ("workorders", "Open work orders"), ("purchaseorders", "Open purchase orders"), ("tax", "Tax set aside"),
+        ("reservations", "Open part reservations"),
+    };
+    private System.Collections.Generic.HashSet<string> _hidden = new();
+    private bool On(string key) => !_hidden.Contains(key);
+    // Each card shows when the role can see it and the admin hasn't turned it off.
+    public bool CardInvoiced => ShowInvoiceMoney && On("invoiced");
+    public bool CardPaid => ShowInvoiceMoney && On("paid");
+    public bool CardExpenses => ShowExpenses && On("expenses");
+    public bool CardAR => ShowInvoiceMoney && On("ar");
+    public bool CardOverdue => ShowInvoiceMoney && On("overdue");
+    public bool CardLowStock => ShowStock && On("lowstock");
+    public bool CardWorkOrders => ShowWorkOrders && On("workorders");
+    public bool CardPurchaseOrders => ShowPurchaseOrders && On("purchaseorders");
+    public bool CardTax => ShowTax && On("tax");
+    public bool CardReservations => ShowReservations && On("reservations");
+    public bool CanCustomize => Services.CurrentSession.IsAdmin;
     public bool ShowExpenses { get; } = Services.PageAccess.CanOpen("expenses");
     public bool ShowTax { get; } = Services.PageAccess.CanOpen("financeoverview");
     public bool ShowStock { get; } = Services.PageAccess.CanOpen("parts") || Services.PageAccess.CanOpen("stock");
@@ -127,7 +150,12 @@ public class DashboardViewModel : ViewModelBase
         InvoicedThisMonth = allInvoices.Where(d => d.Date.Year == today.Year && d.Date.Month == today.Month).Sum(d => d.Total);
         PaidThisMonth = allInvoices.SelectMany(d => d.Payments).Where(p => p.Date.Year == today.Year && p.Date.Month == today.Month).Sum(p => p.Amount);
         ExpensesThisMonth = db.Expenses.Where(e => e.Date.Year == today.Year && e.Date.Month == today.Month).AsEnumerable().Sum(e => e.Amount);
-        CompanyNameUpper = (db.Companies.Find(1)?.Name ?? "Handy Force LLC").ToUpperInvariant();
+        var company = db.Companies.Find(1);
+        CompanyNameUpper = (company?.Name ?? "Handy Force LLC").ToUpperInvariant();
+        _hidden = (company?.DashboardHidden ?? "").Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToHashSet();
+        foreach (var n in new[] { nameof(CardInvoiced), nameof(CardPaid), nameof(CardExpenses), nameof(CardAR), nameof(CardOverdue), nameof(CardLowStock),
+                     nameof(CardWorkOrders), nameof(CardPurchaseOrders), nameof(CardTax), nameof(CardReservations) })
+            OnPropertyChanged(n);
         Overdue.Clear();
         foreach (var d in invoices.Where(d => d.IsOverdue).OrderBy(d => d.EffectiveDue)) Overdue.Add(d);
         DueSoon.Clear();

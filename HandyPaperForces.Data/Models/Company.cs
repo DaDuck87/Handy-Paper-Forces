@@ -45,4 +45,6 @@ public class Company
 
     // Set once the original app's system types + component list have been preloaded.
     public bool SystemsSeeded { get; set; }
+    /// <summary>Dashboard cards the admin turned off (comma-separated keys).</summary>
+    public string DashboardHidden { get; set; } = "";
 }
