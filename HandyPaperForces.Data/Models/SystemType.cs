@@ -29,6 +29,8 @@ public class SystemType
     public decimal ShopHours { get; set; } = 8;
     public decimal Workers { get; set; } = 1;
     public string ExcludedComponentIds { get; set; } = "";  // comma list of unchecked components
+    /// <summary>What one of this system is built from (assemblies, each possibly made of other assemblies).</summary>
+    public List<SystemTypeAssembly> Assemblies { get; set; } = new();
 
     public override string ToString() => Name;
 }

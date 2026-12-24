@@ -81,6 +81,15 @@
 
                 <!-- Assemblies: adding one brings its components and tasks onto the project -->
                 <StackPanel Margin="0,16,0,0">
+                    <TextBlock Text="System" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Pick a system type and how many: everything it's built from fills in (its assemblies, the assemblies inside them, their parts, and a task for every step), with quantities multiplied down the chain. What a system is built from is set under Manufacturing &gt; System Types &gt; What's in it."/>
+                    <WrapPanel Margin="0,0,0,10">
+                        <ComboBox ItemsSource="{Binding LibrarySystems}" SelectedItem="{Binding PickedSystem}" DisplayMemberPath="Name" Width="280"/>
+                        <TextBlock Text="Qty" VerticalAlignment="Center" Margin="10,0,6,8"/>
+                        <TextBox Text="{Binding PickedSystemQty, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                        <Button Content="Add system" Style="{StaticResource AccentButton}" Command="{Binding AddSystemCommand}" Margin="8,0,8,8"/>
+                    </WrapPanel>
                     <TextBlock Text="Assemblies" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
                     <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Text="Adding an assembly puts its components (times the quantity) on this project: each part's steps become tasks, then the assembly's own tasks follow once its parts are done. Removing it takes them off again. Set up assemblies under Manufacturing &gt; Assemblies."/>
@@ -89,7 +98,7 @@
                         <TextBlock Text="Qty" VerticalAlignment="Center" Margin="10,0,6,8"/>
                         <TextBox Text="{Binding PickedAssemblyQty, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
                         <Button Content="Add assembly" Style="{StaticResource AccentButton}" Command="{Binding AddAssemblyCommand}" Margin="8,0,8,8"/>
-                        <Button Content="Remove selected assembly" Command="{Binding RemoveAssemblyCommand}" Margin="0,0,8,8"/>
+                        <Button Content="Remove selected assembly / system" Command="{Binding RemoveAssemblyCommand}" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <TextBlock Text="No assemblies yet. Create one under Manufacturing &gt; Assemblies." FontStyle="Italic"
                                Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"
@@ -98,7 +107,7 @@
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
                               VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="ASSEMBLY" Binding="{Binding Name}" Width="2*"/>
+                            <DataGridTextColumn Header="ASSEMBLY / SYSTEM" Binding="{Binding Name}" Width="2*"/>
                             <DataGridTextColumn Header="QTY" Binding="{Binding Quantity, StringFormat={}{0:0.##}}" Width="0.5*"/>
                             <DataGridTextColumn Header="TASKS" Binding="{Binding TaskCount}" Width="0.5*"/>
                             <DataGridTextColumn Header="COMPONENT HOURS" Binding="{Binding TotalHours, StringFormat={}{0:0.##}}" Width="0.9*"/>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -121,6 +122,26 @@ public class AssemblyEditViewModel : ViewModelBase
     public AssemblyComponentRow? SelectedComponent { get => _selectedComponent; set => Set(ref _selectedComponent, value); }
 
     public ObservableCollection<AssemblyTaskRow> Tasks { get; } = new();
+
+    // Assemblies inside this one.
+    public class SubRow : ViewModelBase
+    {
+        public int AssemblyId { get; init; }
+        public string Name { get; init; } = "";
+        private decimal _quantity = 1;
+        public decimal Quantity { get => _quantity; set => Set(ref _quantity, value <= 0 ? 1 : value); }
+    }
+    public ObservableCollection<Assembly> OtherAssemblies { get; } = new();
+    private Assembly? _pickedSub;
+    public Assembly? PickedSub { get => _pickedSub; set => Set(ref _pickedSub, value); }
+    private decimal _pickedSubQty = 1;
+    public decimal PickedSubQuantity { get => _pickedSubQty; set => Set(ref _pickedSubQty, value); }
+    public ObservableCollection<SubRow> Subs { get; } = new();
+    private SubRow? _selectedSub;
+    public SubRow? SelectedSub { get => _selectedSub; set => Set(ref _selectedSub, value); }
+    public RelayCommand AddSubCommand { get; }
+    public RelayCommand RemoveSubCommand { get; }
+    private Dictionary<int, List<int>> _childrenOf = new();
     private AssemblyTaskRow? _selectedTask;
     public AssemblyTaskRow? SelectedTask { get => _selectedTask; set => Set(ref _selectedTask, value); }
 
@@ -143,10 +164,15 @@ public class AssemblyEditViewModel : ViewModelBase
         _id = id;
         using var db = new AppDbContext();
         foreach (var c in db.FabricationComponents.OrderBy(c => c.Group).ThenBy(c => c.Name).ToList()) Library.Add(c);
+        foreach (var o in db.Assemblies.Where(x => id == null || x.Id != id).OrderBy(x => x.Name).ToList()) OtherAssemblies.Add(o);
+        _childrenOf = db.AssemblyChildren.ToList().GroupBy(c => c.AssemblyId).ToDictionary(g => g.Key, g => g.Select(c => c.ChildAssemblyId).ToList());
 
         if (id is int aid)
         {
-            var a = db.Assemblies.Include(x => x.Components).ThenInclude(c => c.Component).Include(x => x.Tasks).First(x => x.Id == aid);
+            var a = db.Assemblies.Include(x => x.Components).ThenInclude(c => c.Component).Include(x => x.Tasks)
+                .Include(x => x.SubAssemblies).ThenInclude(s => s.ChildAssembly).First(x => x.Id == aid);
+            foreach (var sub in a.SubAssemblies.OrderBy(s => s.SortOrder).ThenBy(s => s.Id))
+                if (sub.ChildAssembly != null) Subs.Add(new SubRow { AssemblyId = sub.ChildAssemblyId, Name = sub.ChildAssembly.Name, Quantity = sub.Quantity });
             Name = a.Name; Description = a.Description; Notes = a.Notes;
             foreach (var c in a.Components.OrderBy(c => c.SortOrder).ThenBy(c => c.Id))
                 if (c.Component != null) AddRow(c.Component, c.Quantity);
@@ -169,6 +195,20 @@ public class AssemblyEditViewModel : ViewModelBase
         MoveTaskUpCommand = new RelayCommand(() => Move(-1), () => SelectedTask != null && Tasks.IndexOf(SelectedTask) > 0);
         MoveTaskDownCommand = new RelayCommand(() => Move(1), () => SelectedTask != null && Tasks.IndexOf(SelectedTask) < Tasks.Count - 1);
         GenerateTasksCommand = new RelayCommand(GenerateTasks, () => Components.Count > 0);
+        AddSubCommand = new RelayCommand(() =>
+        {
+            if (PickedSub == null) return;
+            if (_id is int me && AssemblyPlanner.WouldLoop(me, PickedSub.Id, i => _childrenOf.TryGetValue(i, out var l) ? l : new List<int>()))
+            {
+                MessageBox.Show($"\"{PickedSub.Name}\" already contains this assembly, so it can't also go inside it.", "Assembly", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            var qty = PickedSubQuantity <= 0 ? 1 : PickedSubQuantity;
+            var existing = Subs.FirstOrDefault(s => s.AssemblyId == PickedSub.Id);
+            if (existing != null) existing.Quantity += qty; else Subs.Add(new SubRow { AssemblyId = PickedSub.Id, Name = PickedSub.Name, Quantity = qty });
+            PickedSubQuantity = 1;
+        }, () => PickedSub != null);
+        RemoveSubCommand = new RelayCommand(() => { if (SelectedSub != null) Subs.Remove(SelectedSub); }, () => SelectedSub != null);
     }
 
     private void AddRow(FabricationComponent c, decimal qty)
@@ -223,7 +263,7 @@ public class AssemblyEditViewModel : ViewModelBase
         if (Tasks.Any(t => string.IsNullOrWhiteSpace(t.Name))) return "Every task needs a name.";
 
         using var db = new AppDbContext();
-        var e = _id is int id ? db.Assemblies.Include(a => a.Components).Include(a => a.Tasks).First(a => a.Id == id) : new Assembly();
+        var e = _id is int id ? db.Assemblies.Include(a => a.Components).Include(a => a.Tasks).Include(a => a.SubAssemblies).First(a => a.Id == id) : new Assembly();
         e.Name = Name.Trim(); e.Description = Description.Trim(); e.Notes = Notes.Trim();
         e.Components.Clear();
         int n = 0;
@@ -231,6 +271,9 @@ public class AssemblyEditViewModel : ViewModelBase
         e.Tasks.Clear();
         n = 0;
         foreach (var t in Tasks) e.Tasks.Add(new AssemblyTask { Name = t.Name.Trim(), HoursPerAssembly = t.HoursPerAssembly, SortOrder = n++ });
+        e.SubAssemblies.Clear();
+        n = 0;
+        foreach (var sr in Subs) e.SubAssemblies.Add(new AssemblyChild { ChildAssemblyId = sr.AssemblyId, Quantity = sr.Quantity, SortOrder = n++ });
         if (_id == null) db.Assemblies.Add(e);
         db.SaveChanges();
         return null;

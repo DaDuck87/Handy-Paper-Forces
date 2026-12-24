@@ -10,13 +10,15 @@
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" Text="System Types" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
         <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
-                   Text="The systems you build (Signature, Perfect Fit...). Each row is that system's default: picking it on a time estimate fills in these numbers. Click a cell to change it, then Save. You can also set a default straight from an estimate with &quot;Save as default&quot;. Which components belong to a system is set on each component (Manufacturing &gt; Components)."/>
+                   Text="The systems you build (Signature, Perfect Fit...). Each row is that system's default: picking it on a time estimate fills in these numbers. Click a cell to change it, then Save. You can also set a default straight from an estimate with &quot;Save as default&quot;. Which components belong to a system is set on each component (Manufacturing &gt; Components). &quot;What's in it&quot; lists the assemblies a system is built from, for adding it to a project."/>
         <WrapPanel Grid.Row="2"  Margin="0,0,0,12">
             <Button Content="+ System" Command="{Binding AddCommand}"/>
             <Button Content="&#x2191; Up" Command="{Binding MoveUpCommand}"/>
             <Button Content="&#x2193; Down" Command="{Binding MoveDownCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
             <Button Content="Save" Style="{StaticResource AccentButton}" Click="Save_Click"/>
+            <Button Content="What's in it..." Click="Contents_Click" Margin="16,0,0,0"
+                    ToolTip="The assemblies the selected system is built from; picking the system on a project fills them all in"/>
         </WrapPanel>
         <DataGrid Grid.Row="3" x:Name="Grid" ItemsSource="{Binding Systems}" SelectedItem="{Binding Selected}"
                   AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column">

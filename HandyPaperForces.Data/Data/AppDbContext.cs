@@ -33,6 +33,8 @@ public class AppDbContext : DbContext
     public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
     public DbSet<FabricationComponent> FabricationComponents => Set<FabricationComponent>();
     public DbSet<ComponentOperation> ComponentOperations => Set<ComponentOperation>();
+    public DbSet<AssemblyChild> AssemblyChildren => Set<AssemblyChild>();
+    public DbSet<SystemTypeAssembly> SystemTypeAssemblies => Set<SystemTypeAssembly>();
     public DbSet<AppRole> AppRoles => Set<AppRole>();
     public DbSet<ShopDayException> ShopDayExceptions => Set<ShopDayException>();
     public DbSet<TimeEstimate> TimeEstimates => Set<TimeEstimate>();
@@ -503,6 +505,10 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<InventoryTransaction>().HasOne<PurchaseOrder>().WithMany().HasForeignKey(t => t.PurchaseOrderId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<PurchaseOrder>().HasOne(o => o.Project).WithMany().HasForeignKey(o => o.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectAssembly).WithMany().HasForeignKey(t => t.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<AssemblyChild>().HasOne(c => c.Assembly).WithMany(a => a.SubAssemblies).HasForeignKey(c => c.AssemblyId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AssemblyChild>().HasOne(c => c.ChildAssembly).WithMany().HasForeignKey(c => c.ChildAssemblyId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<SystemTypeAssembly>().HasOne(x => x.SystemType).WithMany(s => s.Assemblies).HasForeignKey(x => x.SystemTypeId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<SystemTypeAssembly>().HasOne(x => x.Assembly).WithMany().HasForeignKey(x => x.AssemblyId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectComponent).WithMany().HasForeignKey(t => t.ProjectComponentId).OnDelete(DeleteBehavior.SetNull);
     }
 

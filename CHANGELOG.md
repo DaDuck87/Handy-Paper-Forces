@@ -4,6 +4,18 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.34.0-beta — 2026-12-23
+
+### Parts → Assemblies → System types, all in one chain
+- **Assemblies can hold other assemblies.** The new "Assemblies inside this one" section in the assembly window takes an assembly and how many go into one of this one. An assembly can't be put inside itself, directly or further down.
+- **System types list what they're built from.** The new "What's in it..." button on the System Types page lists the top assemblies for one system, with quantities.
+- **Pick a system on a project and everything fills in.** The new "System" row in the project window takes a system type and a quantity. Everything it's built from goes on the project: assemblies, the assemblies inside them, their parts, and a task for every part step. Quantities multiply all the way down the chain, and the parts show in the project's component list.
+- **Tasks follow the build order.** Each part's step tasks run in step order. An assembly's own work waits for its parts and inner assemblies, and the next level up waits for that, all the way to the system. Separate parts and assemblies can run side by side when there are extra workers.
+- **Grouped on the Gantt.** Everything added with a system or an assembly sits under one phase named after it. "Remove selected assembly / system" takes all of it off in one go.
+- **The assembly's task list is now only its own work** (assembling, welding up, wrapping). Part steps come from the parts automatically. The old "Generate tasks from components" button is gone, because it would have counted part work twice.
+- The assembly window's lists show every row, with no scroll bars of their own.
+- Updating doesn't change existing projects, parts, assemblies or system types.
+
 ## v0.33.0-beta — 2026-12-23
 
 ### Parts on the schedule

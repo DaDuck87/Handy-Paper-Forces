@@ -61,6 +61,52 @@ public static class AssemblyPlanner
     private static decimal StepHours(decimal minutesPerPiece, decimal pieces)
         => Math.Max(0.25m, Math.Round(minutesPerPiece * pieces / 60m * 4m, 0, MidpointRounding.AwayFromZero) / 4m);   // to the quarter hour
 
+    /// <summary>What it takes to build <paramref name="count"/> of an assembly: its own parts, the assemblies
+    /// inside it (each worked out the same way, quantities multiplied down the chain), and its own work.</summary>
+    public sealed class BuildNode
+    {
+        public string Name = "";
+        public decimal Count;
+        public List<(FabricationComponent Part, decimal Pieces)> Parts = new();
+        public List<BuildNode> Inside = new();
+        public List<(string Name, decimal Hours)> Work = new();
+        public string Label => Count == 1 ? Name : $"{Name} x{Count:0.##}";
+    }
+
+    public static BuildNode Expand(Assembly a, decimal count, Func<int, Assembly?> find)
+        => Expand(a, count, find, new HashSet<int>());
+
+    private static BuildNode Expand(Assembly a, decimal count, Func<int, Assembly?> find, HashSet<int> path)
+    {
+        var node = new BuildNode { Name = a.Name, Count = count };
+        if (!path.Add(a.Id)) return node;   // an assembly can't contain itself (guard against a loop)
+        foreach (var sub in a.SubAssemblies.OrderBy(s => s.SortOrder).ThenBy(s => s.Id))
+            if ((sub.ChildAssembly ?? find(sub.ChildAssemblyId)) is Assembly child)
+                node.Inside.Add(Expand(child, count * sub.Quantity, find, path));
+        foreach (var c in a.Components.OrderBy(c => c.SortOrder).ThenBy(c => c.Id))
+            if (c.Component != null) node.Parts.Add((c.Component, c.Quantity * count));
+        foreach (var t in a.Tasks.OrderBy(t => t.SortOrder).ThenBy(t => t.Id))
+            node.Work.Add((t.Name, Math.Max(0.25m, t.HoursPerAssembly * count)));
+        path.Remove(a.Id);
+        return node;
+    }
+
+    /// <summary>Would putting <paramref name="childId"/> inside <paramref name="parentId"/> make a loop?</summary>
+    public static bool WouldLoop(int parentId, int childId, Func<int, IEnumerable<int>> childrenOf)
+    {
+        if (parentId == childId) return true;
+        var seen = new HashSet<int>();
+        var stack = new Stack<int>(new[] { childId });
+        while (stack.Count > 0)
+        {
+            var id = stack.Pop();
+            if (id == parentId) return true;
+            if (!seen.Add(id)) continue;
+            foreach (var c in childrenOf(id)) stack.Push(c);
+        }
+        return false;
+    }
+
     public static List<(string Name, decimal HoursPerAssembly)> TaskPlan(Assembly a)
     {
         if (a.Tasks.Count > 0)

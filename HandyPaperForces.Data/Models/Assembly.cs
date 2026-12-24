@@ -15,6 +15,8 @@ public class Assembly
     public string Notes { get; set; } = "";
     public List<AssemblyComponent> Components { get; set; } = new();
     public List<AssemblyTask> Tasks { get; set; } = new();
+    /// <summary>Assemblies built into this one (a Unit is made of Panels).</summary>
+    public List<AssemblyChild> SubAssemblies { get; set; } = new();
 
     public decimal MinutesPerAssembly => Components.Sum(c => c.TotalMinutes);
     public decimal HoursPerAssembly => MinutesPerAssembly / 60m;
@@ -34,6 +36,30 @@ public class AssemblyComponent
     public int SortOrder { get; set; }
 
     public decimal TotalMinutes => (Component?.MinutesPerUnit ?? 0) * Quantity;
+}
+
+/// <summary>An assembly inside another one, with how many go into one of the parent.</summary>
+public class AssemblyChild
+{
+    public int Id { get; set; }
+    public int AssemblyId { get; set; }                // the parent
+    public Assembly? Assembly { get; set; }
+    public int ChildAssemblyId { get; set; }
+    public Assembly? ChildAssembly { get; set; }
+    public decimal Quantity { get; set; } = 1;          // per one parent
+    public int SortOrder { get; set; }
+}
+
+/// <summary>An assembly that makes up a system type, with how many go into one system.</summary>
+public class SystemTypeAssembly
+{
+    public int Id { get; set; }
+    public int SystemTypeId { get; set; }
+    public SystemType? SystemType { get; set; }
+    public int AssemblyId { get; set; }
+    public Assembly? Assembly { get; set; }
+    public decimal Quantity { get; set; } = 1;          // per one system
+    public int SortOrder { get; set; }
 }
 
 public class AssemblyTask

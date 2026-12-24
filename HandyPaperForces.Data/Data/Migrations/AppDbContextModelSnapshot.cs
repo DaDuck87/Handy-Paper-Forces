@@ -85,6 +85,33 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("Assemblies");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.AssemblyChild", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AssemblyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ChildAssemblyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssemblyId");
+
+                    b.HasIndex("ChildAssemblyId");
+
+                    b.ToTable("AssemblyChildren");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.AssemblyComponent", b =>
                 {
                     b.Property<int>("Id")
@@ -2034,6 +2061,33 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("SystemTypes");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.SystemTypeAssembly", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AssemblyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SystemTypeId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssemblyId");
+
+                    b.HasIndex("SystemTypeId");
+
+                    b.ToTable("SystemTypeAssemblies");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.TaskTemplate", b =>
                 {
                     b.Property<int>("Id")
@@ -2555,6 +2609,25 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("WorkOrderTasks");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.AssemblyChild", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Assembly", "Assembly")
+                        .WithMany("SubAssemblies")
+                        .HasForeignKey("AssemblyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HandyPaperForces.Models.Assembly", "ChildAssembly")
+                        .WithMany()
+                        .HasForeignKey("ChildAssemblyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Assembly");
+
+                    b.Navigation("ChildAssembly");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.AssemblyComponent", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.Assembly", "Assembly")
@@ -3026,6 +3099,25 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Rfq");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.SystemTypeAssembly", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Assembly", "Assembly")
+                        .WithMany()
+                        .HasForeignKey("AssemblyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HandyPaperForces.Models.SystemType", "SystemType")
+                        .WithMany("Assemblies")
+                        .HasForeignKey("SystemTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Assembly");
+
+                    b.Navigation("SystemType");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.TimeClockEntry", b =>
                 {
                     b.HasOne("HandyPaperForces.Models.Employee", "Employee")
@@ -3153,6 +3245,8 @@ namespace HandyPaperForces.Data.Migrations
                 {
                     b.Navigation("Components");
 
+                    b.Navigation("SubAssemblies");
+
                     b.Navigation("Tasks");
                 });
 
@@ -3203,6 +3297,11 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Vendors");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.SystemType", b =>
+                {
+                    b.Navigation("Assemblies");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.TimeEstimate", b =>

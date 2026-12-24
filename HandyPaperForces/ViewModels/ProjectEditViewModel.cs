@@ -146,6 +146,13 @@ public class ProjectEditViewModel : ViewModelBase
     private ProjectComponentItem? _selectedComponent;
     public ProjectComponentItem? SelectedComponent { get => _selectedComponent; set => Set(ref _selectedComponent, value); }
     public RelayCommand AddComponentCommand { get; }
+    // System types: pick one and everything it's built from fills in.
+    public ObservableCollection<SystemType> LibrarySystems { get; } = new();
+    private SystemType? _pickedSystem;
+    public SystemType? PickedSystem { get => _pickedSystem; set => Set(ref _pickedSystem, value); }
+    private decimal _pickedSystemQty = 1;
+    public decimal PickedSystemQty { get => _pickedSystemQty; set => Set(ref _pickedSystemQty, value); }
+    public RelayCommand AddSystemCommand { get; }
     public RelayCommand RemoveComponentCommand { get; }
 
     public RelayCommand AddAssemblyCommand { get; }
@@ -179,10 +186,13 @@ public class ProjectEditViewModel : ViewModelBase
             Clients.Add(c);
 
         foreach (var a in db.Assemblies.Include(a => a.Components).ThenInclude(c => c.Component!).ThenInclude(c => c.Operations).Include(a => a.Tasks)
+                     .Include(a => a.SubAssemblies).AsSplitQuery()
                      .OrderBy(a => a.Name).ToList())
             LibraryAssemblies.Add(a);
         foreach (var c in db.FabricationComponents.Include(c => c.Operations).OrderBy(c => c.Group).ThenBy(c => c.Name).ToList())
             LibraryComponents.Add(c);
+        foreach (var st in db.SystemTypes.Include(x => x.Assemblies).OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ToList())
+            LibrarySystems.Add(st);
 
         if (id is int projectId)
         {
@@ -274,6 +284,7 @@ public class ProjectEditViewModel : ViewModelBase
         RefreshFinance();
         AddAssemblyCommand = new RelayCommand(AddAssembly, () => PickedAssembly != null);
         AddComponentCommand = new RelayCommand(AddComponent, () => PickedComponent != null);
+        AddSystemCommand = new RelayCommand(AddSystem, () => PickedSystem != null);
         RemoveComponentCommand = new RelayCommand(RemoveComponent, () => SelectedComponent?.IsDirect == true);
         RemoveAssemblyCommand = new RelayCommand(RemoveAssembly, () => SelectedAssembly != null);
 
@@ -296,41 +307,83 @@ public class ProjectEditViewModel : ViewModelBase
 
         var item = new ProjectAssemblyItem { AssemblyId = a.Id, Name = a.Name, Quantity = qty, AddedAt = DateTime.Now };
         Assemblies.Add(item);
-
-        foreach (var c in a.Components.OrderBy(c => c.SortOrder))
-        {
-            if (c.Component == null) continue;
-            ProjectComponents.Add(new ProjectComponentItem
-            {
-                FromAssembly = item, ComponentId = c.ComponentId, Name = c.Component.Name, Group = c.Component.Group,
-                Style = c.Component.Style, MinutesPerUnit = c.Component.MinutesPerUnit, Quantity = c.Quantity * qty
-            });
-        }
-
-        // Each part's steps become their own tasks (in step order, one after another), then the
-        // assembly's own work (if it has any) waits for all of its parts.
-        var label = qty == 1 ? a.Name : $"{a.Name} x{qty:0.##}";
-        var partEnds = new List<ProjectTaskViewModel>();
-        foreach (var ci in ProjectComponents.Where(c => c.FromAssembly == item).ToList())
-        {
-            var lib = a.Components.FirstOrDefault(c => c.ComponentId == ci.ComponentId)?.Component;
-            if (lib == null) continue;
-            var last = AddPartTasks(lib, ci.Quantity, ci, item, null);
-            if (last != null) partEnds.Add(last);
-        }
-        ProjectTaskViewModel? prev = null;
-        foreach (var at in a.Tasks.OrderBy(t => t.SortOrder).ThenBy(t => t.Id))
-        {
-            var hours = Math.Max(0.25m, at.HoursPerAssembly * qty);
-            var task = NewHourTask($"{label}: {at.Name}", hours, item, null);
-            if (prev != null) task.DependsOn = prev;
-            else task.SetDeps(partEnds.Select(e => new DepLink(e, "FS", 0)));
-            Tasks.Add(task);
-            prev = task;
-        }
+        _buildPhase = NewPhase(item.ToString(), item);
+        AddBuild(AssemblyPlanner.Expand(a, qty, FindAssembly), item);
+        _buildPhase = null;
+        AfterListEdit();
 
         PickedAssemblyQty = 1;
         RefreshAssemblyStats();
+        TasksChanged?.Invoke();
+    }
+
+    private Assembly? FindAssembly(int id) => LibraryAssemblies.FirstOrDefault(x => x.Id == id);
+
+    /// <summary>While an assembly or system is being added, its tasks go under one phase named after it
+    /// (so the Gantt shows them as a group; removing the assembly removes the phase too).</summary>
+    private ProjectTaskViewModel? _buildPhase;
+
+    private ProjectTaskViewModel NewPhase(string name, ProjectAssemblyItem item)
+    {
+        var start = ShopCalendar.NextWorkMoment(StartDate.Date + ShopCalendar.OpenOn(StartDate));
+        var ph = new ProjectTaskViewModel { Name = name, IsPhase = true, StartDate = start.Date, DurationDays = 1, FromAssembly = item };
+        Tasks.Add(ph);
+        return ph;
+    }
+
+    /// <summary>Puts a worked-out assembly on the project: assemblies inside it first (each with its own
+    /// parts and work), its own parts (one task per step), then its own work once all of that is done.
+    /// Returns the tasks that finish it.</summary>
+    private List<ProjectTaskViewModel> AddBuild(AssemblyPlanner.BuildNode node, ProjectAssemblyItem item)
+    {
+        var ends = new List<ProjectTaskViewModel>();
+        foreach (var inside in node.Inside) ends.AddRange(AddBuild(inside, item));
+        foreach (var (part, pieces) in node.Parts)
+        {
+            var ci = new ProjectComponentItem
+            {
+                FromAssembly = item, ComponentId = part.Id, Name = part.Name, Group = part.Group,
+                Style = part.Style, MinutesPerUnit = part.MinutesPerUnit, Quantity = pieces,
+            };
+            ProjectComponents.Add(ci);
+            if (AddPartTasks(part, pieces, ci, item, null) is ProjectTaskViewModel last) ends.Add(last);
+        }
+        if (node.Work.Count == 0) return ends;
+        ProjectTaskViewModel? prev = null;
+        foreach (var (name, hours) in node.Work)
+        {
+            var task = NewHourTask($"{node.Label}: {name}", hours, item, null);
+            if (prev != null) task.DependsOn = prev;
+            else task.SetDeps(ends.Select(e => new DepLink(e, "FS", 0)));
+            Tasks.Add(task);
+            prev = task;
+        }
+        return new List<ProjectTaskViewModel> { prev! };
+    }
+
+    /// <summary>A system type: everything it's built from goes on the project (assemblies, the assemblies
+    /// inside them, their parts and step tasks), as one entry that can be removed in one go.</summary>
+    private void AddSystem()
+    {
+        var st = PickedSystem;
+        if (st == null) return;
+        var qty = PickedSystemQty <= 0 ? 1 : PickedSystemQty;
+        if (st.Assemblies.Count == 0)
+        {
+            MessageBox.Show($"\"{st.Name}\" doesn't list any assemblies yet. Set them under Manufacturing > System Types > What's in it.",
+                "Add system", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var item = new ProjectAssemblyItem { AssemblyId = null, Name = "System: " + st.Name, Quantity = qty, AddedAt = DateTime.Now };
+        Assemblies.Add(item);
+        _buildPhase = NewPhase(qty == 1 ? st.Name : $"{st.Name} x{qty:0.##}", item);
+        foreach (var sa in st.Assemblies.OrderBy(x => x.SortOrder).ThenBy(x => x.Id))
+            if (FindAssembly(sa.AssemblyId) is Assembly a)
+                AddBuild(AssemblyPlanner.Expand(a, qty * sa.Quantity, FindAssembly), item);
+        _buildPhase = null;
+        PickedSystemQty = 1;
+        RefreshAssemblyStats();
+        AfterListEdit();
         TasksChanged?.Invoke();
     }
 
@@ -392,6 +445,7 @@ public class ProjectEditViewModel : ViewModelBase
         {
             Name = name, StartDate = start, DurationHours = hours, EstimatedHours = hours,
             DurationDays = ProjectTask.DaysFor(start, hours), FromAssembly = fromAssembly, FromComponent = fromComponent,
+            Phase = fromAssembly != null ? _buildPhase : null,
         };
     }
 

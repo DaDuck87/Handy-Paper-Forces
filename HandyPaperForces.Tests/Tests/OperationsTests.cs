@@ -441,6 +441,32 @@ public class OperationsTests : TestDb
     }
 
     [Fact]
+    public void A_system_works_down_the_chain_part_to_panel_to_unit()
+    {
+        var ell = new FabricationComponent { Id = 1, Name = "Ell", Operations = { new ComponentOperation { Step = "Cut", MinutesPerPiece = 1.5m, SharePercent = 100 } } };
+        var panel = new Assembly { Id = 10, Name = "Panel", Components = { new AssemblyComponent { ComponentId = 1, Component = ell, Quantity = 4 } },
+                                   Tasks = { new AssemblyTask { Name = "Assemble", HoursPerAssembly = 0.5m } } };
+        var unit = new Assembly { Id = 20, Name = "Unit", SubAssemblies = { new AssemblyChild { ChildAssemblyId = 10, Quantity = 2 } },
+                                  Tasks = { new AssemblyTask { Name = "Wrap", HoursPerAssembly = 1 } } };
+        Assembly? Find(int id) => id == 10 ? panel : id == 20 ? unit : null;
+
+        var node = HandyPaperForces.ViewModels.AssemblyPlanner.Expand(unit, 3, Find);       // 3 units
+        var panels = node.Inside.Single();
+        Assert.Equal(6m, panels.Count);                                                     // 2 panels x 3 units
+        Assert.Equal(24m, panels.Parts.Single().Pieces);                                    // 4 ells x 6 panels
+        Assert.Equal(3m, panels.Work.Single().Hours);                                       // 0.5 h x 6 panels
+        Assert.Equal(3m, node.Work.Single().Hours);                                         // 1 h x 3 units
+        Assert.Equal("Panel x6", panels.Label);
+
+        // No loops: a Panel can't take a Unit that already holds it.
+        Assert.True(HandyPaperForces.ViewModels.AssemblyPlanner.WouldLoop(10, 20, id => id == 20 ? new[] { 10 } : Array.Empty<int>()));
+        Assert.False(HandyPaperForces.ViewModels.AssemblyPlanner.WouldLoop(20, 10, id => Array.Empty<int>()));
+        // A loop that's already in the data doesn't hang the planner.
+        panel.SubAssemblies.Add(new AssemblyChild { ChildAssemblyId = 20, Quantity = 1 });
+        Assert.NotNull(HandyPaperForces.ViewModels.AssemblyPlanner.Expand(unit, 1, Find));
+    }
+
+    [Fact]
     public void Roles_start_with_admin_and_standard()
     {
         using var db = Db();

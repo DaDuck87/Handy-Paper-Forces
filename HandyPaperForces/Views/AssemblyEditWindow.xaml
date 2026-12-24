@@ -33,7 +33,7 @@
                     <Button Content="Remove" Command="{Binding RemoveComponentCommand}" Margin="0,0,8,8"/>
                 </WrapPanel>
                 <DataGrid x:Name="ComponentsGrid" ItemsSource="{Binding Components}" SelectedItem="{Binding SelectedComponent}" AutoGenerateColumns="False"
-                          CanUserAddRows="False" HeadersVisibility="Column" Height="210">
+                          CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="COMPONENT" Binding="{Binding Name}" IsReadOnly="True" Width="2*"/>
                         <DataGridTextColumn Header="GROUP" Binding="{Binding Group}" IsReadOnly="True" Width="1*"/>
@@ -46,16 +46,35 @@
                 <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"
                            Text="{Binding TotalComponentHours, StringFormat=Component time for one assembly: {0:0.##} hours}"/>
 
-                <TextBlock Text="Tasks (run in this order)" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <TextBlock Text="Assemblies inside this one" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Text="For example a Unit made of 2 Panels. Their parts and work come along (quantities multiplied) wherever this assembly is used."/>
                 <WrapPanel Margin="0,0,0,6">
-                    <Button Content="Generate tasks from components" Style="{StaticResource AccentButton}" Command="{Binding GenerateTasksCommand}" Margin="0,0,8,8"/>
+                    <ComboBox ItemsSource="{Binding OtherAssemblies}" SelectedItem="{Binding PickedSub}" DisplayMemberPath="Name" Width="300"/>
+                    <TextBlock Text="Qty" VerticalAlignment="Center" Margin="10,0,6,8"/>
+                    <TextBox Text="{Binding PickedSubQuantity, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                    <Button Content="Add assembly" Style="{StaticResource AccentButton}" Command="{Binding AddSubCommand}" Margin="8,0,8,8"/>
+                    <Button Content="Remove" Command="{Binding RemoveSubCommand}" Margin="0,0,8,8"/>
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding Subs}" SelectedItem="{Binding SelectedSub}" AutoGenerateColumns="False"
+                          CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="ASSEMBLY" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="2*"/>
+                        <DataGridTextColumn Header="QTY PER ASSEMBLY" Binding="{Binding Quantity, UpdateSourceTrigger=LostFocus}" Width="1*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Assembly work (after its parts and inner assemblies are done)" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Text="Only the work of putting this assembly together (assemble, weld up, wrap...). Each part's own steps are made into tasks automatically from the part, so don't repeat them here."/>
+                <WrapPanel Margin="0,0,0,6">
                     <Button Content="+ Task" Command="{Binding AddTaskCommand}" Margin="0,0,8,8"/>
                     <Button Content="Remove" Command="{Binding RemoveTaskCommand}" Margin="0,0,8,8"/>
                     <Button Content="&#x2191; Up" Command="{Binding MoveTaskUpCommand}" Margin="0,0,8,8"/>
                     <Button Content="&#x2193; Down" Command="{Binding MoveTaskDownCommand}" Margin="0,0,8,8"/>
                 </WrapPanel>
                 <DataGrid x:Name="TasksGrid" ItemsSource="{Binding Tasks}" SelectedItem="{Binding SelectedTask}" AutoGenerateColumns="False"
-                          CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column" Height="200">
+                          CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="TASK" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="2.5*"/>
                         <DataGridTextColumn Header="HOURS PER ASSEMBLY" Binding="{Binding HoursPerAssembly, UpdateSourceTrigger=LostFocus}" Width="1*"/>
