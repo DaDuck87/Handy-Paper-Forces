@@ -56,7 +56,7 @@ public static class AutoLockService
 
             var previousUserId = CurrentSession.CurrentUser?.Id;
 
-            var login = new Views.LoginWindow { Title = "Handy Paper Forces - Locked", Topmost = true };
+            var login = new Views.LoginWindow { Title = "Mettle Shop Manager - Locked", Topmost = true };
             if (login.ShowDialog() != true || login.LoggedInUser == null)
             {
                 Application.Current.Shutdown();

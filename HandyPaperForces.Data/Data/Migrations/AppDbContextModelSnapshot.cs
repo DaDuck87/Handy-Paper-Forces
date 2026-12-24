@@ -406,6 +406,25 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("BannerHidden")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BannerLabel")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BannerLine1")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BannerLine2")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BannerSubtitle")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("DashboardHidden")
                         .IsRequired()
                         .HasColumnType("TEXT");

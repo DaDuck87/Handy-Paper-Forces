@@ -67,7 +67,7 @@ public partial class App : Application
                 return;
             }
             MessageBox.Show(
-                "Handy Paper Forces hit an unexpected error and needs to close:\n\n" + ex.Exception,
+                "Mettle Shop Manager hit an unexpected error and needs to close:\n\n" + ex.Exception,
                 "Unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         };
@@ -75,7 +75,7 @@ public partial class App : Application
         {
             LogError(ex.ExceptionObject);
             MessageBox.Show(
-                "Handy Paper Forces hit an unexpected error and needs to close:\n\n" + ex.ExceptionObject,
+                "Mettle Shop Manager hit an unexpected error and needs to close:\n\n" + ex.ExceptionObject,
                 "Unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
         };
 
@@ -142,7 +142,7 @@ public partial class App : Application
             if (unknown.Count > 0)
             {
                 MessageBox.Show(
-                    "This data was upgraded by a newer version of Handy Paper Forces (probably on another PC that shares the data folder).\n\n" +
+                    "This data was upgraded by a newer version of Mettle Shop Manager (probably on another PC that shares the data folder).\n\n" +
                     $"This PC has v{UpdateService.CurrentVersion}. Update this PC first (download the latest release), then open the program again.",
                     "Newer data", MessageBoxButton.OK, MessageBoxImage.Warning);
                 Shutdown();
@@ -218,6 +218,9 @@ public partial class App : Application
             try { recurringMade = RecurringInvoiceService.GenerateDueInvoices(); } catch { /* best-effort on startup */ }
             Mark("recurring invoices");
 
+            // Backups used to sit inside the data folder next to the live files: move them out once.
+            try { BackupService.MoveOldBackupsOutOfDataFolder(); } catch (Exception mex) { LogError("Moving old backups: " + mex); }
+
             // Daily local backup. Never blocks start-up, but a failure is shown once the window is up.
             try { BackupService.RunDailyBackupIfNeeded(); }
             catch (Exception bex)
@@ -271,7 +274,7 @@ public partial class App : Application
             if (others.Count > 0)
             {
                 var cloud = SessionPresence.CloudSyncName(AppDbContext.DataFolder);
-                _startupWarnings.Add("Handy Paper Forces is also open on: " + string.Join(", ", others) + ".\n\n" +
+                _startupWarnings.Add("Mettle Shop Manager is also open on: " + string.Join(", ", others) + ".\n\n" +
                     "You can both work at the same time. If you both change the same record, the second person to save is warned before anything is overwritten." +
                     (cloud == null ? "" : $"\n\nCaution: the data folder is inside {cloud}. Cloud sync copies whole files and can damage a database that two PCs use at once. " +
                         "Put the data folder on a network share or NAS (\\\\server\\share) instead, or only use it on one PC at a time."));
@@ -284,8 +287,8 @@ public partial class App : Application
             mainWindow.ContentRendered += (_, _) => { Mark("main window on screen"); WriteStartupTimes(); };
             mainWindow.Show();
             foreach (var w in _startupWarnings)
-                MessageBox.Show(mainWindow, w, "Handy Paper Forces", MessageBoxButton.OK,
-                    w.StartsWith("Handy Paper Forces is also open") ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                MessageBox.Show(mainWindow, w, "Mettle Shop Manager", MessageBoxButton.OK,
+                    w.StartsWith("Mettle Shop Manager is also open") ? MessageBoxImage.Information : MessageBoxImage.Warning);
             _startupWarnings.Clear();
             if (recurringMade > 0)
                 MessageBox.Show(mainWindow, $"{recurringMade} recurring invoice(s) were created as drafts.", "Recurring invoices",
@@ -301,7 +304,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             MessageBox.Show(
-                "Handy Paper Forces couldn't start up:\n\n" + ex,
+                "Mettle Shop Manager couldn't start up:\n\n" + ex,
                 "Startup error", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
@@ -355,7 +358,7 @@ public partial class App : Application
         try
         {
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"Handy Paper Forces v{UpdateService.CurrentVersion} start-up, {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine($"Mettle Shop Manager v{UpdateService.CurrentVersion} start-up, {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             sb.AppendLine($"Process start to first App code: {_preAppMs:0} ms (loading .NET and the program)");
             foreach (var (step, ms) in _marks) sb.AppendLine($"{ms,7} ms  {step}");
             sb.AppendLine($"{_clock.ElapsedMilliseconds,7} ms  total in App (login typing excluded)");
@@ -378,7 +381,7 @@ public partial class App : Application
             var info = await UpdateService.CheckForUpdateAsync();
             if (info == null || MainWindow == null) return;
             var answer = MessageBox.Show(MainWindow,
-                $"Handy Paper Forces v{info.Version} is available (you have v{UpdateService.CurrentVersion}).\n\n" +
+                $"Mettle Shop Manager v{info.Version} is available (you have v{UpdateService.CurrentVersion}).\n\n" +
                 "Install it now? The program closes, updates and reopens by itself. Save anything you have open first.",
                 "Update available", MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (answer != MessageBoxResult.Yes) return;

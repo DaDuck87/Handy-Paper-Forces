@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.IO;
 using System.IO.Compression;
 using HandyPaperForces.Data;
@@ -10,14 +11,58 @@ namespace HandyPaperForces.Services;
 /// or on demand via BackupNow(). Backups older than 30 days are pruned.</summary>
 public static class BackupService
 {
+    /// <summary>Backups are kept away from the live data (a different folder tree), so whatever
+    /// happens to the data folder or its drive doesn't take the backups with it. Default:
+    /// Documents\Mettle Shop Manager Backups on this PC.</summary>
+    public static string DefaultBackupsFolder => AppConfig.TestRoot is string t ? Path.Combine(t, "backups")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Mettle Shop Manager Backups");
+
     public static string BackupsFolder
     {
         get
         {
-            var folder = AppConfig.GetBackupFolder() ?? Path.Combine(AppDbContext.DataFolder, "backups");
+            var folder = AppConfig.GetBackupFolder() ?? DefaultBackupsFolder;
             Directory.CreateDirectory(folder);
             return folder;
         }
+    }
+
+    /// <summary>True when a folder is the data folder or inside it (not allowed for backups).</summary>
+    public static bool IsInsideDataFolder(string folder)
+    {
+        try
+        {
+            var data = Path.GetFullPath(AppDbContext.DataFolder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            var f = Path.GetFullPath(folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            return f.StartsWith(data, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Earlier versions kept backups in &lt;data folder&gt;\backups, next to the live files. They are
+    /// moved (never deleted) to the backups folder once. Returns how many were moved.</summary>
+    public static int MoveOldBackupsOutOfDataFolder()
+    {
+        var old = Path.Combine(AppDbContext.DataFolder, "backups");
+        if (!Directory.Exists(old) || IsInsideDataFolder(BackupsFolder)) return 0;
+        int moved = 0;
+        foreach (var f in Directory.GetFiles(old))
+        {
+            try
+            {
+                var dest = Path.Combine(BackupsFolder, Path.GetFileName(f));
+                if (File.Exists(dest))
+                {
+                    if (Path.GetFileName(f) == "last-backup.txt") { File.Delete(f); continue; }
+                    dest = Path.Combine(BackupsFolder, Path.GetFileNameWithoutExtension(f) + "-moved" + Path.GetExtension(f));
+                }
+                File.Move(f, dest);
+                moved++;
+            }
+            catch { /* leave it where it is */ }
+        }
+        try { if (!Directory.EnumerateFileSystemEntries(old).Any()) Directory.Delete(old); } catch { }
+        return moved;
     }
 
     private static string MarkerFile => Path.Combine(BackupsFolder, "last-backup.txt");

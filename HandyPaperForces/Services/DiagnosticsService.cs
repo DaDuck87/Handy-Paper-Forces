@@ -22,7 +22,7 @@ public static class DiagnosticsService
     private static string BuildRaw()
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"Handy Paper Forces v{UpdateService.CurrentVersion}");
+        sb.AppendLine($"Mettle Shop Manager v{UpdateService.CurrentVersion}");
         sb.AppendLine($".NET {Environment.Version} / {RuntimeInformation.OSDescription} {RuntimeInformation.OSArchitecture}");
         sb.AppendLine($"Data folder: {AppDbContext.DataFolder}");
         sb.AppendLine($"Backup folder: {BackupService.BackupsFolder}");
@@ -76,9 +76,9 @@ public static class DiagnosticsService
     public static void About(Window? owner)
     {
         var r = MessageBox.Show(owner!,
-            $"Handy Paper Forces\nVersion {UpdateService.CurrentVersion}\n\nData folder: {AppDbContext.DataFolder}\nBackup folder: {BackupService.BackupsFolder}\n\n" +
+            $"Mettle Shop Manager\nVersion {UpdateService.CurrentVersion}\n\nData folder: {AppDbContext.DataFolder}\nBackup folder: {BackupService.BackupsFolder}\n\n" +
             "Export a diagnostics file for troubleshooting now?",
-            "About Handy Paper Forces", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            "About Mettle Shop Manager", MessageBoxButton.YesNo, MessageBoxImage.Information);
         if (r == MessageBoxResult.Yes) Export(owner);
     }
 }

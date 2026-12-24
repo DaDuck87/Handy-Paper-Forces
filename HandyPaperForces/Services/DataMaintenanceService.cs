@@ -51,7 +51,7 @@ public static class DataMaintenanceService
     {
         using (var z = ZipFile.OpenRead(zipPath))
             if (!z.Entries.Any(e => e.FullName.Equals("handypaperforces.db", StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("That file doesn't contain a Handy Paper Forces database.");
+                throw new InvalidOperationException("That file doesn't contain a Mettle Shop Manager database.");
         BackupService.BackupNow();
         File.Copy(zipPath, PendingRestorePath, overwrite: true);
     }
@@ -98,7 +98,7 @@ public static class DataMaintenanceService
             ZipFile.ExtractToDirectory(zipPath, temp);
             var dbFile = Path.Combine(temp, "handypaperforces.db");
             if (!File.Exists(dbFile))
-                throw new InvalidOperationException("That file doesn't contain a Handy Paper Forces database.");
+                throw new InvalidOperationException("That file doesn't contain a Mettle Shop Manager database.");
 
             // 3. Close pooled connections (the last close checkpoints the WAL into the .db file)
             //    and set the current database and files aside, so a failure below can put them back.

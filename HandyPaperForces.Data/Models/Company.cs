@@ -47,4 +47,10 @@ public class Company
     public bool SystemsSeeded { get; set; }
     /// <summary>Dashboard cards the admin turned off (comma-separated keys).</summary>
     public string DashboardHidden { get; set; } = "";
+    /// <summary>Dashboard banner text the admin can change (blank = the built-in wording).</summary>
+    public string BannerLabel { get; set; } = "";
+    public string BannerLine1 { get; set; } = "";
+    public string BannerLine2 { get; set; } = "";
+    public string BannerSubtitle { get; set; } = "";
+    public bool BannerHidden { get; set; }
 }

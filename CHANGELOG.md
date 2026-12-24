@@ -4,6 +4,19 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.39.0-beta — 2026-12-24
+
+### New name: Mettle Shop Manager
+- **The program is now Mettle Shop Manager.** It has a new logo and program icon (the "M" shop drawing with dimension lines). The top bar, sign-in screen (with the full logo, in light and dark versions), window titles, messages, taskbar, Start menu and desktop shortcuts all use the new name and look.
+- **Setup is now MettleShopManager-Setup-vX.Y.Z.exe.** Running it over an existing install updates it in place and replaces the old shortcuts with new ones. Data, data folders and backups are unchanged, so everything carries over.
+
+### Backups kept away from the live files
+- **Backups now go to Documents\Mettle Shop Manager Backups on each PC**, a separate place from the data folder, instead of a folder inside it. Backups from earlier versions are moved there on the first start (moved, not deleted), and they stay restorable.
+- **A backup folder inside the data folder can't be picked** (Settings > Data & backups > Change backup folder).
+
+### Dashboard banner
+- **Admins can edit the dashboard banner** with the new "Edit banner..." button: the small label, both headline lines and the subtitle, or hide it. A blank field uses the built-in wording, and the change applies to everyone.
+
 ## v0.38.0-beta — 2026-12-24
 
 ### New logo

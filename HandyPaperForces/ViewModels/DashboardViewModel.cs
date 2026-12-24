@@ -56,6 +56,14 @@ public class DashboardViewModel : ViewModelBase
     public decimal PaidThisMonth { get; private set; }
     public decimal ExpensesThisMonth { get; private set; }
     public string CompanyNameUpper { get; private set; } = "";
+    // Dashboard banner (admin can change it: Choose cards... > Banner).
+    public const string DefaultLine1 = "Professional paperwork,";
+    public const string DefaultLine2 = "without the paperwork headache.";
+    public const string DefaultSubtitle = "Create documents, track money, and see your business performance.";
+    public string BannerLine1 { get; private set; } = DefaultLine1;
+    public string BannerLine2 { get; private set; } = DefaultLine2;
+    public string BannerSubtitle { get; private set; } = DefaultSubtitle;
+    public bool ShowBanner { get; private set; } = true;
     public ObservableCollection<Document> Overdue { get; } = new();
     public ObservableCollection<Document> RecentDocuments { get; } = new();
     public bool HasOverdue => ShowInvoiceMoney && Overdue.Count > 0;
@@ -151,7 +159,13 @@ public class DashboardViewModel : ViewModelBase
         PaidThisMonth = allInvoices.SelectMany(d => d.Payments).Where(p => p.Date.Year == today.Year && p.Date.Month == today.Month).Sum(p => p.Amount);
         ExpensesThisMonth = db.Expenses.Where(e => e.Date.Year == today.Year && e.Date.Month == today.Month).AsEnumerable().Sum(e => e.Amount);
         var company = db.Companies.Find(1);
-        CompanyNameUpper = (company?.Name ?? "Handy Force LLC").ToUpperInvariant();
+        CompanyNameUpper = (string.IsNullOrWhiteSpace(company?.BannerLabel) ? company?.Name ?? "Handy Force LLC" : company!.BannerLabel).ToUpperInvariant();
+        static string Or(string? v, string d) => string.IsNullOrWhiteSpace(v) ? d : v.Trim();
+        BannerLine1 = Or(company?.BannerLine1, DefaultLine1);
+        BannerLine2 = company != null && company.BannerLine2 == "-" ? "" : Or(company?.BannerLine2, DefaultLine2);
+        BannerSubtitle = company != null && company.BannerSubtitle == "-" ? "" : Or(company?.BannerSubtitle, DefaultSubtitle);
+        ShowBanner = company?.BannerHidden != true;
+        foreach (var n in new[] { nameof(BannerLine1), nameof(BannerLine2), nameof(BannerSubtitle), nameof(ShowBanner) }) OnPropertyChanged(n);
         _hidden = (company?.DashboardHidden ?? "").Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToHashSet();
         foreach (var n in new[] { nameof(CardInvoiced), nameof(CardPaid), nameof(CardExpenses), nameof(CardAR), nameof(CardOverdue), nameof(CardLowStock),
                      nameof(CardWorkOrders), nameof(CardPurchaseOrders), nameof(CardTax), nameof(CardReservations) })

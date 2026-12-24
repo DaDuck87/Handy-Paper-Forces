@@ -44,7 +44,7 @@ public partial class SettingsWindow : Window
     private void OfferRestartIfThemeChanged()
     {
         if (!_vm.ThemeChanged) return;
-        var r = MessageBox.Show("The new theme takes effect after a restart. Restart Handy Paper Forces now?",
+        var r = MessageBox.Show("The new theme takes effect after a restart. Restart Mettle Shop Manager now?",
             "Theme", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r == MessageBoxResult.Yes)
             Dispatcher.BeginInvoke(new System.Action(DataMaintenanceService.RestartApp));

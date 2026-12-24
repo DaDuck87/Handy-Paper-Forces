@@ -1,7 +1,7 @@
-; Handy Paper Forces installer (NSIS). Build:
+; Mettle Shop Manager installer (NSIS). Build:
 ;   makensis -DVERSION=0.37.0 -DSRC=/path/to/publish-win -DOUT=/path/to/HandyPaperForces-Setup-v0.37.0.exe HandyPaperForces.nsi
 ; Installs for the current Windows user only (no admin rights needed) into
-; %LocalAppData%\Programs\Handy Paper Forces, with Start menu and desktop shortcuts and an
+; %LocalAppData%\Programs\Mettle Shop Manager (an existing install is updated where it is), with Start menu and desktop shortcuts and an
 ; uninstaller (Settings > Apps). Running a newer Setup over an install updates it.
 ; Data (database, files, backups) lives in %AppData%\HandyPaperForces or the shared folder and is
 ; never touched by installing, updating or uninstalling.
@@ -17,7 +17,8 @@ Unicode true
   !define OUT "HandyPaperForces-Setup.exe"
 !endif
 
-!define APPNAME "Handy Paper Forces"
+!define APPNAME "Mettle Shop Manager"
+!define OLDNAME "Handy Paper Forces"   ; the program's earlier name (old shortcuts are replaced)
 !define EXE "HandyPaperForces.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HandyPaperForces"
 
@@ -74,6 +75,8 @@ Section "${APPNAME}" SecMain
   SetOutPath "$INSTDIR"
   File /r "${SRC}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  Delete "$SMPROGRAMS\${OLDNAME}.lnk"
+  Delete "$DESKTOP\${OLDNAME}.lnk"
   CreateShortCut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\${EXE}"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
@@ -93,6 +96,8 @@ Section "Uninstall"
   !insertmacro CloseApp
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
   Delete "$DESKTOP\${APPNAME}.lnk"
+  Delete "$SMPROGRAMS\${OLDNAME}.lnk"
+  Delete "$DESKTOP\${OLDNAME}.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
   MessageBox MB_OK "${APPNAME} was removed. Your data (database, files and backups) was kept."

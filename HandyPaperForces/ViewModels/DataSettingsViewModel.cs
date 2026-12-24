@@ -81,7 +81,13 @@ public class DataSettingsViewModel : ViewModelBase
         var dlg = new OpenFolderDialog { Title = "Choose the folder for automatic backups" };
         if (dlg.ShowDialog() != true) return;
         var chosen = dlg.FolderName;
-        var def = Path.Combine(AppDbContext.DataFolder, "backups");
+        if (BackupService.IsInsideDataFolder(chosen))
+        {
+            MessageBox.Show("Backups can't go in the data folder (where the live files are). Pick a folder somewhere else, ideally another drive.",
+                "Backup folder", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var def = BackupService.DefaultBackupsFolder;
         AppConfig.SetBackupFolder(string.Equals(Path.GetFullPath(chosen).TrimEnd('\\', '/'), Path.GetFullPath(def).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase) ? null : chosen);
         OnPropertyChanged(nameof(BackupFolderText));
         LoadBackups();
@@ -93,7 +99,7 @@ public class DataSettingsViewModel : ViewModelBase
     private void ChangeFolder()
     {
         if (!CurrentSession.RequireAdmin("move the data folder")) return;
-        var dlg = new OpenFolderDialog { Title = "Choose a new folder for Handy Paper Forces data" };
+        var dlg = new OpenFolderDialog { Title = "Choose a new folder for Mettle Shop Manager data" };
         if (dlg.ShowDialog() != true) return;
 
         var newFolder = dlg.FolderName;
@@ -109,13 +115,13 @@ public class DataSettingsViewModel : ViewModelBase
             return;
         }
 
-        // A folder that already holds Handy Paper Forces data (e.g. a shared folder another
+        // A folder that already holds Mettle Shop Manager data (e.g. a shared folder another
         // computer uses) must not be overwritten silently.
         bool copy = true;
         if (File.Exists(Path.Combine(newFolder, "handypaperforces.db")))
         {
             var ans = MessageBox.Show(
-                "That folder already has Handy Paper Forces data in it.\n\n" +
+                "That folder already has Mettle Shop Manager data in it.\n\n" +
                 "Yes = use the data that's already there (nothing is copied or overwritten).\n" +
                 "No = replace it with the data from this computer.\n" +
                 "Cancel = don't change anything.",
@@ -144,8 +150,8 @@ public class DataSettingsViewModel : ViewModelBase
             AppConfig.SetCustomDataRoot(newFolder);
             CurrentFolder = newFolder;
             MessageBox.Show(
-                (copy ? "Your data has been copied to the new folder. " : "Handy Paper Forces now uses the data in that folder. ") +
-                "Please restart Handy Paper Forces for the change to take full effect.",
+                (copy ? "Your data has been copied to the new folder. " : "Mettle Shop Manager now uses the data in that folder. ") +
+                "Please restart Mettle Shop Manager for the change to take full effect.",
                 "Data folder changed", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -238,7 +244,7 @@ public class DataSettingsViewModel : ViewModelBase
                 DataMaintenanceService.RestoreBackup(dlg.FileName);
                 done = "The backup is ready to restore.";
             }
-            MessageBox.Show(done + "\n\nHandy Paper Forces will now restart" + (ext == ".json" ? "." : " and finish restoring it."), "Restore backup", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(done + "\n\nMettle Shop Manager will now restart" + (ext == ".json" ? "." : " and finish restoring it."), "Restore backup", MessageBoxButton.OK, MessageBoxImage.Information);
             DataMaintenanceService.RestartApp();
         }
         catch (Exception ex)
@@ -316,7 +322,7 @@ public class DataSettingsViewModel : ViewModelBase
         try
         {
             DataMaintenanceService.RestoreBackup(SelectedBackup.Path);
-            MessageBox.Show("Handy Paper Forces will now restart and finish restoring the backup.", "Restore backup",
+            MessageBox.Show("Mettle Shop Manager will now restart and finish restoring the backup.", "Restore backup",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             DataMaintenanceService.RestartApp();
         }

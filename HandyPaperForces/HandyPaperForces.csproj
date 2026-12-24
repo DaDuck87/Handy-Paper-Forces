@@ -7,9 +7,12 @@
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>HandyPaperForces</AssemblyName>
+    <Product>Mettle Shop Manager</Product>
+    <AssemblyTitle>Mettle Shop Manager</AssemblyTitle>
+    <Description>Mettle Shop Manager</Description>
     <RootNamespace>HandyPaperForces</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>0.38.0</Version>
+    <Version>0.39.0</Version>
     <!-- Compiled ahead of time when published, so Windows doesn't have to compile the program at every start. -->
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
@@ -23,4 +26,7 @@
     <ProjectReference Include="..\HandyPaperForces.Data\HandyPaperForces.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="Assets\*.png" />
+  </ItemGroup>
 </Project>

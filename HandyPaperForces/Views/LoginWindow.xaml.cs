@@ -16,6 +16,9 @@ public partial class LoginWindow : Window
     public LoginWindow()
     {
         InitializeComponent();
+        // Mettle Shop Manager wordmark, light or dark version to suit the theme.
+        BrandLogo.Source = new System.Windows.Media.Imaging.BitmapImage(new System.Uri(ThemeService.IsDark
+            ? "pack://application:,,,/Assets/LogoDark.png" : "pack://application:,,,/Assets/LogoLight.png"));
         _vm = new LoginViewModel();
         DataContext = _vm;
 
@@ -35,12 +38,12 @@ public partial class LoginWindow : Window
     /// (the one holding handypaperforces.db on the network drive) and restart, instead of making a new admin.</summary>
     private void Join_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Pick your company's shared Handy Paper Forces data folder" };
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Pick your company's shared Mettle Shop Manager data folder" };
         if (dlg.ShowDialog(this) != true) return;
         var folder = dlg.FolderName;
         if (!System.IO.File.Exists(System.IO.Path.Combine(folder, "handypaperforces.db")))
         {
-            MessageBox.Show(this, "That folder doesn't have Handy Paper Forces data in it (no handypaperforces.db).\n\n" +
+            MessageBox.Show(this, "That folder doesn't have Mettle Shop Manager data in it (no handypaperforces.db).\n\n" +
                 "On the PC that already uses the program, the folder is shown under Settings > Data & backups.",
                 "Shared data", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -50,7 +53,7 @@ public partial class LoginWindow : Window
                 "Shared data", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         AppConfig.SetCustomDataRoot(folder);
-        MessageBox.Show(this, "This PC will now use the shared data. Handy Paper Forces will restart: sign in with the account your admin made for you.",
+        MessageBox.Show(this, "This PC will now use the shared data. Mettle Shop Manager will restart: sign in with the account your admin made for you.",
             "Shared data", MessageBoxButton.OK, MessageBoxImage.Information);
         var exe = System.Environment.ProcessPath;
         if (exe != null) System.Diagnostics.Process.Start(exe);
