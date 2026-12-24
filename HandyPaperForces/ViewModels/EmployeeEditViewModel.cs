@@ -31,6 +31,10 @@ public class EmployeeEditViewModel : ViewModelBase
 
     private string _position = "";
     public string Position { get => _position; set => Set(ref _position, value); }
+    /// <summary>Who this person reports to: any other employee, or none.</summary>
+    public System.Collections.Generic.List<Employee?> Supervisors { get; } = new();
+    private Employee? _supervisor;
+    public Employee? Supervisor { get => _supervisor; set => Set(ref _supervisor, value); }
     private DateTime? _hireDate = DateTime.Today;
     public DateTime? HireDate { get => _hireDate; set => Set(ref _hireDate, value); }
     public string[] PayTypes { get; } = { "Hourly", "Salary" };
@@ -60,6 +64,14 @@ public class EmployeeEditViewModel : ViewModelBase
         _phone = employee.Phone;
         _notes = employee.Notes;
         _position = employee.Position;
+        using (var db = new AppDbContext())
+        {
+            Supervisors.Add(null);
+            foreach (var e in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(
+                         System.Linq.Enumerable.Where(db.Employees, e => e.Id != employee.Id && (e.Active || e.Id == employee.SupervisorId)), e => e.Name)))
+                Supervisors.Add(e);
+            _supervisor = System.Linq.Enumerable.FirstOrDefault(Supervisors, s => s != null && s.Id == employee.SupervisorId);
+        }
         _hireDate = employee.Id == 0 ? DateTime.Today : employee.HireDate;
         _payType = string.IsNullOrWhiteSpace(employee.PayType) ? "Hourly" : employee.PayType;
         _salaryPerPeriod = employee.SalaryPerPeriod;
@@ -84,6 +96,7 @@ public class EmployeeEditViewModel : ViewModelBase
         entity.Phone = Phone.Trim();
         entity.Notes = Notes.Trim();
         entity.Position = Position.Trim();
+        entity.SupervisorId = Supervisor?.Id;
         entity.HireDate = HireDate;
         entity.PayType = PayType;
         entity.SalaryPerPeriod = SalaryPerPeriod;

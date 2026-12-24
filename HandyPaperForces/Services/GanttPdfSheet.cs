@@ -43,6 +43,23 @@ namespace HandyPaperForces.Views
 
         /// <summary>The stretches of time actually worked, one per working day (old-style bars): shop hours
         /// only, nights, weekends and days off left out. Empty for headers and milestones.</summary>
+        /// <summary>The blocks of work the Gantt draws for a saved task (one per working day, per part for split
+        /// tasks). Everything that shows a task by day (all-projects Gantt, calendar) uses this, so they match.</summary>
+        public static List<(DateTime S, DateTime E)> TaskPieces(HandyPaperForces.Models.ProjectTask t)
+        {
+            var probe = new GanttRow { Start = t.StartDate.Date, End = t.IsHourly ? t.EndMoment.Date : t.EndDate };
+            if (!string.IsNullOrEmpty(t.Parts))
+                foreach (var (ps, h) in HandyPaperForces.Models.ProjectTask.ParseParts(t.Parts))
+                {
+                    var s = HandyPaperForces.Models.ShopCalendar.NextWorkMoment(ps);
+                    probe.Segments.Add(new GanttSegment(s, HandyPaperForces.Models.ShopCalendar.AddWorkHours(s, h), "", ""));
+                }
+            else if (t.IsHourly) { probe.StartAt = t.StartMoment; probe.EndAt = t.EndMoment; }
+            var pieces = probe.WorkPieces();
+            if (pieces.Count == 0) pieces.Add((t.StartMoment, t.EndMoment));   // e.g. a kept date on a weekend (travel)
+            return pieces;
+        }
+
         public List<(DateTime S, DateTime E)> WorkPieces()
         {
             var result = new List<(DateTime, DateTime)>();

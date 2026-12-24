@@ -507,6 +507,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<InventoryTransaction>().HasOne<PurchaseOrder>().WithMany().HasForeignKey(t => t.PurchaseOrderId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<PurchaseOrder>().HasOne(o => o.Project).WithMany().HasForeignKey(o => o.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectAssembly).WithMany().HasForeignKey(t => t.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<Employee>().HasOne(e => e.Supervisor).WithMany().HasForeignKey(e => e.SupervisorId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<AssemblyHardware>().HasOne(h => h.Assembly).WithMany(a => a.Hardware).HasForeignKey(h => h.AssemblyId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AssemblyHardware>().HasOne(h => h.Part).WithMany().HasForeignKey(h => h.PartId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<Project>().HasMany(p => p.Hardware).WithOne(h => h.Project!).HasForeignKey(h => h.ProjectId).OnDelete(DeleteBehavior.Cascade);

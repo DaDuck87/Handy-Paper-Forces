@@ -472,6 +472,20 @@ public class OperationsTests : TestDb
     }
 
     [Fact]
+    public void Calendar_days_are_the_days_the_gantt_draws_work()
+    {
+        // 12 hours from Thu 2/4 8:00 = Thu 8h + Fri 4h; nothing on the weekend.
+        var t = new ProjectTask { Name = "Cut", StartDate = new DateTime(2027, 2, 4, 8, 0, 0), DurationHours = 12 };
+        var days = HandyPaperForces.Views.GanttRow.TaskPieces(t).Select(p => p.S.Date).Distinct().ToList();
+        Assert.Equal(new[] { new DateTime(2027, 2, 4), new DateTime(2027, 2, 5) }, days);
+        // Split into a Monday part and a Wednesday part: Tuesday has no work.
+        var split = new ProjectTask { Name = "Weld", StartDate = new DateTime(2027, 2, 8, 8, 0, 0), DurationHours = 6,
+            Parts = ProjectTask.FormatParts(new[] { (new DateTime(2027, 2, 8, 8, 0, 0), 3m), (new DateTime(2027, 2, 10, 8, 0, 0), 3m) }) };
+        days = HandyPaperForces.Views.GanttRow.TaskPieces(split).Select(p => p.S.Date).Distinct().ToList();
+        Assert.Equal(new[] { new DateTime(2027, 2, 8), new DateTime(2027, 2, 10) }, days);
+    }
+
+    [Fact]
     public void Roles_start_with_admin_and_standard()
     {
         using var db = Db();

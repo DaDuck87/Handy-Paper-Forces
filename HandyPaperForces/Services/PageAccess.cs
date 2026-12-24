@@ -49,6 +49,7 @@ public static class PageAccess
         new("report1099", "1099 Report", "Financial"),
         new("employees", "Employees", "Team"),
         new("timeclock", "Time Clock", "Team"),
+        new("clockedin", "Who's clocked in (list on the Team page)", "Team"),
         new("settings", "Settings (company, rates, shop hours, theme)", "Settings"),
         new("search", "Search (finds records on every page)", "Other"),
     };
@@ -85,7 +86,7 @@ public static class PageAccess
             using var db = new AppDbContext();
             var r = db.AppRoles.FirstOrDefault(x => x.Name == role);
             pages = r == null
-                ? (role == StandardRole ? All.Select(p => p.Key).ToHashSet() : new HashSet<string>())
+                ? (role == StandardRole ? All.Select(p => p.Key).Where(k => k != "clockedin").ToHashSet() : new HashSet<string>())
                 : Split(r.Pages);
         }
         catch { pages = new HashSet<string>(); }

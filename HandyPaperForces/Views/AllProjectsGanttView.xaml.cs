@@ -279,13 +279,7 @@ public partial class AllProjectsGanttView : UserControl
                 var row = new GanttRow { Label = g.First().t.Name.Trim(), Kind = "task", Indent = 1 };
                 foreach (var (p, t) in g.OrderBy(x => x.t.StartMoment))
                 {
-                    var probe = new GanttRow { Start = t.StartDate.Date, End = t.IsHourly ? t.EndMoment.Date : t.EndDate };
-                    if (!string.IsNullOrEmpty(t.Parts))
-                        foreach (var (ps, h) in Models.ProjectTask.ParseParts(t.Parts))
-                            probe.Segments.Add(new GanttSegment(Models.ShopCalendar.NextWorkMoment(ps), Models.ShopCalendar.AddWorkHours(Models.ShopCalendar.NextWorkMoment(ps), h), "", ""));
-                    else if (t.IsHourly) { probe.StartAt = t.StartMoment; probe.EndAt = t.EndMoment; }
-                    var pieces = probe.WorkPieces();
-                    if (pieces.Count == 0) pieces.Add((t.StartMoment, t.EndMoment));
+                    var pieces = GanttRow.TaskPieces(t);
                     var tip = $"PRJ:{p.Number} {p.Name}\n{t.Name.Trim()}\n{t.StartMoment:MM/dd/yyyy h:mm tt} - {t.EndMoment:MM/dd/yyyy h:mm tt} · {t.PercentComplete}% · {t.Status}\nClick to open the project";
                     foreach (var (ps, pe) in pieces) row.Segments.Add(new GanttSegment(ps, pe, Color(p.Id), tip, $"t{t.Id}", false, p.Id));
                     where[t.Id] = (rows.Count, $"t{t.Id}");

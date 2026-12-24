@@ -4,6 +4,20 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.36.0-beta — 2026-12-24
+
+### Team page
+- **"Your direct supervisor"** card: the signed-in person's supervisor, with position, phone and email. Set each person's supervisor with the new "Direct supervisor" picker in the employee window.
+- **"Clocked in now"** list: who's clocked in, since when, hours so far and the job. Only Admin sees it by default. Turn it on for other roles under Team > Roles ("Who's clocked in").
+- **"Company contacts"** list: every active employee's position, phone and email. It shows no pay or personal details.
+
+### Calendar matches the Gantt
+- **A project shows on a calendar day only when the Gantt draws work for it that day.** Gaps between split parts or between trips are left blank, and kept dates on non-work days (such as weekend travel) now show. The day's tooltip lists only the tasks worked that day.
+- The calendar and the all-projects Gantt now work out each task's days the same way, so they can't drift apart.
+
+### Mouse side buttons
+- **The mouse back and forward buttons now move between pages**, like a web browser. Alt+Right goes forward, and Alt+Left still goes back.
+
 ## v0.35.0-beta — 2026-12-24
 
 ### Layout

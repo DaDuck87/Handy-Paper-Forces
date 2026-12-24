@@ -11,6 +11,7 @@ public class MainViewModel : ViewModelBase
 {
     private object? _currentView;
     private readonly System.Collections.Generic.Stack<(object View, string Nav)> _history = new();
+    private readonly System.Collections.Generic.Stack<(object View, string Nav)> _forward = new();
     private bool _goingBack;
     public object? CurrentView
     {
@@ -30,10 +31,12 @@ public class MainViewModel : ViewModelBase
             {
                 _history.Push((_currentView, _lastNav));
                 if (_history.Count > 30) { var keep = _history.Take(30).Reverse().ToList(); _history.Clear(); foreach (var k in keep) _history.Push(k); }
+                _forward.Clear();   // going somewhere new ends the forward trail, like a browser
             }
             Set(ref _currentView, value);
             _lastNav = ActiveNav;
             BackCommand?.RaiseCanExecuteChanged();
+            ForwardCommand?.RaiseCanExecuteChanged();
         }
     }
     private string _lastNav = "dashboard";
@@ -42,7 +45,22 @@ public class MainViewModel : ViewModelBase
     private void GoBack()
     {
         if (_history.Count == 0) return;
+        if (_currentView != null) _forward.Push((_currentView, _lastNav));
         var (view, nav) = _history.Pop();
+        Show(view, nav);
+    }
+
+    /// <summary>Forward (mouse forward button / Alt+Right): returns to the page you came back from.</summary>
+    private void GoForward()
+    {
+        if (_forward.Count == 0) return;
+        if (_currentView != null) _history.Push((_currentView, _lastNav));
+        var (view, nav) = _forward.Pop();
+        Show(view, nav);
+    }
+
+    private void Show(object view, string nav)
+    {
         // Rebuild the page so it shows current data (it may have changed since you left it).
         if (view is not CategoryHubView && view.GetType().GetConstructor(System.Type.EmptyTypes) != null)
         {
@@ -165,6 +183,7 @@ public class MainViewModel : ViewModelBase
             "jobs" => new InHouseList(),
             "sales" when PageAccess.CanOpen("estimates") => new OpenEstimatesList(),
             "purchasing" when PageAccess.CanOpen("parts") || PageAccess.CanOpen("stock") => new LowStockList(),
+            "team" => TeamLists(),
             "financial" when PageAccess.CanOpen("financeoverview") => Unscrolled(new FinancialOverviewView()),
             _ => null,
         };
@@ -180,6 +199,16 @@ public class MainViewModel : ViewModelBase
             page.Content = inner;
         }
         return page;
+    }
+
+    /// <summary>Team page lists: who's clocked in (if the role may see it), then the company contacts.</summary>
+    private static UIElement TeamLists()
+    {
+        var panel = new System.Windows.Controls.StackPanel();
+        panel.Children.Add(new MySupervisorCard());
+        if (PageAccess.CanOpen("clockedin")) panel.Children.Add(new ClockedInList());
+        panel.Children.Add(new ContactList());
+        return panel;
     }
 
     public bool IsAdmin => CurrentSession.IsAdmin;
@@ -230,6 +259,7 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowScheduleCommand { get; }
     public RelayCommand ShowStockCommand { get; }
     public RelayCommand BackCommand { get; }
+    public RelayCommand ForwardCommand { get; }
     public RelayCommand ShowFinanceOverviewCommand { get; }
     public RelayCommand ShowReportsCommand { get; }
     public RelayCommand ShowAssembliesCommand { get; }
@@ -318,6 +348,7 @@ public class MainViewModel : ViewModelBase
         ShowSectionCommand = new RelayCommand(o => ShowSection(o));
         ShowStockCommand = new RelayCommand(() => { ActiveNav = "stock"; CurrentView = new StockView(); });
         BackCommand = new RelayCommand(GoBack, () => _history.Count > 0);
+        ForwardCommand = new RelayCommand(GoForward, () => _forward.Count > 0);
         ShowScheduleCommand = new RelayCommand(() => { ActiveNav = "schedule"; CurrentView = new AllProjectsGanttView(); });
         ShowCalendarCommand = new RelayCommand(() => { ActiveNav = "calendar"; CurrentView = new CalendarView(); });
         ShowRfqsCommand = new RelayCommand(() => { ActiveNav = "rfqs"; CurrentView = new RfqsView(); });

@@ -104,3 +104,85 @@ public class LowStockList : SectionList
         Heading.Text = $"Low inventory ({rows.Count})";
     }
 }
+
+/// <summary>Team landing page, under the tiles: who is clocked in right now. Admin only unless a role is given
+/// "Who's clocked in" under Team &gt; Roles.</summary>
+public class ClockedInList : SectionList
+{
+    private sealed record InRow(string Employee, DateTime Since, string Hours, string Job);
+
+    public ClockedInList()
+    {
+        Col("Employee", "Employee", 1.6); Col("Clocked in", "Since", 1, "ddd MM/dd h:mm tt"); Col("Hours so far", "Hours", 0.7); Col("Job", "Job", 2);
+    }
+
+    protected override void Refresh()
+    {
+        using var db = new AppDbContext();
+        var rows = db.TimeClockEntries.AsNoTracking().Include(t => t.Employee).Include(t => t.WorkOrder).Include(t => t.Project)
+            .Where(t => t.ClockOut == null && t.ManualHours == null).ToList()
+            .OrderBy(t => t.ClockIn)
+            .Select(t => new InRow(t.Employee?.Name ?? "", t.ClockIn, (DateTime.Now - t.ClockIn).TotalHours.ToString("0.0"),
+                t.WorkOrder != null ? $"{t.WorkOrder.NumberLabel} {t.WorkOrder.Job}".Trim()
+                : t.Project != null ? $"{t.Project.NumberLabel} {t.Project.Name}" : "")).ToList();
+        List.ItemsSource = rows;
+        Heading.Text = $"Clocked in now ({rows.Count})";
+    }
+}
+
+/// <summary>Team landing page, under the tiles: the company contact list (active employees).</summary>
+public class ContactList : SectionList
+{
+    private sealed record ContactRow(string Name, string Position, string Phone, string Email);
+
+    public ContactList()
+    {
+        Col("Name", "Name", 1.4); Col("Position", "Position", 1.2); Col("Phone", "Phone", 1); Col("Email", "Email", 1.6);
+    }
+
+    protected override void Refresh()
+    {
+        using var db = new AppDbContext();
+        var rows = db.Employees.AsNoTracking().Where(e => e.Active).OrderBy(e => e.Name).ToList()
+            .Select(e => new ContactRow(e.Name, e.Position, e.Phone, e.Email)).ToList();
+        List.ItemsSource = rows;
+        Heading.Text = $"Company contacts ({rows.Count})";
+    }
+}
+
+/// <summary>Team landing page: the signed-in person's direct supervisor and how to reach them
+/// (from the employee linked to their user account).</summary>
+public class MySupervisorCard : Border
+{
+    public MySupervisorCard()
+    {
+        SetResourceReference(StyleProperty, "CardBorder");
+        HorizontalAlignment = HorizontalAlignment.Left;
+        Margin = new Thickness(0, 8, 0, 12);
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock { Text = "Your direct supervisor", FontSize = 16, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 6) });
+        Employee? sup = null; string note = "";
+        try
+        {
+            var empId = Services.CurrentSession.CurrentUser?.EmployeeId;
+            if (empId == null) note = "Your user account isn't linked to an employee (Team > Users).";
+            else
+            {
+                using var db = new AppDbContext();
+                var me = db.Employees.AsNoTracking().Include(e => e.Supervisor).FirstOrDefault(e => e.Id == empId);
+                sup = me?.Supervisor;
+                if (sup == null) note = "No supervisor set (Team > Employees > Direct supervisor).";
+            }
+        }
+        catch (Exception ex) { note = "Couldn't load: " + ex.Message; }
+        if (sup != null)
+        {
+            body.Children.Add(new TextBlock { Text = sup.Name, FontWeight = FontWeights.SemiBold });
+            if (!string.IsNullOrWhiteSpace(sup.Position)) body.Children.Add(new TextBlock { Text = sup.Position });
+            if (!string.IsNullOrWhiteSpace(sup.Phone)) body.Children.Add(new TextBlock { Text = "Phone: " + sup.Phone });
+            if (!string.IsNullOrWhiteSpace(sup.Email)) body.Children.Add(new TextBlock { Text = "Email: " + sup.Email });
+        }
+        else body.Children.Add(new TextBlock { Text = note, TextWrapping = TextWrapping.Wrap });
+        Child = body;
+    }
+}

@@ -47,9 +47,26 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    /// <summary>Mouse side buttons: back (XButton1) and forward (XButton2), like a web browser.</summary>
+    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseDown(e);
+        if (DataContext is not MainViewModel vm) return;
+        var cmd = e.ChangedButton switch { MouseButton.XButton1 => vm.BackCommand, MouseButton.XButton2 => vm.ForwardCommand, _ => null };
+        if (cmd == null) return;
+        if (cmd.CanExecute(null)) cmd.Execute(null);
+        e.Handled = true;
+    }
+
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;
+        if ((e.Key == Key.Right || e.SystemKey == Key.Right) && Keyboard.Modifiers == ModifierKeys.Alt)
+        {
+            if (vm.ForwardCommand.CanExecute(null)) vm.ForwardCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if ((e.Key == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt) || (e.SystemKey == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt))
         {
             if (vm.BackCommand.CanExecute(null)) vm.BackCommand.Execute(null);

@@ -30,6 +30,8 @@
                     <TextBlock Text="Employment info" FontSize="15" FontWeight="Bold" Margin="0,0,0,4"/>
                     <Label Content="Position"/>
                     <TextBox Text="{Binding Position, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Content="Direct supervisor"/>
+                    <ComboBox ItemsSource="{Binding Supervisors}" SelectedItem="{Binding Supervisor}" ToolTip="Who this person reports to (blank = no one)"/>
                     <Label Content="Hire date"/>
                     <DatePicker SelectedDate="{Binding HireDate}"/>
                     <Label Content="Pay type"/>

@@ -22,6 +22,9 @@ public class Employee : IVersioned
     public string Notes { get; set; } = "";
 
     public string Position { get; set; } = "";
+    /// <summary>Who this person reports to (another employee).</summary>
+    public int? SupervisorId { get; set; }
+    public Employee? Supervisor { get; set; }
     public DateTime? HireDate { get; set; }
     public string PayType { get; set; } = "Hourly";      // Hourly, Salary
     public decimal SalaryPerPeriod { get; set; }         // used when PayType = Salary

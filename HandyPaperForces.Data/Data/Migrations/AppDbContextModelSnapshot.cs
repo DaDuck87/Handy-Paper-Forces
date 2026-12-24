@@ -748,11 +748,16 @@ namespace HandyPaperForces.Data.Migrations
                     b.Property<decimal>("SalaryPerPeriod")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("SupervisorId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SupervisorId");
 
                     b.ToTable("Employees");
                 });
@@ -2851,6 +2856,16 @@ namespace HandyPaperForces.Data.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("WorkOrder");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.Employee", b =>
+                {
+                    b.HasOne("HandyPaperForces.Models.Employee", "Supervisor")
+                        .WithMany()
+                        .HasForeignKey("SupervisorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Supervisor");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.Expense", b =>

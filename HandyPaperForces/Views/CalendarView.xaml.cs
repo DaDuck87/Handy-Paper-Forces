@@ -42,7 +42,7 @@ public partial class CalendarView : UserControl
         List<WorkOrder> wos;
         List<Document> due;
         List<WorkOrder> unscheduled;
-        List<(Project P, DateTime From, DateTime To, List<ProjectTask> Tasks)> projects;
+        List<(Project P, DateTime From, DateTime To, List<ProjectTask> Tasks, Dictionary<DateTime, List<ProjectTask>> ByDay)> projects;
         using (var db = new AppDbContext())
         {
             wos = db.WorkOrders.Include(w => w.Client)
@@ -57,10 +57,19 @@ public partial class CalendarView : UserControl
                 .Where(p => p.Status != "Completed" && p.Status != "Cancelled").ToList()
                 .Select(p =>
                 {
+                    // Days with work are exactly the days the Gantt draws blocks on (the Gantt is the master).
                     var work = p.Tasks.Where(t => !t.IsPhase).ToList();
-                    var from = work.Count > 0 ? work.Min(t => t.StartMoment.Date) : p.StartDate.Date;
-                    var to = work.Count > 0 ? work.Max(t => t.IsHourly ? t.EndMoment.Date : t.EndDate.Date) : (p.EndDate ?? p.StartDate).Date;
-                    return (P: p, From: from, To: to < from ? from : to, Tasks: work);
+                    var byDay = new Dictionary<DateTime, List<ProjectTask>>();
+                    foreach (var t in work)
+                        foreach (var (ps, pe) in GanttRow.TaskPieces(t))
+                            for (var d = ps.Date; d <= (pe.TimeOfDay == TimeSpan.Zero && pe > ps ? pe.AddDays(-1) : pe).Date; d = d.AddDays(1))
+                            {
+                                if (!byDay.TryGetValue(d, out var l)) byDay[d] = l = new List<ProjectTask>();
+                                if (!l.Contains(t)) l.Add(t);
+                            }
+                    var from = byDay.Count > 0 ? byDay.Keys.Min() : p.StartDate.Date;
+                    var to = byDay.Count > 0 ? byDay.Keys.Max() : (p.EndDate ?? p.StartDate).Date;
+                    return (P: p, From: from, To: to < from ? from : to, Tasks: work, ByDay: byDay);
                 })
                 .Where(x => x.From < end && x.To >= start)
                 .OrderBy(x => x.From).ThenBy(x => x.P.Number).ToList();
@@ -120,11 +129,11 @@ public partial class CalendarView : UserControl
             }
             for (int pi = 0; pi < projects.Count; pi++)
             {
-                var (p, from, to, tasks) = projects[pi];
+                var (p, from, to, tasks, byDay) = projects[pi];
                 bool isTarget = p.EndDate?.Date == day;
-                if (!isTarget && (day < from || day > to || !ShopCalendar.IsWorkDay(day))) continue;
-                var today = tasks.Where(t => t.StartMoment.Date <= day && (t.IsHourly ? t.EndMoment.Date : t.EndDate.Date) >= day)
-                    .OrderBy(t => t.StartMoment).Select(t => t.Name).ToList();
+                bool hasWork = byDay.TryGetValue(day, out var dayTasks) || (byDay.Count == 0 && day >= from && day <= to && ShopCalendar.IsWorkDay(day));
+                if (!isTarget && !hasWork) continue;
+                var today = (dayTasks ?? new List<ProjectTask>()).OrderBy(t => t.StartMoment).Select(t => t.Name).ToList();
                 var tip = $"{p.NumberLabel} {p.Name}" + (p.Client != null ? $" · {p.Client.Name}" : "") + $"\n{from:MM/dd/yyyy} - {to:MM/dd/yyyy} · {p.Status}"
                           + (p.EndDate is DateTime tg ? $"\nTarget {tg:MM/dd/yyyy}" : "")
                           + (today.Count > 0 ? "\nThis day: " + string.Join(", ", today.Take(6)) + (today.Count > 6 ? $" (+{today.Count - 6} more)" : "") : "");

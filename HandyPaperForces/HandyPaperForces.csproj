@@ -9,7 +9,7 @@
     <AssemblyName>HandyPaperForces</AssemblyName>
     <RootNamespace>HandyPaperForces</RootNamespace>
     <ApplicationIcon></ApplicationIcon>
-    <Version>0.35.0</Version>
+    <Version>0.36.0</Version>
     <!-- Compiled ahead of time when published, so Windows doesn't have to compile the program at every start. -->
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
