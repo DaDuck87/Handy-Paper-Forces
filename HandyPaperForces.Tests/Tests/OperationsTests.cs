@@ -458,6 +458,11 @@ public class OperationsTests : TestDb
         Assert.Equal(3m, node.Work.Single().Hours);                                         // 1 h x 3 units
         Assert.Equal("Panel x6", panels.Label);
 
+        // Hardware multiplies down the chain too: 10 nutserts per panel x 6 panels.
+        panel.Hardware.Add(new AssemblyHardware { PartId = 5, Part = new Part { Id = 5, Name = "Nutsert" }, Quantity = 10 });
+        Assert.Equal(60m, HandyPaperForces.ViewModels.AssemblyPlanner.Expand(unit, 3, Find).Inside.Single().Hardware.Single().Qty);
+        panel.Hardware.Clear();
+
         // No loops: a Panel can't take a Unit that already holds it.
         Assert.True(HandyPaperForces.ViewModels.AssemblyPlanner.WouldLoop(10, 20, id => id == 20 ? new[] { 10 } : Array.Empty<int>()));
         Assert.False(HandyPaperForces.ViewModels.AssemblyPlanner.WouldLoop(20, 10, id => Array.Empty<int>()));

@@ -34,6 +34,8 @@ public class AppDbContext : DbContext
     public DbSet<FabricationComponent> FabricationComponents => Set<FabricationComponent>();
     public DbSet<ComponentOperation> ComponentOperations => Set<ComponentOperation>();
     public DbSet<AssemblyChild> AssemblyChildren => Set<AssemblyChild>();
+    public DbSet<AssemblyHardware> AssemblyHardware => Set<AssemblyHardware>();
+    public DbSet<ProjectHardware> ProjectHardware => Set<ProjectHardware>();
     public DbSet<SystemTypeAssembly> SystemTypeAssemblies => Set<SystemTypeAssembly>();
     public DbSet<AppRole> AppRoles => Set<AppRole>();
     public DbSet<ShopDayException> ShopDayExceptions => Set<ShopDayException>();
@@ -505,6 +507,11 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<InventoryTransaction>().HasOne<PurchaseOrder>().WithMany().HasForeignKey(t => t.PurchaseOrderId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<PurchaseOrder>().HasOne(o => o.Project).WithMany().HasForeignKey(o => o.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ProjectTask>().HasOne(t => t.ProjectAssembly).WithMany().HasForeignKey(t => t.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<AssemblyHardware>().HasOne(h => h.Assembly).WithMany(a => a.Hardware).HasForeignKey(h => h.AssemblyId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AssemblyHardware>().HasOne(h => h.Part).WithMany().HasForeignKey(h => h.PartId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Project>().HasMany(p => p.Hardware).WithOne(h => h.Project!).HasForeignKey(h => h.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ProjectHardware>().HasOne(h => h.ProjectAssembly).WithMany().HasForeignKey(h => h.ProjectAssemblyId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<ProjectHardware>().HasOne<Part>().WithMany().HasForeignKey(h => h.PartId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<AssemblyChild>().HasOne(c => c.Assembly).WithMany(a => a.SubAssemblies).HasForeignKey(c => c.AssemblyId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AssemblyChild>().HasOne(c => c.ChildAssembly).WithMany().HasForeignKey(c => c.ChildAssemblyId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<SystemTypeAssembly>().HasOne(x => x.SystemType).WithMany(s => s.Assemblies).HasForeignKey(x => x.SystemTypeId).OnDelete(DeleteBehavior.Cascade);

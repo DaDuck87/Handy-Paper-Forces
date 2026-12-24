@@ -46,6 +46,25 @@
                 <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"
                            Text="{Binding TotalComponentHours, StringFormat=Component time for one assembly: {0:0.##} hours}"/>
 
+                <TextBlock Text="Hardware (from inventory)" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Text="Bought parts used in one of these (nutserts, screws, adhesive...), picked from Purchasing &amp; Inventory &gt; Parts. Adding this to a project lists them on the project and reserves them from stock; anything short shows up in the reorder suggestions."/>
+                <WrapPanel Margin="0,0,0,6">
+                    <ComboBox ItemsSource="{Binding InventoryParts}" SelectedItem="{Binding PickedPart}" Width="300"/>
+                    <TextBlock Text="Qty" VerticalAlignment="Center" Margin="10,0,6,8"/>
+                    <TextBox Text="{Binding PickedPartQuantity, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                    <Button Content="Add hardware" Style="{StaticResource AccentButton}" Command="{Binding AddHardwareCommand}" Margin="8,0,8,8"/>
+                    <Button Content="Remove" Command="{Binding RemoveHardwareCommand}" Margin="0,0,8,8"/>
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding Hardware}" SelectedItem="{Binding SelectedHardware}" AutoGenerateColumns="False"
+                          CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="PART" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="2*"/>
+                        <DataGridTextColumn Header="QTY PER ASSEMBLY" Binding="{Binding Quantity, UpdateSourceTrigger=LostFocus}" Width="1*"/>
+                        <DataGridTextColumn Header="UNIT" Binding="{Binding Unit, Mode=OneWay}" IsReadOnly="True" Width="0.6*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
                 <TextBlock Text="Assemblies inside this one" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
                 <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
                            Text="For example a Unit made of 2 Panels. Their parts and work come along (quantities multiplied) wherever this assembly is used."/>

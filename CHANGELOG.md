@@ -6,6 +6,13 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ## v0.34.0-beta — 2026-12-23
 
+### Hardware from inventory
+- **Assemblies have a new Hardware section.** Pick bought parts from Purchasing & Inventory > Parts, with how many go into one assembly. Duplicating an assembly copies its hardware and inner assemblies too.
+- **Projects list the hardware they need.** Adding an assembly or system to a project brings its hardware along, multiplied down the chain like parts, and shows it under "Hardware needed". Removing the assembly or system takes its hardware off again.
+- **Hardware is reserved from stock.** Saving a project reserves its hardware, one reservation per part, and replaces the reservations from the last save. Reservations you release or make by hand aren't touched. Deleting a project releases its hardware reservations.
+- **Anything short goes on the reorder suggestions.** A part reserved beyond what's in stock is now suggested for ordering, even when it has no reorder point set.
+- Updating doesn't change existing assemblies, projects or inventory.
+
 ### Layout
 - **The "+" buttons moved to their sections.** + Estimate, + Invoice and + Client are now at the top of Sales & Clients. + Project and + Work Order are at the top of Projects & Work, and + Employee (admins only) is at the top of Team. Each button only shows if your role can open that page.
 - **The dashboard's top bar is gone.** Settings is still in the left sidebar.

@@ -134,6 +134,11 @@ public class ProjectEditViewModel : ViewModelBase
     private ProjectAssemblyItem? _selectedAssembly;
     public ProjectAssemblyItem? SelectedAssembly { get => _selectedAssembly; set => Set(ref _selectedAssembly, value); }
     public ObservableCollection<ProjectComponentItem> ProjectComponents { get; } = new();
+    /// <summary>Bought hardware the project's assemblies and systems need (reserved from stock on save).</summary>
+    public ObservableCollection<ProjectHardwareItem> ProjectHardware { get; } = new();
+    public bool HasHardware => ProjectHardware.Count > 0;
+    /// <summary>Marks the stock reservations this window makes for hardware, so a save can replace them.</summary>
+    public const string HardwareReservationNote = "Hardware for this project's assemblies";
     public decimal TotalComponentHours => ProjectComponents.Sum(c => c.TotalHours);
     public bool HasAssemblyLibrary => LibraryAssemblies.Count > 0;
 
@@ -186,7 +191,7 @@ public class ProjectEditViewModel : ViewModelBase
             Clients.Add(c);
 
         foreach (var a in db.Assemblies.Include(a => a.Components).ThenInclude(c => c.Component!).ThenInclude(c => c.Operations).Include(a => a.Tasks)
-                     .Include(a => a.SubAssemblies).AsSplitQuery()
+                     .Include(a => a.SubAssemblies).Include(a => a.Hardware).ThenInclude(h => h.Part).AsSplitQuery()
                      .OrderBy(a => a.Name).ToList())
             LibraryAssemblies.Add(a);
         foreach (var c in db.FabricationComponents.Include(c => c.Operations).OrderBy(c => c.Group).ThenBy(c => c.Name).ToList())
@@ -201,6 +206,7 @@ public class ProjectEditViewModel : ViewModelBase
                 .Include(p => p.Attachments)
                 .Include(p => p.Assemblies)
                 .Include(p => p.Components)
+                .Include(p => p.Hardware)
                 .Include(p => p.SheetLines)
                 .First(p => p.Id == projectId);
 
@@ -232,6 +238,12 @@ public class ProjectEditViewModel : ViewModelBase
                 ProjectComponents.Add(ci);
                 pcById[c.Id] = ci;
             }
+            foreach (var h in p.Hardware.OrderBy(h => h.Id))
+                ProjectHardware.Add(new ProjectHardwareItem
+                {
+                    FromAssembly = h.ProjectAssemblyId is int hpa && paById.TryGetValue(hpa, out var hfa) ? hfa : null,
+                    PartId = h.PartId, Name = h.Name, Unit = h.Unit, Quantity = h.Quantity,
+                });
 
             Name = p.Name;
             Location = p.Location;
@@ -338,6 +350,12 @@ public class ProjectEditViewModel : ViewModelBase
     {
         var ends = new List<ProjectTaskViewModel>();
         foreach (var inside in node.Inside) ends.AddRange(AddBuild(inside, item));
+        foreach (var (part, qty) in node.Hardware)
+        {
+            var have = ProjectHardware.FirstOrDefault(h => h.FromAssembly == item && h.PartId == part.Id);
+            if (have != null) have.Quantity += qty;
+            else ProjectHardware.Add(new ProjectHardwareItem { FromAssembly = item, PartId = part.Id, Name = part.ToString(), Unit = part.Unit, Quantity = qty });
+        }
         foreach (var (part, pieces) in node.Parts)
         {
             var ci = new ProjectComponentItem
@@ -475,9 +493,27 @@ public class ProjectEditViewModel : ViewModelBase
             foreach (var p in t.Predecessors.Where(removing.Contains).ToList()) t.RemovePredecessor(p);
         foreach (var t in removing) Tasks.Remove(t);
         foreach (var c in ProjectComponents.Where(c => c.FromAssembly == item).ToList()) ProjectComponents.Remove(c);
+        foreach (var h in ProjectHardware.Where(h => h.FromAssembly == item).ToList()) ProjectHardware.Remove(h);
         Assemblies.Remove(item);
         RefreshAssemblyStats();
         TasksChanged?.Invoke();
+    }
+
+    /// <summary>The project's hardware is held for it in stock: one open reservation per part (replacing the
+    /// ones made by the last save). Reservations someone released or made by hand are left alone. Anything
+    /// that leaves stock short shows up in the reorder suggestions.</summary>
+    private void SyncHardwareReservations(AppDbContext db, int projectId)
+    {
+        var old = db.PartReservations.Where(r => r.ProjectId == projectId && r.Status == "Open" && r.Notes == HardwareReservationNote).ToList();
+        db.PartReservations.RemoveRange(old);
+        var parts = db.Parts.Select(p => p.Id).ToHashSet();
+        foreach (var g in ProjectHardware.Where(h => h.PartId is int pid && parts.Contains(pid)).GroupBy(h => h.PartId!.Value))
+        {
+            var qty = g.Sum(h => h.Quantity);
+            if (qty <= 0) continue;
+            db.PartReservations.Add(new PartReservation { PartId = g.Key, ProjectId = projectId, Qty = qty, Date = DateTime.Today, Status = "Open", Notes = HardwareReservationNote });
+        }
+        db.SaveChanges();
     }
 
     private void RefreshAssemblyStats()
@@ -492,6 +528,11 @@ public class ProjectEditViewModel : ViewModelBase
         Assemblies.Clear();
         foreach (var a in list) Assemblies.Add(a);
         OnPropertyChanged(nameof(TotalComponentHours));
+        // Same for hardware: merged quantities need a fresh list to show.
+        var hw = ProjectHardware.ToList();
+        ProjectHardware.Clear();
+        foreach (var h in hw) ProjectHardware.Add(h);
+        OnPropertyChanged(nameof(HasHardware));
     }
 
     /// <summary>Task windows open over the project window that asked for them.</summary>
@@ -700,7 +741,7 @@ public class ProjectEditViewModel : ViewModelBase
     {
         using var db = new AppDbContext();
         Project entity = _id is int id
-            ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).Include(p => p.SheetLines).First(p => p.Id == id)
+            ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).Include(p => p.Hardware).Include(p => p.SheetLines).First(p => p.Id == id)
             : new Project();
         if (!VersionOk(db, entity, "project")) return false;
         if (_id == null) Number = NumberGuard.Free(Number, db.UsedNumbers("Project"), "Project");
@@ -741,6 +782,7 @@ public class ProjectEditViewModel : ViewModelBase
         }
         entity.Tasks.Clear();
         entity.Components.Clear();
+        entity.Hardware.Clear();
         entity.Assemblies.Clear();
         var paToEntity = new Dictionary<ProjectAssemblyItem, ProjectAssembly>();
         foreach (var a in Assemblies)
@@ -761,6 +803,12 @@ public class ProjectEditViewModel : ViewModelBase
             entity.Components.Add(pc);
             pcToEntity[c] = pc;
         }
+        foreach (var h in ProjectHardware)
+            entity.Hardware.Add(new ProjectHardware
+            {
+                ProjectAssembly = h.FromAssembly != null && paToEntity.TryGetValue(h.FromAssembly, out var hpa) ? hpa : null,
+                PartId = h.PartId, Name = h.Name, Unit = h.Unit, Quantity = h.Quantity,
+            });
 
         var vmToEntity = new Dictionary<ProjectTaskViewModel, ProjectTask>();
         foreach (var t in Tasks)
@@ -798,6 +846,7 @@ public class ProjectEditViewModel : ViewModelBase
         db.SaveChanges();
 
         if (wasNew) _id = entity.Id;
+        SyncHardwareReservations(db, entity.Id);
 
         // The whole shop is planned again: this project and every other one sharing the shop's people.
         try { ShopScheduler.RunAll(); } catch (Exception ex) { App.LogError(ex); ScheduleCascadeService.Recalculate(entity.Id); }

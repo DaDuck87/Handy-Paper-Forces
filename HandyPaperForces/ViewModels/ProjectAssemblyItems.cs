@@ -17,6 +17,17 @@ public class ProjectAssemblyItem
     public override string ToString() => Quantity == 1 ? Name : $"{Name} x{Quantity:0.##}";
 }
 
+/// <summary>Hardware a project needs (in the project editor), from an assembly or system.</summary>
+public class ProjectHardwareItem
+{
+    public ProjectAssemblyItem? FromAssembly { get; set; }
+    public int? PartId { get; set; }
+    public string Name { get; set; } = "";
+    public string Unit { get; set; } = "ea";
+    public decimal Quantity { get; set; }
+    public string AssemblyName => FromAssembly?.Name ?? "";
+}
+
 /// <summary>A component line on a project (in the project editor).</summary>
 public class ProjectComponentItem
 {
@@ -70,6 +81,7 @@ public static class AssemblyPlanner
         public List<(FabricationComponent Part, decimal Pieces)> Parts = new();
         public List<BuildNode> Inside = new();
         public List<(string Name, decimal Hours)> Work = new();
+        public List<(Part Part, decimal Qty)> Hardware = new();
         public string Label => Count == 1 ? Name : $"{Name} x{Count:0.##}";
     }
 
@@ -85,6 +97,8 @@ public static class AssemblyPlanner
                 node.Inside.Add(Expand(child, count * sub.Quantity, find, path));
         foreach (var c in a.Components.OrderBy(c => c.SortOrder).ThenBy(c => c.Id))
             if (c.Component != null) node.Parts.Add((c.Component, c.Quantity * count));
+        foreach (var h in a.Hardware.OrderBy(h => h.SortOrder).ThenBy(h => h.Id))
+            if (h.Part != null) node.Hardware.Add((h.Part, h.Quantity * count));
         foreach (var t in a.Tasks.OrderBy(t => t.SortOrder).ThenBy(t => t.Id))
             node.Work.Add((t.Name, Math.Max(0.25m, t.HoursPerAssembly * count)));
         path.Remove(a.Id);

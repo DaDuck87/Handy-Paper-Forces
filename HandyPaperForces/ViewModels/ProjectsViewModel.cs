@@ -108,6 +108,9 @@ public class ProjectsViewModel : ViewModelBase
         var entity = db.Projects.Find(Selected.Id);
         if (entity != null)
         {
+            // Hardware held for this project's assemblies goes back to stock.
+            db.PartReservations.RemoveRange(db.PartReservations.Where(x => x.ProjectId == entity.Id && x.Status == "Open"
+                && x.Notes == ProjectEditViewModel.HardwareReservationNote));
             db.Projects.Remove(entity);
             db.SaveChanges();
         }

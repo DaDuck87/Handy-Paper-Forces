@@ -352,4 +352,21 @@ public class OddPathTests : TestDb
         using (var db = Db()) Assert.Equal("Café Société", db.Documents.Single().CustomerName);
         Assert.Empty(DatabaseHealth.Check());
     }
+
+    [Fact]
+    public void Hardware_reserved_for_a_job_beyond_stock_goes_on_the_reorder_suggestions()
+    {
+        using (var db = Db())
+        {
+            var part = new Part { PartNumber = "NS-1", Name = "Nutsert", QuantityOnHand = 4 };
+            db.Parts.Add(part); db.SaveChanges();
+            db.PartReservations.Add(new PartReservation { PartId = part.Id, Qty = 10, Status = "Open" });
+            db.SaveChanges();
+        }
+        using (var db = Db())
+        {
+            var item = new StockCalculator(db).Items.Values.Single();
+            Assert.True(item.SuggestedQty >= 6);    // 10 needed, 4 on hand (no reorder point set)
+        }
+    }
 }

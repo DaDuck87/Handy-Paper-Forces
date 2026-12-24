@@ -46,8 +46,9 @@ public class StockItem
     {
         get
         {
-            if (ReorderPoint <= 0) return 0;
             var have = Available + OnOrder;
+            // Short for jobs (reserved more than there is): order at least what's missing.
+            if (ReorderPoint <= 0) return have < 0 ? Math.Ceiling(-have) : 0;
             if (have >= ReorderPoint) return 0;
             var q = Math.Ceiling(ReorderPoint + SafetyStock - have);
             return Math.Max(q, ReorderQuantity);

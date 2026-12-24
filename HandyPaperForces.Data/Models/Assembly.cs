@@ -17,6 +17,8 @@ public class Assembly
     public List<AssemblyTask> Tasks { get; set; } = new();
     /// <summary>Assemblies built into this one (a Unit is made of Panels).</summary>
     public List<AssemblyChild> SubAssemblies { get; set; } = new();
+    /// <summary>Bought hardware from inventory (nutserts, screws, adhesive) used in one of these.</summary>
+    public List<AssemblyHardware> Hardware { get; set; } = new();
 
     public decimal MinutesPerAssembly => Components.Sum(c => c.TotalMinutes);
     public decimal HoursPerAssembly => MinutesPerAssembly / 60m;
@@ -100,4 +102,30 @@ public class ProjectComponent
     public decimal Quantity { get; set; }          // total for the project (per-assembly qty x assemblies)
     public decimal TotalMinutes => MinutesPerUnit * Quantity;
     public decimal TotalHours => TotalMinutes / 60m;
+}
+
+/// <summary>An inventory part used in one assembly (bought hardware: nutserts, screws, adhesive...).</summary>
+public class AssemblyHardware
+{
+    public int Id { get; set; }
+    public int AssemblyId { get; set; }
+    public Assembly? Assembly { get; set; }
+    public int PartId { get; set; }
+    public Part? Part { get; set; }
+    public decimal Quantity { get; set; } = 1;          // per one assembly
+    public int SortOrder { get; set; }
+}
+
+/// <summary>Hardware a project needs, brought in by an assembly or system added to it.</summary>
+public class ProjectHardware
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public Project? Project { get; set; }
+    public int? ProjectAssemblyId { get; set; }
+    public ProjectAssembly? ProjectAssembly { get; set; }
+    public int? PartId { get; set; }               // inventory part (may be deleted later)
+    public string Name { get; set; } = "";
+    public string Unit { get; set; } = "ea";
+    public decimal Quantity { get; set; }          // total for the project
 }

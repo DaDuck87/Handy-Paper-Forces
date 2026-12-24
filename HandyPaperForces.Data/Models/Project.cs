@@ -41,6 +41,7 @@ public class Project : IVersioned
     public List<ProjectAttachment> Attachments { get; set; } = new();
     public List<ProjectAssembly> Assemblies { get; set; } = new();
     public List<ProjectComponent> Components { get; set; } = new();
+    public List<ProjectHardware> Hardware { get; set; } = new();
 }
 
 public class ProjectSheetLine
