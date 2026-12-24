@@ -4,6 +4,13 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.34.0-beta — 2026-12-23
+
+### Layout
+- **The "+" buttons moved to their sections.** + Estimate, + Invoice and + Client are now at the top of Sales & Clients. + Project and + Work Order are at the top of Projects & Work, and + Employee (admins only) is at the top of Team. Each button only shows if your role can open that page.
+- **The dashboard's top bar is gone.** Settings is still in the left sidebar.
+- **Time Clock is at the bottom of the left sidebar**, always in reach, for roles that can open it. It's still on the Team page too.
+
 ## v0.33.0-beta — 2026-12-23
 
 ### Parts → Assemblies → System types, all on the schedule

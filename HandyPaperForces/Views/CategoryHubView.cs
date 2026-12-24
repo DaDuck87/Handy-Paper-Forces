@@ -8,15 +8,32 @@ namespace HandyPaperForces.Views;
 
 public record HubItem(string Title, string Description, ICommand Command, bool AdminOnly = false, string? Page = null);
 
+/// <summary>A "+ New ..." button at the top of a section page.</summary>
+public record HubAction(string Label, ICommand Command, bool Accent = false, bool AdminOnly = false, string? Page = null);
+
 /// <summary>A section's landing page: one tile per page in that section.</summary>
 public class CategoryHubView : UserControl
 {
-    public CategoryHubView(string section, string title, string blurb, IEnumerable<HubItem> items, bool isAdmin, UIElement? below = null)
+    public CategoryHubView(string section, string title, string blurb, IEnumerable<HubItem> items, bool isAdmin, UIElement? below = null, IEnumerable<HubAction>? actions = null)
     {
         var root = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         root.Children.Add(new TextBlock { Text = section.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Res("MutedBrush") });
         root.Children.Add(new TextBlock { Text = title, FontSize = 24, FontWeight = FontWeights.Bold, Foreground = Res("DarkBrush") });
         root.Children.Add(new TextBlock { Text = blurb, Foreground = Res("MutedBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 16) });
+
+        if (actions != null)
+        {
+            var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
+            foreach (var a in actions)
+            {
+                if (a.AdminOnly && !isAdmin) continue;
+                if (a.Page != null && !HandyPaperForces.Services.PageAccess.CanOpen(a.Page)) continue;
+                var b = new Button { Content = a.Label, Command = a.Command, Margin = new Thickness(0, 0, 8, 8) };
+                if (a.Accent) b.SetResourceReference(StyleProperty, "AccentButton");
+                bar.Children.Add(b);
+            }
+            if (bar.Children.Count > 0) root.Children.Add(bar);
+        }
 
         var wrap = new WrapPanel();
         foreach (var it in items)

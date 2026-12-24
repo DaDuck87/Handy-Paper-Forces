@@ -69,7 +69,7 @@ public class MainViewModel : ViewModelBase
         ["components"] = "manufacturing", ["assemblies"] = "manufacturing", ["systemtypes"] = "manufacturing", ["timeestimates"] = "manufacturing",
         ["financeoverview"] = "financial", ["expenses"] = "financial", ["araging"] = "financial", ["payrollruns"] = "financial",
         ["mileage"] = "financial", ["report1099"] = "financial", ["jobprofit"] = "financial", ["reports"] = "financial", ["accountantreport"] = "financial",
-        ["employees"] = "team", ["timeclock"] = "team", ["users"] = "team", ["roles"] = "team",
+        ["employees"] = "team", ["users"] = "team", ["roles"] = "team",
     };
 
     public RelayCommand ShowSectionCommand { get; private set; } = null!;
@@ -143,8 +143,24 @@ public class MainViewModel : ViewModelBase
             _ => ("", "", System.Array.Empty<HubItem>()),
         };
         if (items.Length == 0) return;
+        HubAction[]? actions = k switch
+        {
+            "sales" => new[]
+            {
+                new HubAction("+ Estimate", NewEstimateCommand, Accent: true, Page: "estimates"),
+                new HubAction("+ Invoice", NewInvoiceCommand, Accent: true, Page: "invoices"),
+                new HubAction("+ Client", NewClientCommand, Page: "clients"),
+            },
+            "jobs" => new[]
+            {
+                new HubAction("+ Project", NewProjectCommand, Accent: true, Page: "projects"),
+                new HubAction("+ Work Order", NewWorkOrderCommand, Page: "workorders"),
+            },
+            "team" => new[] { new HubAction("+ Employee", NewEmployeeCommand, Accent: true, AdminOnly: true) },
+            _ => null,
+        };
         ActiveNav = k;
-        CurrentView = new CategoryHubView(title, title, blurb, items, IsAdmin, k == "jobs" ? new InHouseList() : null);
+        CurrentView = new CategoryHubView(title, title, blurb, items, IsAdmin, k == "jobs" ? new InHouseList() : null, actions);
     }
 
     public bool IsAdmin => CurrentSession.IsAdmin;
@@ -156,6 +172,7 @@ public class MainViewModel : ViewModelBase
     public bool CanFinancial => PageAccess.CanSeeSection("financial");
     public bool CanTeam => PageAccess.CanSeeSection("team");
     public bool CanSearch => PageAccess.CanOpen("search");
+    public bool CanTimeClock => PageAccess.CanOpen("timeclock");
     public string LoggedInAs => CurrentSession.CurrentUser == null ? "" : $"Logged in as {CurrentSession.CurrentUser.Username}";
 
     private string _companyName = "Handy Force LLC";
