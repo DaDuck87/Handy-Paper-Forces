@@ -62,27 +62,13 @@ public static class AppConfig
         if (File.Exists(ConfigFile)) File.Delete(ConfigFile);
     }
 
-    /// <summary>"Keep me logged in": the Id of the user to sign in as automatically on the next
-    /// launch, skipping the login screen entirely. Cleared on Sign out, or if "Remember me"
-    /// wasn't checked at login.</summary>
-    public static int? GetRememberedUserId()
-    {
-        try
-        {
-            if (File.Exists(RememberedUserFile) && int.TryParse(File.ReadAllText(RememberedUserFile).Trim(), out var id))
-                return id;
-        }
-        catch { /* treat as not remembered */ }
-        return null;
-    }
+    /// <summary>"Keep me logged in": the random code for this PC (see RememberedSignInService).</summary>
+    public static string? GetSignInCode() => Get("signin.txt") is { Length: > 0 } c ? c : null;
+    public static void SetSignInCode(string code) => Put("signin.txt", code);
+    public static void ClearSignInCode() => Put("signin.txt", null);
 
-    public static void SetRememberedUserId(int id)
-    {
-        Directory.CreateDirectory(ConfigDir);
-        File.WriteAllText(RememberedUserFile, id.ToString());
-    }
-
-    public static void ClearRememberedUser()
+    /// <summary>Versions before 0.41 saved only the user's number. It is never used, just removed.</summary>
+    public static void ClearOldRememberedUser()
     {
         try { if (File.Exists(RememberedUserFile)) File.Delete(RememberedUserFile); } catch { /* best-effort */ }
     }

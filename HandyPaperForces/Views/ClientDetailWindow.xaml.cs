@@ -42,7 +42,10 @@ public partial class ClientDetailWindow : Window
         _client = c;
         Title = c.Name;
         NameText.Text = string.IsNullOrWhiteSpace(c.Company) ? c.Name : c.Company;
-        _docs = DocumentsFor(db, c);
+        // Only the kinds of document the person's role may open.
+        _docs = DocumentsFor(db, c).Where(d => PageAccess.CanOpenRecord(d.Type == DocType.Invoice ? "Invoice" : "Estimate")).ToList();
+        bool money = PageAccess.CanOpenRecord("Invoice");
+        Metrics.Visibility = PrintStatementButton.Visibility = EmailStatementButton.Visibility = money ? Visibility.Visible : Visibility.Collapsed;
         var inv = _docs.Where(d => d.Type == DocType.Invoice).ToList();
 
         Metrics.Children.Clear();
@@ -65,8 +68,8 @@ public partial class ClientDetailWindow : Window
             BalanceText = d.Type == DocType.Invoice && d.Balance > 0 ? d.Balance.ToString("C") : "—",
         }).ToList();
         NoDocs.Visibility = _docs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        WoGrid.ItemsSource = db.WorkOrders.Where(w => w.ClientId == _id).OrderByDescending(w => w.Number).ToList();
-        ProjGrid.ItemsSource = db.Projects.Where(p => p.ClientId == _id).OrderBy(p => p.Name).ToList();
+        WoGrid.ItemsSource = !PageAccess.CanOpenRecord("Work Order") ? null : db.WorkOrders.Where(w => w.ClientId == _id).OrderByDescending(w => w.Number).ToList();
+        ProjGrid.ItemsSource = !PageAccess.CanOpenRecord("Project") ? null : db.Projects.Where(p => p.ClientId == _id).OrderBy(p => p.Name).ToList();
     }
 
     private void Metric(string value, string label)
@@ -117,28 +120,28 @@ public partial class ClientDetailWindow : Window
 
     private void Edit_Click(object sender, RoutedEventArgs e)
     {
-        if (new ClientEditWindow(_client) { Owner = this }.ShowDialog() == true) { Changed = true; Load(); }
+        if (new ClientEditWindow(_client) { Owner = this }.ShowRecord() == true) { Changed = true; Load(); }
     }
 
-    private void NewEstimate_Click(object sender, RoutedEventArgs e) { new DocumentEditWindow(DocType.Estimate, null, _id) { Owner = this }.ShowDialog(); Load(); }
-    private void NewInvoice_Click(object sender, RoutedEventArgs e) { new DocumentEditWindow(DocType.Invoice, null, _id) { Owner = this }.ShowDialog(); Load(); }
+    private void NewEstimate_Click(object sender, RoutedEventArgs e) { new DocumentEditWindow(DocType.Estimate, null, _id) { Owner = this }.ShowRecord(); Load(); }
+    private void NewInvoice_Click(object sender, RoutedEventArgs e) { new DocumentEditWindow(DocType.Invoice, null, _id) { Owner = this }.ShowRecord(); Load(); }
 
     private void DocsGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (DocsGrid.SelectedItem == null) return;
         dynamic row = DocsGrid.SelectedItem;
         int id = row.Id; DocType type = row.Type;
-        new DocumentEditWindow(type, id) { Owner = this }.ShowDialog();
+        new DocumentEditWindow(type, id) { Owner = this }.ShowRecord();
         Load();
     }
 
     private void WoGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (WoGrid.SelectedItem is WorkOrder w) { new WorkOrderEditWindow(w.Id, null) { Owner = this }.ShowDialog(); Load(); }
+        if (WoGrid.SelectedItem is WorkOrder w) { new WorkOrderEditWindow(w.Id, null) { Owner = this }.ShowRecord(); Load(); }
     }
 
     private void ProjGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (ProjGrid.SelectedItem is Project p) { new ProjectEditWindow(p.Id) { Owner = this }.ShowDialog(); Load(); }
+        if (ProjGrid.SelectedItem is Project p) { new ProjectEditWindow(p.Id) { Owner = this }.ShowRecord(); Load(); }
     }
 }

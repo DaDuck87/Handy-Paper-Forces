@@ -37,6 +37,7 @@ public class AppDbContext : DbContext
     public DbSet<AssemblyHardware> AssemblyHardware => Set<AssemblyHardware>();
     public DbSet<ProjectHardware> ProjectHardware => Set<ProjectHardware>();
     public DbSet<SystemTypeAssembly> SystemTypeAssemblies => Set<SystemTypeAssembly>();
+    public DbSet<RememberedSignIn> RememberedSignIns => Set<RememberedSignIn>();
     public DbSet<AppRole> AppRoles => Set<AppRole>();
     public DbSet<ShopDayException> ShopDayExceptions => Set<ShopDayException>();
     public DbSet<TimeEstimate> TimeEstimates => Set<TimeEstimate>();
@@ -202,6 +203,9 @@ public class AppDbContext : DbContext
     /// <summary>Identifies this running copy of the program (stamped on records it saves).</summary>
     public static string SessionId { get; } = Guid.NewGuid().ToString("N")[..12];
     public static string MachineName { get; } = SafeMachineName();
+    /// <summary>This PC and Windows account, e.g. "OFFICE-PC\ryan".</summary>
+    public static string ThisPc { get; } = MachineName + "\\" + SafeUserName();
+    private static string SafeUserName() { try { return Environment.UserName; } catch { return ""; } }
     private static string SafeMachineName() { try { return Environment.MachineName; } catch { return "this PC"; } }
 
     private static readonly HashSet<string> NotAnEdit = new() { "QuantityOnHand", "MakeReceived" };

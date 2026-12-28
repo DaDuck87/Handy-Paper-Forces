@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -76,14 +77,14 @@ public class WorkOrdersViewModel : ViewModelBase
     private void New()
     {
         var win = new WorkOrderEditWindow(null, _projectIdFilter);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     public void Edit()
     {
         if (Selected == null) return;
         var win = new WorkOrderEditWindow(Selected.Id, _projectIdFilter);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Delete()

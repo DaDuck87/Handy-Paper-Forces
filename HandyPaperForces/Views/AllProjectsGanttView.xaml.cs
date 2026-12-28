@@ -215,7 +215,7 @@ public partial class AllProjectsGanttView : UserControl
     private void OpenProject(int projectId)
     {
         var w = new ProjectEditWindow(projectId) { Owner = Window.GetWindow(this) };
-        w.ShowDialog();
+        w.ShowRecord();
         Refresh(this, new RoutedEventArgs());
     }
 

@@ -11,6 +11,7 @@ namespace HandyPaperForces.Views;
 public partial class ProjectEditWindow : Window
 {
     private readonly ProjectEditViewModel _vm;
+    private readonly bool _showMoney = HandyPaperForces.Services.PageAccess.CanSeeProjectMoney;
 
     public ProjectEditWindow(int? id)
     {
@@ -18,6 +19,8 @@ public partial class ProjectEditWindow : Window
         _vm = new ProjectEditViewModel(id);
         DataContext = _vm;
         UpdateTitle();
+        if (!_showMoney)
+            FinancialsTab.Visibility = CrewTotalCostColumn.Visibility = CrewRateColumn.Visibility = CrewCostColumn.Visibility = Visibility.Collapsed;
 
         _vm.TasksChanged += () => { Gantt.Render(_vm.Tasks); Summarize(); };
         Gantt.AllowEditing = true;
@@ -64,14 +67,14 @@ public partial class ProjectEditWindow : Window
 
     private void RefreshMoney()
     {
-        Money.Show(_vm.Finance, _vm.Name);
+        if (_showMoney) Money.Show(_vm.Finance, _vm.Name);
         var f = _vm.Finance;
         CrewGrid.ItemsSource = f?.Crew.OrderByDescending(c => c.Date).ToList();
         CrewTotalsGrid.ItemsSource = f?.Crew.GroupBy(c => c.Employee)
             .Select(g => new Services.CrewTotalRow { Employee = g.Key, Hours = g.Sum(x => x.Hours), Cost = g.Sum(x => x.Cost) })
             .OrderByDescending(r => r.Hours).ToList();
         if (f != null)
-            CrewSummary.Text = $"{f.LaborHours:0.##} hours · {f.LaborCost:C} labor cost. Time-clock hours on this project and its work orders, costed at the job labor rates (Settings > General).";
+            CrewSummary.Text = !_showMoney ? $"{f.LaborHours:0.##} hours. Time-clock hours on this project and its work orders." : $"{f.LaborHours:0.##} hours · {f.LaborCost:C} labor cost. Time-clock hours on this project and its work orders, costed at the job labor rates (Settings > General).";
     }
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)

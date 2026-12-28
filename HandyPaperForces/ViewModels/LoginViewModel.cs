@@ -95,6 +95,7 @@ public class LoginViewModel : ViewModelBase
         user.PasswordHash = AuthService.HashPassword(password);
         user.FailedLogins = 0;
         user.LockedUntil = null;
+        RememberedSignInService.CancelAll(db, user.Id);
         db.SaveChanges();
         return null;
     }

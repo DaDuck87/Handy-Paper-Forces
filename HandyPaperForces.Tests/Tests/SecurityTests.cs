@@ -1,0 +1,260 @@
+using System.IO.Compression;
+using HandyPaperForces.Data;
+using HandyPaperForces.Models;
+using HandyPaperForces.Services;
+using HandyPaperForces.ViewModels;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Xunit;
+
+namespace HandyPaperForces.Tests;
+
+/// <summary>Saved sign-ins, who backs up shared data, protected backups, and role limits on records.</summary>
+public class SecurityTests : TestDb
+{
+    private string CodeFile => Path.Combine(Root, "signin.txt");
+
+    // ---- Keep me logged in ----
+    [Fact]
+    public void A_saved_sign_in_works_until_it_expires()
+    {
+        var u = AddUser("Owner");
+        RememberedSignInService.Remember(u.Id);
+        Assert.Equal(u.Id, RememberedSignInService.Find()!.Id);
+        using (var db = Db()) Assert.DoesNotContain(File.ReadAllText(CodeFile), db.RememberedSignIns.Single().TokenHash);
+        Assert.Null(RememberedSignInService.Find(DateTime.Now.AddDays(31)));
+        Assert.False(File.Exists(CodeFile));
+    }
+
+    [Fact]
+    public void A_user_number_or_a_made_up_code_signs_nobody_in()
+    {
+        var u = AddUser("Owner");
+        var old = Path.Combine(Root, "remembered-user.txt");
+        File.WriteAllText(old, u.Id.ToString());
+        Assert.Null(RememberedSignInService.Find());
+        Assert.False(File.Exists(old));
+        File.WriteAllText(CodeFile, u.Id.ToString());
+        Assert.Null(RememberedSignInService.Find());
+    }
+
+    [Fact]
+    public void A_saved_sign_in_copied_to_another_pc_does_not_work()
+    {
+        RememberedSignInService.Remember(AddUser("Owner").Id);
+        using (var db = Db()) { db.RememberedSignIns.Single().Pc = "OTHER\\pc"; db.SaveChanges(); }
+        Assert.Null(RememberedSignInService.Find());
+    }
+
+    [Theory]
+    [InlineData("forget")] [InlineData("password")] [InlineData("role")] [InlineData("inactive")] [InlineData("admin reset")] [InlineData("recovery")]
+    public void Saved_sign_ins_are_cancelled(string how)
+    {
+        var admin = AddUser("Owner");
+        var u = AddUser("Second");
+        CurrentSession.CurrentUser = admin;
+        RememberedSignInService.Remember(u.Id);
+        var code = File.ReadAllText(CodeFile);
+        UserEditViewModel Edit() { using var db = Db(); return new UserEditViewModel(db.Users.Single(x => x.Id == u.Id)); }
+        switch (how)
+        {
+            case "forget": RememberedSignInService.Forget(); break;
+            case "password": Assert.Null(LoginViewModel.ChangePassword(u.Id, "correct horse", "new password", "new password")); break;
+            case "role": { var vm = Edit(); vm.Role = "Standard"; Assert.Null(vm.Save("", "")); break; }
+            case "inactive": { var vm = Edit(); vm.Active = false; Assert.Null(vm.Save("", "")); break; }
+            case "admin reset": Assert.Null(Edit().Save("new password", "new password")); break;
+            case "recovery": Assert.Null(RecoveryService.ResetPassword("Second", RecoveryService.CreateKey(), "new password", "new password")); break;
+        }
+        File.WriteAllText(CodeFile, code);   // even if someone kept a copy of the file
+        Assert.Null(RememberedSignInService.Find());
+    }
+
+    [Fact]
+    public void Editing_a_user_without_changing_access_keeps_their_sign_in()
+    {
+        var u = AddUser("Owner");
+        CurrentSession.CurrentUser = u;
+        RememberedSignInService.Remember(u.Id);
+        Assert.Null(new UserEditViewModel(u) { Username = "Boss" }.Save("", ""));
+        Assert.NotNull(RememberedSignInService.Find());
+    }
+
+    // ---- One PC backs up shared data ----
+    private void Share()
+    {
+        var shared = Path.Combine(Root, "Shared drive");
+        Directory.CreateDirectory(shared);
+        SqliteConnection.ClearAllPools();
+        File.Copy(AppDbContext.DbPath, Path.Combine(shared, "handypaperforces.db"));
+        AppConfig.SetCustomDataRoot(shared);
+    }
+
+    private static void SetCompany(Action<Company> change) { using var db = Db(); change(db.Companies.Single()); db.SaveChanges(); }
+
+    [Fact]
+    public void A_pc_with_its_own_data_always_backs_up()
+    {
+        Assert.True(BackupService.IsBackupPc);
+        Assert.False(BackupService.ClaimIfUnassigned());
+        BackupService.RunDailyBackupIfNeeded();
+        Assert.Single(DataMaintenanceService.ListBackups());
+    }
+
+    [Fact]
+    public void Shared_data_is_backed_up_only_by_the_chosen_pc()
+    {
+        Share();
+        BackupService.RunDailyBackupIfNeeded();                    // nobody chosen yet
+        Assert.Empty(DataMaintenanceService.ListBackups());
+        Assert.True(BackupService.ClaimIfUnassigned());
+        BackupService.RunDailyBackupIfNeeded();
+        Assert.Single(DataMaintenanceService.ListBackups());
+        using (var db = Db()) Assert.NotNull(db.Companies.Single().LastAutoBackupAt);
+
+        SetCompany(c => c.BackupPc = "OTHER\\pc");
+        File.Delete(Path.Combine(BackupService.BackupsFolder, "last-backup.txt"));
+        Assert.False(BackupService.ClaimIfUnassigned());
+        BackupService.RunDailyBackupIfNeeded();
+        Assert.Single(DataMaintenanceService.ListBackups());
+        Assert.Null(BackupService.StaleBackupWarning());
+        Assert.Contains("OTHER\\pc", BackupService.StaleBackupWarning(DateTime.Now.AddDays(4)));
+    }
+
+    [Theory] [InlineData(1, false)] [InlineData(20, true)]
+    public void Old_copies_on_other_pcs_age_out_only_while_the_backup_pc_is_working(int daysSinceBackup, bool kept)
+    {
+        Share();
+        var old = Path.Combine(BackupService.BackupsFolder, "backup-2026-01-01_080000.zip");
+        File.WriteAllText(old, "x"); File.SetCreationTime(old, DateTime.Now.AddDays(-40)); File.SetLastWriteTime(old, DateTime.Now.AddDays(-40));
+        SetCompany(c => { c.BackupPc = "OTHER\\pc"; c.LastAutoBackupAt = DateTime.Now.AddDays(-daysSinceBackup); });
+        BackupService.RunDailyBackupIfNeeded();
+        Assert.Equal(kept, File.Exists(old));
+    }
+
+    [Fact]
+    public void The_backup_before_an_upgrade_stays_in_the_shared_folder_until_the_backup_pc_collects_it()
+    {
+        Share();
+        var path = BackupService.BackupNow("before-v9", BackupService.PreUpgradeFolder);
+        Assert.StartsWith(AppDbContext.DataFolder, path);
+        Assert.Contains(DataMaintenanceService.ListBackups(), b => b.Path == path);
+        BackupService.UseThisPc();
+        Assert.Equal(1, BackupService.MoveOldBackupsOutOfDataFolder());
+        Assert.False(File.Exists(path));
+        Assert.Contains(DataMaintenanceService.ListBackups(), b => b.Name.Contains("before-v9"));
+    }
+
+    // ---- Backup password ----
+    [Fact]
+    public void A_protected_backup_hides_the_data_and_restores_with_its_password()
+    {
+        using (var db = Db()) { db.Vendors.Add(new Vendor { Name = "Sub", TaxId = "900-11-2222" }); db.SaveChanges(); }
+        var big = new byte[3_500_000]; new Random(1).NextBytes(big);
+        File.WriteAllBytes(Path.Combine(AppDbContext.FilesFolder, "big.bin"), big);
+        BackupService.SetPassword("shop password");
+        var file = BackupService.BackupNow();
+        Assert.EndsWith(".msmbackup", file);
+        Assert.DoesNotContain("handypaperforces.db", System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(file)));
+        Assert.Contains(DataMaintenanceService.ListBackups(), b => b.Path == file);
+
+        BackupService.SetPassword("a newer password");              // so the saved key no longer fits this file
+        Assert.Throws<BackupPasswordException>(() => DataMaintenanceService.RestoreBackup(file));
+        Assert.Throws<BackupPasswordException>(() => DataMaintenanceService.RestoreBackup(file, "wrong password"));
+        Assert.False(File.Exists(DataMaintenanceService.PendingRestorePath));
+        using (var db = Db()) { db.Vendors.RemoveRange(db.Vendors); db.SaveChanges(); }
+        File.Delete(Path.Combine(AppDbContext.FilesFolder, "big.bin"));
+        RememberedSignInService.Remember(AddUser("Owner").Id);
+
+        DataMaintenanceService.RestoreBackup(file, "shop password");
+        SqliteConnection.ClearAllPools();
+        Assert.Equal("Backup restored.", DataMaintenanceService.ApplyPendingRestore());
+        using (var db = Db()) Assert.Equal("900-11-2222", db.Vendors.Single().TaxId);
+        Assert.Equal(big, File.ReadAllBytes(Path.Combine(AppDbContext.FilesFolder, "big.bin")));
+        Assert.Null(RememberedSignInService.Find());
+        DataMaintenanceService.StageRestore(BackupService.BackupNow());   // the newer password is still in use, and needs no typing here
+        Assert.EndsWith(".msmbackup", BackupService.BackupNow());
+        BackupService.SetPassword(null);
+        Assert.EndsWith(".zip", BackupService.BackupNow());
+    }
+
+    [Fact]
+    public void A_changed_or_cut_off_protected_backup_is_refused()
+    {
+        BackupService.SetPassword("shop password");
+        var data = new byte[2_500_000]; new Random(2).NextBytes(data);
+        File.WriteAllBytes(Path.Combine(AppDbContext.FilesFolder, "f.bin"), data);
+        var bytes = File.ReadAllBytes(BackupService.BackupNow());
+        void Refused(byte[] b)
+        {
+            var p = Path.Combine(Root, "bad.msmbackup"); File.WriteAllBytes(p, b);
+            Assert.ThrowsAny<Exception>(() => DataMaintenanceService.StageRestore(p));
+            Assert.False(File.Exists(DataMaintenanceService.PendingRestorePath));
+        }
+        const int header = 36, frame = 20, block = 1 << 20;
+        Refused(bytes[..(header + frame + block)]);                 // cut exactly after a block
+        Refused(bytes[..^5]);
+        Refused(bytes.Append((byte)0).ToArray());
+        var flipped = (byte[])bytes.Clone(); flipped[^30] ^= 1; Refused(flipped);
+        var first = bytes[header..(header + frame + block)]; var second = bytes[(header + frame + block)..(header + 2 * (frame + block))];
+        Refused(bytes[..header].Concat(second).Concat(first).Concat(bytes[(header + 2 * (frame + block))..]).ToArray());
+    }
+
+    // ---- Roles ----
+    private void SignInAs(string pages)
+    {
+        using (var db = Db()) { db.AppRoles.Add(new AppRole { Name = "Limited", Pages = pages }); db.SaveChanges(); }
+        CurrentSession.CurrentUser = AddUser("Shop", "Limited");
+        PageAccess.Reset();
+    }
+
+    [Fact]
+    public void Search_leaves_out_records_the_role_cannot_open()
+    {
+        using (var db = Db())
+        {
+            db.Employees.Add(new Employee { Name = "Pat Test" }); db.Vendors.Add(new Vendor { Name = "Pat Supply" });
+            db.Projects.Add(new Project { Name = "Pat Job", Number = 5 }); db.SaveChanges();
+        }
+        AddDoc(DocType.Invoice, 1, "Pat"); AddDoc(DocType.Estimate, 2, "Pat");
+        SignInAs("search,projects,estimates");
+        Assert.Equal(new[] { "Estimate", "Project" }, SearchService.Find("Pat", PageAccess.CanOpenRecord).Select(h => h.Kind).Order().ToArray());
+        CurrentSession.CurrentUser = AddUser("Owner"); PageAccess.Reset();
+        Assert.Equal(5, SearchService.Find("Pat", PageAccess.CanOpenRecord).Count);
+    }
+
+    [Fact]
+    public void Every_kind_the_search_finds_can_be_given_to_a_role()
+    {
+        SignInAs(string.Join(",", PageAccess.All.Select(p => p.Key)));
+        foreach (var kind in new[] { "Client", "Vendor", "Invoice", "Estimate", "Work Order", "Project", "Purchase Order", "RFQ", "RFI", "Part", "House Part", "Employee", "Expense" })
+            Assert.True(PageAccess.CanOpenRecord(kind), kind);
+        Assert.False(PageAccess.CanOpenRecord("Something new"));    // an unlisted kind is closed, not open
+    }
+
+    [Fact]
+    public void Standard_starts_without_pay_and_tax_ids()
+    {
+        CurrentSession.CurrentUser = AddUser("Shop", "Standard");
+        PageAccess.Reset();
+        foreach (var closed in new[] { "employees", "payrollruns", "report1099" }) Assert.False(PageAccess.CanOpen(closed), closed);
+        Assert.False(PageAccess.CanSeeTaxIds);
+        Assert.True(PageAccess.CanOpen("invoices"));
+        Assert.True(PageAccess.CanSeeProjectMoney);
+    }
+
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public void Upgrading_changes_the_standard_role_only_if_nobody_edited_it(bool edited)
+    {
+        var steps = Db().Database.GetMigrations().ToList();
+        var before = steps[steps.FindIndex(m => m.EndsWith("SignInAndBackupSafety")) - 1];
+        using var db = Db();
+        db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().Migrate(before);
+        var pages = edited ? "employees,clients" : string.Join(",", PageAccess.All.Select(p => p.Key).Where(k => k != "clockedin"));
+        db.Database.ExecuteSqlRaw("UPDATE AppRoles SET Pages = {0} WHERE Name = 'Standard'", pages);
+        db.Database.Migrate();
+        var now = PageAccess.Split(db.AppRoles.AsNoTracking().Single(r => r.Name == "Standard").Pages);
+        Assert.Equal(edited, now.Contains("employees"));
+        Assert.Contains("clients", now);
+    }
+}

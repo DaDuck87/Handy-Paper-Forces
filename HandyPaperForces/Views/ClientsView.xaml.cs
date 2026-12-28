@@ -8,6 +8,8 @@ public partial class ClientsView : UserControl
     public ClientsView()
     {
         InitializeComponent();
+        if (!HandyPaperForces.Services.PageAccess.CanSeeReceivables)
+            ReceivablesTab.Visibility = BalanceColumn.Visibility = System.Windows.Visibility.Collapsed;
         DataContext = new ClientsViewModel();
     }
 

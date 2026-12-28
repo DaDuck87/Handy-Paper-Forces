@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -63,7 +64,7 @@ public class OpenEstimatesList : SectionList
         List.MouseDoubleClick += (_, e) =>
         {
             if (Row(e) is not EstRow r) return;
-            new DocumentEditWindow(DocType.Estimate, r.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
+            new DocumentEditWindow(DocType.Estimate, r.Id) { Owner = Window.GetWindow(this) }.ShowRecord();
             Refresh();
         };
     }
@@ -209,9 +210,9 @@ public class RecentManufacturingList : SectionList
             if (Row(e) is not AddedRow r) return;
             using var db = new AppDbContext();
             if (r.Kind == "Component" && db.FabricationComponents.FirstOrDefault(c => c.Name == r.Name) is FabricationComponent c)
-                new FabricationComponentEditWindow(c) { Owner = Window.GetWindow(this) }.ShowDialog();
+                new FabricationComponentEditWindow(c) { Owner = Window.GetWindow(this) }.ShowRecord();
             else if (r.Kind == "Assembly" && db.Assemblies.FirstOrDefault(a => a.Name == r.Name) is Assembly a)
-                new AssemblyEditWindow(a.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
+                new AssemblyEditWindow(a.Id) { Owner = Window.GetWindow(this) }.ShowRecord();
             else return;
             Refresh();
         };

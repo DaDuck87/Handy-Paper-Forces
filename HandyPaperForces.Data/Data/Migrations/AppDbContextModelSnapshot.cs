@@ -406,6 +406,14 @@ namespace HandyPaperForces.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BackupKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BackupPc")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("BannerHidden")
                         .HasColumnType("INTEGER");
 
@@ -437,6 +445,9 @@ namespace HandyPaperForces.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("LaborRate2")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastAutoBackupAt")
                         .HasColumnType("TEXT");
 
                     b.Property<byte[]>("Logo")
@@ -1859,6 +1870,34 @@ namespace HandyPaperForces.Data.Migrations
                     b.HasIndex("PurchaseOrderId");
 
                     b.ToTable("PurchaseOrderItems");
+                });
+
+            modelBuilder.Entity("HandyPaperForces.Models.RememberedSignIn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Pc")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RememberedSignIns");
                 });
 
             modelBuilder.Entity("HandyPaperForces.Models.Rfi", b =>

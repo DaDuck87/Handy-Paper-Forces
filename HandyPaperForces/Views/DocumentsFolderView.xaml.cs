@@ -92,7 +92,7 @@ public partial class DocumentsFolderView : UserControl
             foreach (var (p, forms) in g.OrderBy(x => x.p.Name))
             {
                 var pf = Folder($"{p.Name}  ·  PRJ:{p.Number} · {p.Status} · {forms.Count} form{(forms.Count == 1 ? "" : "s")}", force);
-                pf.Items.Add(LeafItem(new Leaf($"Project  ·  {p.Name}  ·  start {p.StartDate:MM/dd/yyyy}", "", () => { new ProjectEditWindow(p.Id) { Owner = Owner }.ShowDialog(); Reload(); })));
+                pf.Items.Add(LeafItem(new Leaf($"Project  ·  {p.Name}  ·  start {p.StartDate:MM/dd/yyyy}", "", () => { new ProjectEditWindow(p.Id) { Owner = Owner }.ShowRecord(); Reload(); })));
                 foreach (var f in forms) pf.Items.Add(LeafItem(f));
                 if (forms.Count == 0) pf.Items.Add(Empty("No forms are linked to this project yet. Pick this project on an invoice, estimate, work order, PO, RFQ or RFI."));
                 cf.Items.Add(pf);
@@ -123,14 +123,14 @@ public partial class DocumentsFolderView : UserControl
         var text = $"{HandyPaperForces.Data.DocNumbers.Title(d.Type, d.Number)}  ·  {d.Date:MM/dd/yyyy}  ·  {d.Status}{(d.IsOverdue ? $" · {(DateTime.Today - d.EffectiveDue).Days}d OVERDUE" : "")}  ·  {d.Total:C}" +
                    (d.Type == DocType.Invoice && d.Balance > 0 ? $"  ·  balance {d.Balance:C}" : "");
         return new Leaf(text, $"{d.Number} {Cust(d)} {d.Type} {d.Status} {d.Job}".ToLowerInvariant(),
-            () => { new DocumentEditWindow(d.Type, d.Id) { Owner = Owner }.ShowDialog(); Reload(); });
+            () => { new DocumentEditWindow(d.Type, d.Id) { Owner = Owner }.ShowRecord(); Reload(); });
     }
 
     private Leaf WoLeaf(WorkOrder w) => new(
         $"Work Order WO:{w.Number}  ·  {(w.ScheduledDate is DateTime s ? s.ToString("MM/dd/yyyy") : "not scheduled")}  ·  {w.Status}  ·  {(string.IsNullOrWhiteSpace(w.AssignedTo) ? "unassigned" : w.AssignedTo)}" +
         (string.IsNullOrWhiteSpace(w.Job) ? "" : $"  ·  {w.Job}"),
         $"{w.Number} {Cust(w)} {w.Status} {w.Job}".ToLowerInvariant(),
-        () => { new WorkOrderEditWindow(w.Id, null) { Owner = Owner }.ShowDialog(); Reload(); });
+        () => { new WorkOrderEditWindow(w.Id, null) { Owner = Owner }.ShowRecord(); Reload(); });
 
     private List<Leaf> FormsOf(Project p)
     {
@@ -140,10 +140,10 @@ public partial class DocumentsFolderView : UserControl
         foreach (var o in _pos.Where(o => o.ProjectId == p.Id))
             list.Add((o.Date, new Leaf($"Purchase Order PO:{o.Number}  ·  {o.Date:MM/dd/yyyy}  ·  {o.Status}  ·  {o.Vendor?.Name}  ·  {o.Total:C}",
                 $"{o.Number} purchase order {o.Vendor?.Name}".ToLowerInvariant(),
-                () => { new PurchaseOrderEditWindow(o.Id) { Owner = Owner }.ShowDialog(); Reload(); })));
+                () => { new PurchaseOrderEditWindow(o.Id) { Owner = Owner }.ShowRecord(); Reload(); })));
         foreach (var r in _rfqs.Where(r => r.ProjectId == p.Id))
             list.Add((r.Date, new Leaf($"RFQ:{r.Number}  ·  {r.Date:MM/dd/yyyy}  ·  {r.Status}  ·  {r.Subject}", $"{r.Number} rfq {r.Subject}".ToLowerInvariant(),
-                () => { new RfqEditWindow(r.Id) { Owner = Owner }.ShowDialog(); Reload(); })));
+                () => { new RfqEditWindow(r.Id) { Owner = Owner }.ShowRecord(); Reload(); })));
         foreach (var r in _rfis.Where(r => r.ProjectId == p.Id))
             list.Add((r.Date, new Leaf($"RFI:{r.Number}  ·  {r.Date:MM/dd/yyyy}  ·  {r.Status}  ·  {r.Subject}" + (r.CostImpact != 0 ? $"  ·  {r.CostImpact:C}" : ""),
                 $"{r.Number} rfi {r.Subject}".ToLowerInvariant(),
@@ -151,7 +151,7 @@ public partial class DocumentsFolderView : UserControl
                 {
                     using var db = new AppDbContext();
                     var fresh = db.Rfis.Include(x => x.Project).FirstOrDefault(x => x.Id == r.Id);
-                    if (fresh != null) new RfiEditWindow(fresh) { Owner = Owner }.ShowDialog();
+                    if (fresh != null) new RfiEditWindow(fresh) { Owner = Owner }.ShowRecord();
                     Reload();
                 })));
         foreach (var a in p.Attachments)

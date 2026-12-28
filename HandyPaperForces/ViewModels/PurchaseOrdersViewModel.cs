@@ -83,14 +83,14 @@ public class PurchaseOrdersViewModel : ViewModelBase
 
     private void New()
     {
-        new PurchaseOrderEditWindow(null) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new PurchaseOrderEditWindow(null) { Owner = Application.Current.MainWindow }.ShowRecord();
         Reload();
     }
 
     public void Edit()
     {
         if (Selected == null) return;
-        new PurchaseOrderEditWindow(Selected.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new PurchaseOrderEditWindow(Selected.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
         Reload();
     }
 

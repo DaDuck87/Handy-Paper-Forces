@@ -103,7 +103,7 @@ public partial class RecurringInvoicesView : UserControl
     private void Open_Click(object sender, RoutedEventArgs e)
     {
         if (Selected is not Row r) return;
-        new DocumentEditWindow(DocType.Invoice, r.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
+        new DocumentEditWindow(DocType.Invoice, r.Id) { Owner = Window.GetWindow(this) }.ShowRecord();
         Load();
     }
 

@@ -65,6 +65,7 @@ public static class RecoveryService
         user.Active = true;
         user.FailedLogins = 0;
         user.LockedUntil = null;
+        RememberedSignInService.CancelAll(db, user.Id);
         company.RecoveryFailures = 0;
         company.RecoveryLockedUntil = null;
         db.SaveChanges();

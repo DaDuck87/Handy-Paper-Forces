@@ -13,6 +13,8 @@ public partial class VendorEditWindow : Window
         InitializeComponent();
         _vm = new VendorEditViewModel(vendor);
         DataContext = _vm;
+        if (vendor.Id != 0 && !HandyPaperForces.Services.PageAccess.CanSeeTaxIds)
+            TaxIdLabel.Visibility = TaxIdBox.Visibility = Visibility.Collapsed; // saving keeps the stored one
         Title = vendor.Id == 0 ? "New vendor" : "Edit vendor";
     }
 

@@ -26,7 +26,7 @@ This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 - Shop hours (shown on invoices/estimates alongside the other company info)
 - Login / multi-user accounts — Admin and Standard roles, with a first-run screen to create the initial Admin account; Admin-only areas (Users, Data & Backup) are hidden from Standard users
 - Data storage settings — relocate the data folder (copies existing data over automatically) and manual Export/Import of the whole data folder as a zip
-- Automatic daily backups (database + files, pruned after 30 days) plus a manual "Backup now" button
+- Automatic daily backups (database + files, pruned after 30 days) plus a manual "Backup now" button; on shared data one chosen PC makes them, and an optional password encrypts them
 - Dashboard — now the default screen on login: outstanding receivables, overdue invoice count, parts at/below reorder point, open work orders, open purchase orders, and tasks starting in the next 7 days
 - Job Profit report — invoiced total vs. expenses by client, with profit and margin %
 - Accountant Report — a date-range cash-basis P&L (payments received minus expenses by category, including payroll), exportable to PDF

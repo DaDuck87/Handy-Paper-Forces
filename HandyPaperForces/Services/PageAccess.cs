@@ -69,6 +69,45 @@ public static class PageAccess
     /// <summary>Pages only Admin may open, whatever a role says.</summary>
     public static readonly HashSet<string> AdminOnly = new() { "users", "roles", "datasettings" };
 
+    /// <summary>Record kind (named as in the global search) -> the pages that let a role open it. Any one of them is enough:
+    /// a page is listed when showing that kind of record is what the page is for.</summary>
+    private static readonly Dictionary<string, string[]> RecordPages = new()
+    {
+        ["Client"] = new[] { "clients" },
+        ["Vendor"] = new[] { "vendors" },
+        ["Invoice"] = new[] { "invoices", "documents", "recurring" },
+        ["Estimate"] = new[] { "estimates", "documents" },
+        ["Work Order"] = new[] { "workorders", "documents" },
+        ["Project"] = new[] { "projects", "schedule", "documents" },
+        ["Purchase Order"] = new[] { "purchaseorders", "documents" },
+        ["RFQ"] = new[] { "rfqs", "documents" },
+        ["RFI"] = new[] { "rfis", "documents" },
+        ["Part"] = new[] { "parts", "stock" },
+        ["House Part"] = new[] { "houseparts", "stock" },
+        ["Employee"] = new[] { "employees" },
+        ["Expense"] = new[] { "expenses" },
+        ["Component"] = new[] { "components" },
+        ["Assembly"] = new[] { "assemblies" },
+        ["Time Estimate"] = new[] { "timeestimates" },
+        ["Payroll Run"] = new[] { "payrollruns" },
+        ["Mileage"] = new[] { "mileage" },
+        ["Time Clock Entry"] = new[] { "timeclock" },
+    };
+
+    /// <summary>May the signed-in person open this kind of record, wherever the link to it is?</summary>
+    public static bool CanOpenRecord(string kind) =>
+        CurrentSession.IsAdmin || (RecordPages.TryGetValue(kind, out var pages) && pages.Any(CanOpen));
+
+    /// <summary>What clients owe: for roles that have invoices or AR aging.</summary>
+    public static bool CanSeeReceivables => CanOpenRecord("Invoice") || CanOpen("araging");
+    /// <summary>A project's money in and out, and its labor cost.</summary>
+    public static bool CanSeeProjectMoney => CanOpen("financeoverview") || CanOpen("jobprofit");
+    /// <summary>Subcontractors' tax IDs (SSN or EIN).</summary>
+    public static bool CanSeeTaxIds => CanOpen("report1099");
+
+    /// <summary>Pages a new Standard role doesn't get: pay, payroll and tax IDs. An Admin can tick them under Team > Roles.</summary>
+    private static readonly HashSet<string> NotStandard = new() { "clockedin", "payrollruns", "report1099", "employees" };
+
     public const string AdminRole = "Admin";
     public const string StandardRole = "Standard";
 
@@ -86,7 +125,7 @@ public static class PageAccess
             using var db = new AppDbContext();
             var r = db.AppRoles.FirstOrDefault(x => x.Name == role);
             pages = r == null
-                ? (role == StandardRole ? All.Select(p => p.Key).Where(k => k != "clockedin").ToHashSet() : new HashSet<string>())
+                ? (role == StandardRole ? All.Select(p => p.Key).Where(k => !NotStandard.Contains(k)).ToHashSet() : new HashSet<string>())
                 : Split(r.Pages);
         }
         catch { pages = new HashSet<string>(); }

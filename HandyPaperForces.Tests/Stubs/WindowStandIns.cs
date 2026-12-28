@@ -10,6 +10,7 @@ namespace HandyPaperForces.Services
     {
         public static User? CurrentUser { get; set; }
         public static bool IsAdmin => CurrentUser?.Role == "Admin";
+        public static string EffectiveRole => CurrentUser?.Role ?? "";
         /// <summary>Same rule as the real one (role re-read from the database), without the message box.</summary>
         public static bool RequireAdmin(string action, bool quiet = false)
         {

@@ -701,7 +701,7 @@ public class ProjectEditViewModel : ViewModelBase
             inv.Items.Add(new DocItem { Category = "Labor / Service", Description = billed > 0 ? $"Balance of contract: {Name}" : $"Contract: {Name}", Qty = 1, Rate = ContractValue - billed });
         db.Documents.Add(inv);
         db.SaveChanges();
-        new Views.DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new Views.DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
         RefreshFinance();
     }
 
@@ -721,7 +721,7 @@ public class ProjectEditViewModel : ViewModelBase
         }
         db.Documents.Add(est);
         db.SaveChanges();
-        new Views.DocumentEditWindow(DocType.Estimate, est.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new Views.DocumentEditWindow(DocType.Estimate, est.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
     }
 
     private void RemoveTask()

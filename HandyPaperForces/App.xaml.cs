@@ -152,7 +152,7 @@ public partial class App : Application
             // Back up before upgrading the database, so a failed or interrupted upgrade can be undone.
             if (File.Exists(AppDbContext.DbPath) && db.Database.GetPendingMigrations().Any())
             {
-                try { BackupService.BackupNow($"before-v{UpdateService.CurrentVersion}"); }
+                try { BackupService.BackupNow($"before-v{UpdateService.CurrentVersion}", BackupService.PreUpgradeFolder); }
                 catch (Exception bex)
                 {
                     LogError("Pre-upgrade backup: " + bex);
@@ -219,7 +219,8 @@ public partial class App : Application
             Mark("recurring invoices");
 
             // Backups used to sit inside the data folder next to the live files: move them out once.
-            try { BackupService.MoveOldBackupsOutOfDataFolder(); } catch (Exception mex) { LogError("Moving old backups: " + mex); }
+            // (Shared data: only on the PC that makes the backups.)
+            try { if (BackupService.IsBackupPc) BackupService.MoveOldBackupsOutOfDataFolder(); } catch (Exception mex) { LogError("Moving old backups: " + mex); }
 
             // Daily local backup. Never blocks start-up, but a failure is shown once the window is up.
             try { BackupService.RunDailyBackupIfNeeded(); }
@@ -234,11 +235,8 @@ public partial class App : Application
             Mark("daily backup");
 
             // "Keep me logged in": if a remembered user is on file and still a valid, active
-            // account, skip the login screen entirely.
-            Models.User? rememberedUser = null;
-            var rememberedId = AppConfig.GetRememberedUserId();
-            if (rememberedId.HasValue)
-                rememberedUser = db.Users.FirstOrDefault(u => u.Id == rememberedId.Value && u.Active);
+            // account, skip the login screen entirely. (Checked against the database, not just the file.)
+            var rememberedUser = RememberedSignInService.Find();
 
             if (rememberedUser != null)
             {
@@ -246,8 +244,6 @@ public partial class App : Application
             }
             else
             {
-                if (rememberedId.HasValue) AppConfig.ClearRememberedUser(); // stale/deactivated -- stop trying it
-
                 var login = new Views.LoginWindow();
                 Mark("before login screen");
                 _clock.Stop(); // time spent typing a password isn't start-up time
@@ -265,6 +261,26 @@ public partial class App : Application
 
             AppDbContext.CurrentUserName = Services.CurrentSession.CurrentUser?.Username ?? "";
             AutoLockService.Start();
+
+            // Shared data: the first PC an Admin signs in on makes the daily backups (changeable in
+            // Settings > Data & backups), and Admins hear about it if those backups stop.
+            if (Services.CurrentSession.RealIsAdmin)
+                try
+                {
+                    if (BackupService.ClaimIfUnassigned())
+                    {
+                        _startupWarnings.Add("This PC now makes the daily backup of your shared data. Other PCs no longer keep their own copies.\n\n" +
+                            "To use a different PC, open Settings > Data & backups on it and click \"Use this PC for daily backups\".");
+                        BackupService.MoveOldBackupsOutOfDataFolder();
+                        BackupService.RunDailyBackupIfNeeded();
+                    }
+                    else if (BackupService.StaleBackupWarning() is string stale) _startupWarnings.Add(stale);
+                }
+                catch (Exception bex)
+                {
+                    LogError("Shared backup: " + bex);
+                    _startupWarnings.Add("The backup of your shared data failed:\n" + bex.Message + "\n\nCheck Settings > Data & backups.");
+                }
 
             // Other PCs / copies using the same data folder right now.
             Mark("sign-in");
@@ -330,7 +346,7 @@ public partial class App : Application
                 "Update undone", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (r != MessageBoxResult.Yes) { Shutdown(); return true; }
             SqliteConnection.ClearAllPools();
-            File.Copy(backup.Path, DataMaintenanceService.PendingRestorePath, overwrite: true);
+            DataMaintenanceService.StageRestore(backup.Path);
             DataMaintenanceService.RestartApp();
             return true;
         }

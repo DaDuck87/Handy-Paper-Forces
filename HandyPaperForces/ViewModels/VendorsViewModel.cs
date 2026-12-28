@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -101,20 +102,20 @@ public class VendorsViewModel : ViewModelBase
     private void New()
     {
         var win = new VendorEditWindow(new Vendor()) { Owner = Application.Current.MainWindow };
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Edit()
     {
         if (Selected == null) return;
         var win = new VendorEditWindow(Selected.Vendor) { Owner = Application.Current.MainWindow };
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     public void View()
     {
         if (Selected == null) return;
-        new VendorDetailWindow(Selected.Vendor.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new VendorDetailWindow(Selected.Vendor.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
         Reload();
     }
 

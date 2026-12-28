@@ -42,6 +42,7 @@ public static class AutoLockService
         var main = Application.Current.MainWindow;
         if (main == null || _locked) return;
         _locked = true;
+        RememberedSignInService.Forget(); // closing and reopening the program must ask for the password too
         // Open editor windows are NOT closed (that silently threw away unsaved work): their
         // contents are blanked while locked and come back after the same person signs in.
         var hidden = new System.Collections.Generic.List<(Window Win, UIElement Content, Visibility Was)>();

@@ -86,14 +86,14 @@ public class PartsViewModel : ViewModelBase
 
     private void New()
     {
-        new PartEditWindow(null) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new PartEditWindow(null) { Owner = Application.Current.MainWindow }.ShowRecord();
         Reload();
     }
 
     public void Edit()
     {
         if (Selected == null) return;
-        new PartEditWindow(Selected.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new PartEditWindow(Selected.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
         Reload();
     }
 

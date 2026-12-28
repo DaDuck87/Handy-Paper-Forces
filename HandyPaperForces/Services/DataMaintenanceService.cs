@@ -26,7 +26,7 @@ public static class DataMaintenanceService
     {
         try
         {
-            return Directory.GetFiles(BackupService.BackupsFolder, "backup-*.zip")
+            return BackupService.AllBackups()
                 .Select(f => new FileInfo(f))
                 .OrderByDescending(f => f.LastWriteTime)
                 .Select(f => new BackupFile { Path = f.FullName, Saved = f.LastWriteTime, SizeKb = Math.Max(1, f.Length / 1024) })
@@ -47,13 +47,24 @@ public static class DataMaintenanceService
     /// restore is staged: the backup is checked and copied next to the database, and the swap happens
     /// at the next start, before anything opens the database. The caller restarts the app.
     /// </summary>
-    public static void RestoreBackup(string zipPath)
+    public static void RestoreBackup(string zipPath, string? password = null) =>
+        StageRestore(zipPath, password, () => BackupService.BackupNow());
+
+    /// <summary>Checks a backup (opening it first if it is protected) and puts it next to the database for the next start.</summary>
+    public static void StageRestore(string backupPath, string? password = null, Action? beforeStaging = null)
     {
-        using (var z = ZipFile.OpenRead(zipPath))
-            if (!z.Entries.Any(e => e.FullName.Equals("handypaperforces.db", StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("That file doesn't contain a Mettle Shop Manager database.");
-        BackupService.BackupNow();
-        File.Copy(zipPath, PendingRestorePath, overwrite: true);
+        var ready = PendingRestorePath + ".part";
+        try
+        {
+            if (BackupCrypto.IsEncrypted(backupPath)) BackupCrypto.Decrypt(backupPath, ready, BackupService.SavedKey, password);
+            else File.Copy(backupPath, ready, overwrite: true);
+            using (var z = ZipFile.OpenRead(ready))
+                if (!z.Entries.Any(e => e.FullName.Equals("handypaperforces.db", StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("That file doesn't contain a Mettle Shop Manager database.");
+            beforeStaging?.Invoke();
+            File.Move(ready, PendingRestorePath, overwrite: true);
+        }
+        finally { try { if (File.Exists(ready)) File.Delete(ready); } catch { } }
     }
 
     /// <summary>Called first thing at startup: finishes a staged restore. Returns a message to show, or null.</summary>
@@ -80,10 +91,12 @@ public static class DataMaintenanceService
         // 1. Remember current user accounts (bring this database up to date first, so reading
         //    the Users table can't fail on a column a newer version added).
         List<User> users;
+        Company? current;
         using (var db = new AppDbContext())
         {
             try { db.Database.Migrate(); } catch { /* read what is there */ }
             users = db.Users.AsNoTracking().ToList();
+            current = db.Companies.AsNoTracking().FirstOrDefault();
         }
 
         // 2. Unpack to a temp folder and check it's really one of our backups.
@@ -142,6 +155,15 @@ public static class DataMaintenanceService
             {
                 db2.Database.Migrate();
                 db2.Users.RemoveRange(db2.Users.ToList());
+                // Saved sign-ins from the backup's time are not brought back.
+                db2.RememberedSignIns.RemoveRange(db2.RememberedSignIns.ToList());
+                // Which PC backs up, and the backup password, stay as they are now, not as they were in the backup.
+                if (current != null && db2.Companies.FirstOrDefault() is { } co)
+                {
+                    co.BackupPc = current.BackupPc;
+                    co.LastAutoBackupAt = current.LastAutoBackupAt;
+                    if (current.BackupKey != "") co.BackupKey = current.BackupKey;
+                }
                 db2.SaveChanges();
                 var employeeIds = db2.Employees.Select(e => e.Id).ToHashSet();
                 foreach (var u in users)

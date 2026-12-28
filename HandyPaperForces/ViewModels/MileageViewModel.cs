@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using HandyPaperForces.Services;
 using System.Linq;
 using System.Windows;
 using HandyPaperForces.Data;
@@ -48,14 +49,14 @@ public class MileageViewModel : ViewModelBase
     private void New()
     {
         var win = new MileageEditWindow(new MileageEntry());
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Edit()
     {
         if (Selected == null) return;
         var win = new MileageEditWindow(Selected);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Delete()

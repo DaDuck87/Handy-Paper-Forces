@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -81,7 +82,7 @@ public class InHouseList : StackPanel
     private void Open(Window w)
     {
         w.Owner = Window.GetWindow(this);
-        w.ShowDialog();
+        w.ShowRecord();
         Refresh();
     }
 

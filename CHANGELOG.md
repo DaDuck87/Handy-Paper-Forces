@@ -4,6 +4,26 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.41.0-beta — 2026-12-28
+
+Security release. **On shared data, update every PC:** the first PC to open this version upgrades the database, and older versions then ask to be updated. Everyone signs in once after updating.
+
+### Signing in
+- **"Keep me logged in" is safer.** It now uses a random code that works only on that PC and Windows account, and it ends after 30 days. The box is no longer ticked by default.
+- **Signing out, auto-lock, a new password, a new role or deactivating a user cancels it.** After auto-lock, closing and reopening the program asks for the password too.
+
+### Backups
+- **When PCs share data, one PC makes the daily backup** instead of every PC keeping its own copy. The first PC an Admin signs in on takes the job; change it with "Use this PC for daily backups" (Settings > Data & backups). Admins are told if those backups stop for three days.
+- **Copies already on the other PCs are removed once they are 30 days old**, as long as the backup PC is making backups.
+- **Backups can be protected with a password** ("Set backup password..."). Protected backups are encrypted and end in .msmbackup. The password can't be reset, so write it down.
+- **Restoring keeps the current backup PC and backup password**, and never brings back old saved sign-ins.
+
+### Roles
+- **Search only finds records the person's role can open.** Links from other pages, lists and windows follow the role too.
+- **A project's Financials tab and labor costs** show only for roles with the financial Overview or Job Profit page.
+- **Client balances, receivables, statements and invoices** show only for roles with those pages. Subcontractor tax IDs show only with the 1099 Report page.
+- **The Standard role no longer starts with Employees, Payroll Runs or the 1099 Report.** If you have changed the Standard role yourself, it stays as you set it.
+
 ## v0.40.0-beta — 2026-12-27
 
 ### View as another role

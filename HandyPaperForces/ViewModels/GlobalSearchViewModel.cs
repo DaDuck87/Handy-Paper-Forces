@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -25,23 +26,23 @@ public class GlobalSearchViewModel : ViewModelBase
     public void Search()
     {
         Results.Clear();
-        foreach (var h in SearchService.Find(SearchText))
+        foreach (var h in SearchService.Find(SearchText, Services.PageAccess.CanOpenRecord))
         {
             var hit = h;
             Action open = hit.Record switch
             {
-                Client c => () => new ClientEditWindow(c).ShowDialog(),
-                Vendor v => () => new VendorEditWindow(v).ShowDialog(),
-                Document d => () => new DocumentEditWindow(d.Type, d.Id).ShowDialog(),
-                WorkOrder w => () => new WorkOrderEditWindow(w.Id, null).ShowDialog(),
-                Project p => () => new ProjectEditWindow(p.Id).ShowDialog(),
-                PurchaseOrder o => () => new PurchaseOrderEditWindow(o.Id).ShowDialog(),
-                Rfq q => () => new RfqEditWindow(q.Id).ShowDialog(),
-                Rfi r => () => new RfiEditWindow(r).ShowDialog(),
-                Part pt => () => new PartEditWindow(pt.Id).ShowDialog(),
-                HousePart hp => () => new HousePartEditWindow(hp.Id).ShowDialog(),
-                Employee e => () => new EmployeeEditWindow(e).ShowDialog(),
-                Expense x => () => new ExpenseEditWindow(x).ShowDialog(),
+                Client c => () => new ClientEditWindow(c).ShowRecord(),
+                Vendor v => () => new VendorEditWindow(v).ShowRecord(),
+                Document d => () => new DocumentEditWindow(d.Type, d.Id).ShowRecord(),
+                WorkOrder w => () => new WorkOrderEditWindow(w.Id, null).ShowRecord(),
+                Project p => () => new ProjectEditWindow(p.Id).ShowRecord(),
+                PurchaseOrder o => () => new PurchaseOrderEditWindow(o.Id).ShowRecord(),
+                Rfq q => () => new RfqEditWindow(q.Id).ShowRecord(),
+                Rfi r => () => new RfiEditWindow(r).ShowRecord(),
+                Part pt => () => new PartEditWindow(pt.Id).ShowRecord(),
+                HousePart hp => () => new HousePartEditWindow(hp.Id).ShowRecord(),
+                Employee e => () => new EmployeeEditWindow(e).ShowRecord(),
+                Expense x => () => new ExpenseEditWindow(x).ShowRecord(),
                 _ => () => { },
             };
             Results.Add(new SearchResultRow { TypeLabel = hit.Kind, Title = hit.Title, Detail = hit.Detail, OpenAction = open });

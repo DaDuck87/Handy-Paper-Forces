@@ -41,8 +41,8 @@
             <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
 
             <CheckBox Content="1099 subcontractor" IsChecked="{Binding Is1099Subcontractor}" Margin="0,12,0,4"/>
-            <Label Content="Tax ID (SSN/EIN)"/>
-            <TextBox Text="{Binding TaxId, UpdateSourceTrigger=PropertyChanged}"/>
+            <Label x:Name="TaxIdLabel" Content="Tax ID (SSN/EIN)"/>
+            <TextBox x:Name="TaxIdBox" Text="{Binding TaxId, UpdateSourceTrigger=PropertyChanged}"/>
         </StackPanel>
         </ScrollViewer>
 

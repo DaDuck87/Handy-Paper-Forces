@@ -33,6 +33,17 @@ public class DataSettingsViewModel : ViewModelBase
     public RelayCommand ChangeBackupFolderCommand { get; }
     public string BackupFolderText => "Backup folder: " + BackupService.BackupsFolder;
 
+    // Which PC makes the daily backup (shared data only), and the backup password
+    public bool IsSharedData => BackupService.IsSharedData;
+    public string BackupPcText => BackupService.IsBackupPc ? "This PC makes the daily backup of your shared data."
+        : BackupService.BackupPc is { Length: > 0 } pc ? $"The daily backup of your shared data is made by {pc}." : "No PC makes the daily backup of your shared data yet.";
+    public string BackupPasswordText => BackupService.SavedKey != null
+        ? "New backups are protected with your backup password."
+        : "Backups aren't protected: anyone who gets a backup file can read it. Set a backup password to change that.";
+    public RelayCommand UseThisPcCommand { get; }
+    public RelayCommand SetBackupPasswordCommand { get; }
+    public RelayCommand RemoveBackupPasswordCommand { get; }
+
     // Backups list
     public ObservableCollection<DataMaintenanceService.BackupFile> Backups { get; } = new();
     private DataMaintenanceService.BackupFile? _selectedBackup;
@@ -70,6 +81,10 @@ public class DataSettingsViewModel : ViewModelBase
         ExportDataCommand = new RelayCommand(ExportData);
         ImportDataCommand = new RelayCommand(ImportData);
         BackupNowCommand = new RelayCommand(BackupNow);
+        UseThisPcCommand = new RelayCommand(UseThisPc, () => !BackupService.IsBackupPc);
+        SetBackupPasswordCommand = new RelayCommand(SetBackupPassword);
+        RemoveBackupPasswordCommand = new RelayCommand(RemoveBackupPassword, () => _protected);
+        _protected = BackupService.SavedKey != null;
         OpenBackupsFolderCommand = new RelayCommand(OpenBackupsFolder);
         ChangeBackupFolderCommand = new RelayCommand(ChangeBackupFolder);
     }
@@ -94,6 +109,59 @@ public class DataSettingsViewModel : ViewModelBase
         var ans = MessageBox.Show($"Automatic backups now go to:\n{BackupService.BackupsFolder}\n\nMake a backup there now?", "Backup folder",
             MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (ans == MessageBoxResult.Yes) BackupNow();
+    }
+
+    private bool _protected;
+
+    private void UseThisPc()
+    {
+        if (!CurrentSession.RequireAdmin("choose the backup PC")) return;
+        BackupService.UseThisPc();
+        OnPropertyChanged(nameof(BackupPcText));
+        BackupNow();
+    }
+
+    private void SetBackupPassword()
+    {
+        if (!CurrentSession.RequireAdmin("set the backup password")) return;
+        var win = new Views.BackupPasswordWindow(choosing: true) { Owner = Application.Current.MainWindow };
+        if (win.ShowDialog() != true) return;
+        BackupService.SetPassword(win.Password);
+        PasswordChanged();
+        MessageBox.Show("New backups are now protected.\n\nWrite the password down and keep it away from this PC. Without it, nobody can open these backups on another computer, and it can't be reset.\n\n" +
+            "Backups made before now are not protected. They are removed after 30 days, or you can delete them from the backups folder once a new one is made.",
+            "Backup password", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void RemoveBackupPassword()
+    {
+        if (!CurrentSession.RequireAdmin("remove the backup password")) return;
+        if (MessageBox.Show("Stop protecting new backups? Anyone who gets a backup file could then read it.\n\nBackups already protected still need their password.",
+                "Backup password", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        BackupService.SetPassword(null);
+        PasswordChanged();
+    }
+
+    private void PasswordChanged()
+    {
+        _protected = BackupService.SavedKey != null;
+        OnPropertyChanged(nameof(BackupPasswordText));
+    }
+
+    /// <summary>Stages a restore, asking for the backup password when the file needs one. False = cancelled.</summary>
+    private static bool Stage(string path)
+    {
+        string? password = null;
+        while (true)
+        {
+            try { DataMaintenanceService.RestoreBackup(path, password); return true; }
+            catch (BackupPasswordException ex)
+            {
+                var win = new Views.BackupPasswordWindow(choosing: false, message: ex.Message) { Owner = Application.Current.MainWindow };
+                if (win.ShowDialog() != true) return false;
+                password = win.Password;
+            }
+        }
     }
 
     private void ChangeFolder()
@@ -213,7 +281,7 @@ public class DataSettingsViewModel : ViewModelBase
         var dlg = new OpenFileDialog
         {
             Title = "Restore backup file",
-            Filter = "All backups (*.zip;*.json;*.db;*.sqlite)|*.zip;*.json;*.db;*.sqlite|This version's backup (*.zip)|*.zip|Earlier version's backup (*.json)|*.json|Database file (*.db;*.sqlite)|*.db;*.sqlite",
+            Filter = "All backups (*.zip;*.msmbackup;*.json;*.db;*.sqlite)|*.zip;*.msmbackup;*.json;*.db;*.sqlite|This version's backup (*.zip;*.msmbackup)|*.zip;*.msmbackup|Earlier version's backup (*.json)|*.json|Database file (*.db;*.sqlite)|*.db;*.sqlite",
         };
         if (DataMaintenanceService.LegacyBackupsFolder() is string old) dlg.InitialDirectory = old;
         if (dlg.ShowDialog() != true) return;
@@ -241,7 +309,7 @@ public class DataSettingsViewModel : ViewModelBase
             }
             else
             {
-                DataMaintenanceService.RestoreBackup(dlg.FileName);
+                if (!Stage(dlg.FileName)) return;
                 done = "The backup is ready to restore.";
             }
             MessageBox.Show(done + "\n\nMettle Shop Manager will now restart" + (ext == ".json" ? "." : " and finish restoring it."), "Restore backup", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -321,7 +389,7 @@ public class DataSettingsViewModel : ViewModelBase
 
         try
         {
-            DataMaintenanceService.RestoreBackup(SelectedBackup.Path);
+            if (!Stage(SelectedBackup.Path)) return;
             MessageBox.Show("Mettle Shop Manager will now restart and finish restoring the backup.", "Restore backup",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             DataMaintenanceService.RestartApp();

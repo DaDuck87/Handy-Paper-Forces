@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -43,14 +44,14 @@ public class HousePartsViewModel : ViewModelBase
     private void New()
     {
         var win = new HousePartEditWindow(null);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Edit()
     {
         if (Selected == null) return;
         var win = new HousePartEditWindow(Selected.Id);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Delete()

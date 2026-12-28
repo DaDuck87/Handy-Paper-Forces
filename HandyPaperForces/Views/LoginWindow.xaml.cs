@@ -81,9 +81,9 @@ public partial class LoginWindow : Window
         }
 
         if (RememberMeBox.IsChecked == true)
-            AppConfig.SetRememberedUserId(user.Id);
+            RememberedSignInService.Remember(user.Id);
         else
-            AppConfig.ClearRememberedUser();
+            RememberedSignInService.Forget();
 
         LoggedInUser = user;
         DialogResult = true;
