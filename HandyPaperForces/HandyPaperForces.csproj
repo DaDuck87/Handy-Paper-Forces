@@ -12,7 +12,7 @@
     <Description>Mettle Shop Manager</Description>
     <RootNamespace>HandyPaperForces</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>0.42.1</Version>
+    <Version>0.42.2</Version>
     <!-- Compiled ahead of time when published, so Windows doesn't have to compile the program at every start. -->
     <PublishReadyToRun>true</PublishReadyToRun>
     <!-- English only: leaves out a dozen folders of translated .NET messages. -->

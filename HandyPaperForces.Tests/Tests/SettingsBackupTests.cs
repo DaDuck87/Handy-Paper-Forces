@@ -210,12 +210,46 @@ public class SettingsBackupTests : TestDb
         Assert.True(Pos(@"xcopy ""C:\Temp\new\*"" ""C:\Program\HPF\update-new\""") < Pos(":wait"));   // the slow copy is done before the program closes
         Assert.DoesNotContain("xcopy", UpdateService.BuildScript(1234, @"C:\Program\HPF", null, "HandyPaperForces.exe", "start", "9.9.9", files)); // already in place
         Assert.True(Pos(":closed") < Pos(@"if not exist """ + files.Go + @""" goto cancelled"));       // closed without a go: nothing is installed
-        Assert.True(Pos("goto cancelled\r\nrem") < Pos("call :swap"));
+        Assert.True(Pos("goto cancelled\r\nif exist") < Pos("call :swap"));
         Pos(@"if exist ""C:\state\ok.txt"" goto done");
         Pos("if %n% geq 300 goto rollback");
         Pos("call :restore");
         Pos(@"> ""C:\state\fail.txt"" echo 9.9.9");
         Pos("$_.Path -eq 'C:\\Program\\HPF\\HandyPaperForces.exe'");     // only stops the copy in this folder
+    }
+
+    [Fact]
+    public void Update_with_few_changes_is_put_in_place_and_can_be_undone()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "hpf-inplace-" + Guid.NewGuid().ToString("N"));
+        string inst = Path.Combine(root, "inst"), fresh = Path.Combine(root, "new"), old = Path.Combine(root, "old"), zipPath = Path.Combine(root, "u.zip");
+        Directory.CreateDirectory(inst); Directory.CreateDirectory(old);
+        using (var z = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Create))
+            foreach (var (n, text) in new[] { ("a.dll", "same"), ("b.dll", "same"), ("c.dll", "same"), ("d.dll", "same"), ("HandyPaperForces.dll", "new"), ("extra.dll", "new") })
+            {
+                using (var w = new StreamWriter(z.CreateEntry(n).Open())) w.Write(text);
+                if (n != "extra.dll") File.WriteAllText(Path.Combine(inst, n), n[0] == 'H' ? "old" : text);
+            }
+        // Only what changed is unpacked; the other files aren't touched, or even linked.
+        Assert.True(UpdateService.Unpack(zipPath, fresh, inst, null, default).ChangesOnly);
+        var names = Directory.GetFiles(fresh).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(new[] { "HandyPaperForces.dll", "extra.dll" }, names);
+
+        string Own() => File.ReadAllText(Path.Combine(inst, "HandyPaperForces.dll"));
+        UpdateService.SwapIn(names, inst, fresh, old);
+        Assert.Equal("new", Own()); Assert.True(File.Exists(Path.Combine(inst, "extra.dll"))); Assert.Empty(Directory.GetFiles(fresh));
+        Assert.True(UpdateService.SwapBack(names, inst, fresh, old));
+        Assert.Equal("old", Own()); Assert.False(File.Exists(Path.Combine(inst, "extra.dll"))); Assert.Empty(Directory.GetFiles(old));
+        // Half done: one file swapped, one not.
+        UpdateService.SwapIn(names.Take(1).ToList(), inst, fresh, old);
+        Assert.True(UpdateService.SwapBack(names, inst, fresh, old));
+        Assert.Equal("old", Own()); Assert.Equal(2, Directory.GetFiles(fresh).Length);
+
+        // The helper then doesn't swap, but puts the previous files back if the program closes too early.
+        var s = UpdateService.BuildScript(1, @"C:\HPF", null, "HandyPaperForces.exe", "start", "9.9.9", new UpdateService.HelperFiles(@"C:\HPF", @"C:\Temp", "ok", "undone", "log"), inPlace: true);
+        Assert.DoesNotContain("call :swap", s);
+        Assert.Contains("call :restore", s[s.IndexOf("\n:cancelled", StringComparison.Ordinal)..s.IndexOf("\n:stuck", StringComparison.Ordinal)]);
+        Directory.Delete(root, true);
     }
 
     [Fact]
@@ -261,9 +295,9 @@ public class SettingsBackupTests : TestDb
         using (var z = System.IO.Compression.ZipFile.OpenRead(Path.Combine(root, "d.zip")))
         {
             File.SetLastWriteTime(own, z.Entries[0].LastWriteTime.LocalDateTime);
-            Assert.False(UpdateService.IsSameFile(own, z.Entries[0]));
-            Assert.True(UpdateService.IsSameFile(own, z.Entries[1]));
-            Assert.False(UpdateService.IsSameFile(Path.Combine(root, "missing.dll"), z.Entries[1]));
+            Assert.False(UpdateService.IsSameFile(new FileInfo(own), z.Entries[0]));
+            Assert.True(UpdateService.IsSameFile(new FileInfo(own), z.Entries[1]));
+            Assert.False(UpdateService.IsSameFile(new FileInfo(Path.Combine(root, "missing.dll")), z.Entries[1]));
         }
         Assert.Equal(0xCBF43926u, UpdateService.Crc32(new MemoryStream("123456789"u8.ToArray()))); // the published check value
         Directory.Delete(root, true);

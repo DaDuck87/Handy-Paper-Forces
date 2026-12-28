@@ -4,6 +4,11 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.42.2-beta — 2026-12-28
+
+- **Updates no longer go through every file.** Only the few that changed are touched. Before, all 268 were set up one by one before the update could be installed, even though only 4 were new.
+- **Shorter restart.** The new files are put in place and checked while the program is still open, so after it closes it only has to open again. If anything goes wrong, the previous files are put back.
+
 ## v0.42.1-beta — 2026-12-28
 
 - **Updates download only what changed,** usually about 5 MB instead of 79 MB. Every downloaded file is still checked before it is used. If that isn't possible, the whole update is downloaded as before.
