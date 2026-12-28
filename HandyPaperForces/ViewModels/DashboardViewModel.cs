@@ -148,9 +148,9 @@ public class DashboardViewModel : ViewModelBase
         var today = DateTime.Today;
 
         // Only document types the role can open (estimates, invoices, ...); none at all without those pages.
-        bool canDocs = Services.PageAccess.CanOpen("documents");
+        bool canDocs = Services.PageAccess.CanOpen("documents"), canEstimates = Services.PageAccess.CanOpenRecord("Estimate");
         var allDocs = db.Documents.Include(d => d.Items).Include(d => d.Payments).ToList()
-            .Where(d => canDocs || (d.Type == DocType.Invoice ? ShowInvoiceMoney : d.Type == DocType.Estimate ? Services.PageAccess.CanOpen("estimates") : false))
+            .Where(d => d.Type == DocType.Invoice ? ShowInvoiceMoney : d.Type == DocType.Estimate ? canEstimates : canDocs)
             .ToList();
         var allInvoices = allDocs.Where(d => d.Type == DocType.Invoice).ToList();
         var invoices = allInvoices.Where(d => d.Balance > 0).ToList();

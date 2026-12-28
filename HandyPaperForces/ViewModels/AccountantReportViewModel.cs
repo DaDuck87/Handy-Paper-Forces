@@ -12,7 +12,7 @@ namespace HandyPaperForces.ViewModels;
 /// <summary>
 /// A simple cash-basis P&amp;L for an accountant: revenue is PAYMENTS RECEIVED in the date range
 /// (not invoiced amounts -- what actually hit the bank), expenses are Expense entries by category
-/// plus payroll gross pay as its own category, for a date range.
+/// plus payroll gross pay as its own category (left out, and said so, for roles without Payroll Runs), for a date range.
 /// </summary>
 public class AccountantReportViewModel : ViewModelBase
 {
@@ -25,6 +25,9 @@ public class AccountantReportViewModel : ViewModelBase
     public decimal TotalRevenue { get; private set; }
     public decimal TotalExpenses { get; private set; }
     public decimal NetIncome => TotalRevenue - TotalExpenses;
+    public bool IncludesPayroll { get; } = PageAccess.CanSeePayroll;
+    public string ExpensesText => $"{AccountantReportPdfBuilder.ExpensesLabel(IncludesPayroll)}: {TotalExpenses:C}";
+    public string NetText => $"{AccountantReportPdfBuilder.NetLabel(IncludesPayroll)}: {NetIncome:C}";
 
     public ObservableCollection<AccountantCategoryRow> ExpensesByCategory { get; } = new();
 
@@ -59,7 +62,7 @@ public class AccountantReportViewModel : ViewModelBase
             .OrderByDescending(r => r.Total)
             .ToList();
 
-        var payrollTotal = db.PayrollRuns
+        var payrollTotal = !IncludesPayroll ? 0 : db.PayrollRuns
             .Include(r => r.Items)
             .Where(r => r.RunDate >= DateFrom.Date && r.RunDate <= DateTo.Date)
             .AsEnumerable()
@@ -76,13 +79,15 @@ public class AccountantReportViewModel : ViewModelBase
         OnPropertyChanged(nameof(TotalRevenue));
         OnPropertyChanged(nameof(TotalExpenses));
         OnPropertyChanged(nameof(NetIncome));
+        OnPropertyChanged(nameof(ExpensesText));
+        OnPropertyChanged(nameof(NetText));
     }
 
     private void ExportPdf()
     {
         try
         {
-            var path = AccountantReportPdfBuilder.Generate(DateFrom, DateTo, TotalRevenue, TotalExpenses, ExpensesByCategory);
+            var path = AccountantReportPdfBuilder.Generate(DateFrom, DateTo, TotalRevenue, TotalExpenses, ExpensesByCategory, IncludesPayroll);
             HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex)

@@ -375,7 +375,7 @@
             </Grid>
         </TabItem>
 
-        <TabItem Header="Crew time">
+        <TabItem x:Name="CrewTab" Header="Crew time">
             <Grid Margin="0,8,8,0">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <!-- Old app's Employee time panel on the project: add hours straight to the project. -->

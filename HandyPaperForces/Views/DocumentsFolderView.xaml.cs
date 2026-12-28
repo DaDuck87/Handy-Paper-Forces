@@ -21,6 +21,7 @@ public partial class DocumentsFolderView : UserControl
 {
     private record Leaf(string Text, string Search, Action Open);
 
+    private readonly bool _showInvoices = PageAccess.CanOpenRecord("Invoice");
     private List<Document> _docs = new();
     private List<WorkOrder> _wos = new();
     private List<Project> _projects = new();
@@ -31,13 +32,15 @@ public partial class DocumentsFolderView : UserControl
     public DocumentsFolderView()
     {
         InitializeComponent();
+        if (!_showInvoices) IntroText.Text = IntroText.Text.Replace("Every invoice, estimate", "Every estimate");
         Loaded += (_, _) => { LoadData(); Build(); };
     }
 
     private void LoadData()
     {
         using var db = new AppDbContext();
-        _docs = db.Documents.Include(d => d.Items).Include(d => d.Payments).Include(d => d.Client).AsNoTracking().ToList();
+        _docs = db.Documents.Include(d => d.Items).Include(d => d.Payments).Include(d => d.Client).AsNoTracking().ToList()
+            .Where(d => d.Type != DocType.Invoice || _showInvoices).ToList();
         _wos = db.WorkOrders.Include(w => w.Client).AsNoTracking().ToList();
         _projects = db.Projects.Include(p => p.Client).Include(p => p.Attachments).AsNoTracking().ToList();
         _pos = db.PurchaseOrders.Include(p => p.Items).Include(p => p.Vendor).AsNoTracking().ToList();
@@ -59,6 +62,7 @@ public partial class DocumentsFolderView : UserControl
 
         foreach (var (type, label) in new[] { (DocType.Invoice, "Invoices"), (DocType.Estimate, "Estimates") })
         {
+            if (type == DocType.Invoice && !_showInvoices) continue;
             var items = _docs.Where(d => d.Type == type).Select(d => (d, leaf: DocLeaf(d))).Where(x => !force || x.leaf.Search.Contains(q)).ToList();
             var groups = items.GroupBy(x => Cust(x.d), StringComparer.OrdinalIgnoreCase).OrderBy(g => g.Key).ToList();
             var owed = type == DocType.Invoice ? items.Sum(x => x.d.Balance) : 0;

@@ -39,7 +39,7 @@
                         </DataGrid>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <Border x:Name="JobsCard" Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock x:Name="JobsTitle" FontWeight="Bold" FontSize="15" Margin="0,0,0,6"/>
                         <DataGrid x:Name="JobsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">

@@ -75,7 +75,8 @@ public class ReportDef
 /// <summary>The original app's Reports tab: 10 yearly reports, each viewable and exportable as CSV.</summary>
 public static class ReportService
 {
-    public static List<ReportDef> Build(int year)
+    /// <summary>With payroll false, Profit &amp; Loss leaves payroll out and shows net cash before payroll.</summary>
+    public static List<ReportDef> Build(int year, bool payroll = true)
     {
         var f = FinanceData.Load();
         using var db = new AppDbContext();
@@ -111,13 +112,21 @@ public static class ReportService
         var mDed = miles.Sum(m => m.Miles * (m.RatePerMile > 0 ? m.RatePerMile : mRate));
         var setAside = Math.Max(0, netYear - mDed) * co.TaxSetAsidePct / 100m;
 
-        return new List<ReportDef>
-        {
-            new() { Id = "pl", Title = "Profit & Loss",
+        var pl = payroll
+            ? new ReportDef { Id = "pl", Title = "Profit & Loss",
                 Description = "Month-by-month income, expenses, payroll and net cash, with sales tax invoiced and collected.",
                 Head = new[] { "Month", "Invoiced", "Payments received", "Expenses", "Payroll (gross)", "Net cash", "Sales tax invoiced", "Sales tax collected" },
                 Rows = months.Select(r => new object?[] { r.Label, r.Issued, r.Paid, r.Spent, r.Pay, r.Net, r.Tax, r.TaxPaid }).ToList(),
-                MoneyCols = new[] { 1, 2, 3, 4, 5, 6, 7 }, SumCols = new[] { 1, 2, 3, 4, 5, 6, 7 } },
+                MoneyCols = new[] { 1, 2, 3, 4, 5, 6, 7 }, SumCols = new[] { 1, 2, 3, 4, 5, 6, 7 } }
+            : new ReportDef { Id = "pl", Title = "Profit & Loss",
+                Description = "Month-by-month income, expenses and net cash before payroll, with sales tax invoiced and collected.",
+                Head = new[] { "Month", "Invoiced", "Payments received", "Expenses", "Net before payroll", "Sales tax invoiced", "Sales tax collected" },
+                Rows = months.Select(r => new object?[] { r.Label, r.Issued, r.Paid, r.Spent, r.Paid - r.Spent, r.Tax, r.TaxPaid }).ToList(),
+                MoneyCols = new[] { 1, 2, 3, 4, 5, 6 }, SumCols = new[] { 1, 2, 3, 4, 5, 6 } };
+
+        return new List<ReportDef>
+        {
+            pl,
             new() { Id = "inv", Title = "Invoice Register",
                 Description = "Every invoice dated this year with subtotal, tax, total, amount paid and balance due.",
                 Head = new[] { "Invoice", "Date", "Client", "Status", "Subtotal", "Tax", "Total", "Paid", "Balance" },

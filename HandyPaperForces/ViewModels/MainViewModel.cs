@@ -102,7 +102,7 @@ public class MainViewModel : ViewModelBase
                 new HubItem("Clients", "Customer list, details, statements and receivables.", ShowClientsCommand, Page: "clients"),
                 new HubItem("Estimates", "Quotes for customers; convert to invoices or projects.", ShowEstimatesCommand, Page: "estimates"),
                 new HubItem("Invoices", "Bill customers, record payments, overdue reminders.", ShowInvoicesCommand, Page: "invoices"),
-                new HubItem("Documents (all folders)", "Every invoice, estimate, project form and work order, filed by client and project.", ShowDocumentsFolderCommand, Page: "documents"),
+                new HubItem("Documents (all folders)", PageAccess.CanOpenRecord("Invoice") ? "Every invoice, estimate, project form and work order, filed by client and project." : "Every estimate, project form and work order, filed by client and project.", ShowDocumentsFolderCommand, Page: "documents"),
                 new HubItem("Recurring invoices", "Invoices that repeat: how often, next date, stop or restart.", ShowRecurringCommand, Page: "recurring"),
                 new HubItem("RFQs", "Requests for quotes sent to vendors.", ShowRfqsCommand, Page: "rfqs"),
                 new HubItem("RFIs", "Requests for information and their answers.", ShowRfisCommand, Page: "rfis"),
@@ -144,7 +144,7 @@ public class MainViewModel : ViewModelBase
             "team" => ("Team", "Employees, time and user accounts.", new[]
             {
                 new HubItem("Employees", "Staff details, pay rates and emergency contacts.", ShowEmployeesCommand, Page: "employees"),
-                new HubItem("Time Clock", "Clock in and out on jobs; manual hours.", ShowTimeClockCommand, Page: "timeclock"),
+                new HubItem("Time Clock", PageAccess.CanManageTime ? "Clock in and out on jobs; everyone's hours." : "Clock in and out on jobs; your own hours.", ShowTimeClockCommand, Page: "timeclock"),
                 new HubItem("Users", "Who can sign in to the program.", ShowUsersCommand, AdminOnly: true),
                 new HubItem("Roles", "Name roles and choose which pages each one can open.", ShowRolesCommand, AdminOnly: true),
             }),
@@ -207,7 +207,7 @@ public class MainViewModel : ViewModelBase
     {
         var panel = new System.Windows.Controls.StackPanel();
         panel.Children.Add(new MySupervisorCard());
-        if (PageAccess.CanOpen("clockedin")) panel.Children.Add(new ClockedInList());
+        if (PageAccess.CanManageTime) panel.Children.Add(new ClockedInList());
         panel.Children.Add(new ContactList());
         return panel;
     }

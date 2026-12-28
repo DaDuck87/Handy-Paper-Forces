@@ -32,8 +32,8 @@
 
         <StackPanel Grid.Row="3" HorizontalAlignment="Right" Margin="0,12,0,0">
             <TextBlock Text="{Binding TotalRevenue, StringFormat=Revenue (payments received): {0:C}}" FontWeight="Bold"/>
-            <TextBlock Text="{Binding TotalExpenses, StringFormat=Total expenses: {0:C}}" FontWeight="Bold"/>
-            <TextBlock Text="{Binding NetIncome, StringFormat=Net income: {0:C}}" FontSize="18" FontWeight="Bold"
+            <TextBlock Text="{Binding ExpensesText}" FontWeight="Bold"/>
+            <TextBlock Text="{Binding NetText}" FontSize="18" FontWeight="Bold"
                        Foreground="{StaticResource AccentBrush}"/>
         </StackPanel>
     </Grid>

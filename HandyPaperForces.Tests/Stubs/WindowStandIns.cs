@@ -8,9 +8,12 @@ namespace HandyPaperForces.Services
 {
     public static class CurrentSession
     {
-        public static User? CurrentUser { get; set; }
-        public static bool IsAdmin => CurrentUser?.Role == "Admin";
-        public static string EffectiveRole => CurrentUser?.Role ?? "";
+        private static User? _currentUser;
+        public static User? CurrentUser { get => _currentUser; set { _currentUser = value; ViewAsRole = null; } }
+        public static string? ViewAsRole { get; private set; }
+        public static void SetViewAs(string? role) { ViewAsRole = CurrentUser?.Role == "Admin" && role != "Admin" ? role : null; PageAccess.Reset(); }
+        public static bool IsAdmin => EffectiveRole == "Admin";
+        public static string EffectiveRole => ViewAsRole ?? CurrentUser?.Role ?? "";
         /// <summary>Same rule as the real one (role re-read from the database), without the message box.</summary>
         public static bool RequireAdmin(string action, bool quiet = false)
         {

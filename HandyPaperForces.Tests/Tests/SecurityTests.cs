@@ -201,10 +201,11 @@ public class SecurityTests : TestDb
     }
 
     // ---- Roles ----
-    private void SignInAs(string pages)
+    private void SignInAs(string pages, bool manager = false)
     {
         using (var db = Db()) { db.AppRoles.Add(new AppRole { Name = "Limited", Pages = pages }); db.SaveChanges(); }
         CurrentSession.CurrentUser = AddUser("Shop", "Limited");
+        CurrentSession.CurrentUser.IsManager = manager;
         PageAccess.Reset();
     }
 
@@ -256,36 +257,114 @@ public class SecurityTests : TestDb
     }
 
     [Theory]
-    [InlineData("reports", "pl")]
-    [InlineData("reports,payrollruns", "pl,pr")]
-    [InlineData("reports,report1099", "pl,sub")]
-    [InlineData("reports,jobprofit", "pl,lab")]
-    public void Reports_about_pay_contractors_and_labor_cost_follow_the_role(string pages, string open)
+    [InlineData("reports", "pl", false)]
+    [InlineData("reports,payrollruns", "pl,pr,tp", false)]
+    [InlineData("reports,report1099", "pl,sub", false)]
+    [InlineData("reports,jobprofit", "pl", false)]
+    [InlineData("reports", "pl", true)]
+    [InlineData("reports,jobprofit", "pl,lab", true)]
+    public void Reports_about_pay_contractors_and_labor_cost_follow_the_role(string pages, string open, bool manager)
     {
-        SignInAs(pages);
+        SignInAs(pages, manager);
         var may = open.Split(',');
         Assert.True(PageAccess.CanSeeReport("pl"));
-        foreach (var id in new[] { "pr", "sub", "lab" }) Assert.Equal(may.Contains(id), PageAccess.CanSeeReport(id));
+        foreach (var id in new[] { "pr", "sub", "lab", "tp" }) Assert.Equal(may.Contains(id), PageAccess.CanSeeReport(id));
         // The gated ids are real reports, so a renamed report can't slip past the check.
         var ids = ReportService.Build(DateTime.Today.Year).Select(r => r.Id).ToList();
-        foreach (var id in new[] { "pr", "sub", "lab" }) Assert.Contains(id, ids);
+        foreach (var id in new[] { "pr", "sub", "lab", "tp" }) Assert.Contains(id, ids);
     }
 
     [Fact]
-    public void Documents_opens_invoices_but_doesnt_make_new_ones()
+    public void Documents_doesnt_open_invoices()
     {
         SignInAs("clients,estimates,documents,projects,timeclock");
-        Assert.True(PageAccess.CanOpenRecord("Invoice"));
+        Assert.False(PageAccess.CanOpenRecord("Invoice"));
+        Assert.False(PageAccess.CanSeeReceivables);
         Assert.False(PageAccess.CanCreateInvoices);
+        Assert.True(PageAccess.CanOpenRecord("Estimate"));
+        Assert.True(PageAccess.CanOpenRecord("Work Order"));
         Assert.True(PageAccess.CanCreateEstimates);
-        Assert.True(PageAccess.CanOpenDocumentFolders);
+        Assert.False(PageAccess.CanOpenDocumentFolders);    // those folders hold invoice PDFs too
         Assert.False(PageAccess.CanSeeLaborCost);
+    }
+
+    [Theory]
+    [InlineData("timeclock,employees,workorders,projects", false)]
+    [InlineData("timeclock", true)]
+    public void Only_managers_work_with_other_peoples_time(string pages, bool manager)
+    {
+        SignInAs(pages, manager);
+        Assert.True(PageAccess.CanOpen("timeclock"));
+        Assert.Equal(manager, PageAccess.CanManageTime);
+        Assert.Equal(manager, PageAccess.CanOpenRecord("Time Clock Entry"));
+    }
+
+    [Fact]
+    public void View_as_a_role_shows_it_without_manager()
+    {
+        using (var db = Db()) { db.AppRoles.Add(new AppRole { Name = "Limited", Pages = "timeclock" }); db.SaveChanges(); }
+        var owner = AddUser("Owner"); owner.IsManager = true;
+        CurrentSession.CurrentUser = owner; PageAccess.Reset();
+        CurrentSession.SetViewAs("Limited");
+        Assert.False(PageAccess.CanManageTime);
+        CurrentSession.SetViewAs(null);
+        Assert.True(PageAccess.CanManageTime);
+    }
+
+    [Fact]
+    public void Upgrading_adds_the_manager_box_unticked_and_keeps_everything_else()
+    {
+        var steps = Db().Database.GetMigrations().ToList();
+        var before = steps[steps.FindIndex(m => m.EndsWith("UserIsManager")) - 1];
+        using var db = Db();
+        db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().Migrate(before);
+        db.Database.ExecuteSqlRaw("INSERT INTO Users (Username, PasswordHash, Role, Active, CreatedAt, FailedLogins) VALUES ('Pat', 'hash', 'Standard', 1, '2026-01-02 03:04:05', 2)");
+        db.Database.Migrate();
+        var u = db.Users.AsNoTracking().Single(x => x.Username == "Pat");
+        Assert.False(u.IsManager);
+        Assert.Equal(("hash", "Standard", true, 2, new DateTime(2026, 1, 2, 3, 4, 5)), (u.PasswordHash, u.Role, u.Active, u.FailedLogins, u.CreatedAt));
+    }
+
+    [Fact]
+    public void Admin_always_manages_time_and_sees_payroll()
+    {
+        CurrentSession.CurrentUser = AddUser("Owner"); PageAccess.Reset();
+        Assert.True(PageAccess.CanManageTime);
+        Assert.True(PageAccess.CanSeePayroll);
+    }
+
+    [Fact]
+    public void Standard_doesnt_manage_time_or_see_payroll_totals()
+    {
+        CurrentSession.CurrentUser = AddUser("Shop", "Standard"); PageAccess.Reset();
+        Assert.False(PageAccess.CanManageTime);
+        Assert.False(PageAccess.CanSeePayroll);
+        Assert.True(PageAccess.CanOpen("financeoverview"));
+    }
+
+    [Fact]
+    public void Profit_and_loss_without_payroll_gives_no_payroll_away()
+    {
+        using (var db = Db())
+        {
+            var run = new PayrollRun { RunDate = new DateTime(2026, 3, 6), PeriodStart = new DateTime(2026, 3, 1), PeriodEnd = new DateTime(2026, 3, 6) };
+            run.Items.Add(new PayrollRunItem { Employee = new Employee { Name = "Pat" }, EmployeeName = "Pat", RegularHours = 10, HourlyRate = 77.77m });
+            db.PayrollRuns.Add(run);
+            db.Expenses.Add(new Expense { Date = new DateTime(2026, 3, 2), Amount = 100m, Category = "Fuel" });
+            db.SaveChanges();
+        }
+        static ReportDef Pl(bool payroll) => ReportService.Build(2026, payroll).Single(r => r.Id == "pl");
+        Assert.Contains("777.70", Pl(true).ToCsv());
+        var csv = Pl(false).ToCsv();
+        Assert.DoesNotContain("777.70", csv); Assert.DoesNotContain("877.70", csv);
+        Assert.DoesNotContain("Payroll (gross)", csv);
+        Assert.Equal(-100m, Pl(false).Totals()![4]);
     }
 
     [Fact]
     public void Document_folders_stay_closed_without_the_documents_page()
     {
-        SignInAs("projects,workorders,timeclock");
+        SignInAs("projects,workorders,timeclock,invoices");
         Assert.False(PageAccess.CanOpenDocumentFolders);
     }
 
@@ -296,7 +375,7 @@ public class SecurityTests : TestDb
         var before = steps[steps.FindIndex(m => m.EndsWith("SignInAndBackupSafety")) - 1];
         using var db = Db();
         db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().Migrate(before);
-        var pages = edited ? "employees,clients" : string.Join(",", PageAccess.All.Select(p => p.Key).Where(k => k != "clockedin"));
+        var pages = edited ? "employees,clients" : string.Join(",", PageAccess.All.Select(p => p.Key));
         db.Database.ExecuteSqlRaw("UPDATE AppRoles SET Pages = {0} WHERE Name = 'Standard'", pages);
         db.Database.Migrate();
         var now = PageAccess.Split(db.AppRoles.AsNoTracking().Single(r => r.Name == "Standard").Pages);

@@ -49,7 +49,6 @@ public static class PageAccess
         new("report1099", "1099 Report", "Financial"),
         new("employees", "Employees", "Team"),
         new("timeclock", "Time Clock", "Team"),
-        new("clockedin", "Who's clocked in (list on the Team page)", "Team"),
         new("settings", "Settings (theme and auto-lock; company settings are Admin only)", "Settings"),
         new("search", "Search (finds records on every page)", "Other"),
     };
@@ -75,7 +74,7 @@ public static class PageAccess
     {
         ["Client"] = new[] { "clients" },
         ["Vendor"] = new[] { "vendors" },
-        ["Invoice"] = new[] { "invoices", "documents", "recurring" },
+        ["Invoice"] = new[] { "invoices", "recurring" },
         ["Estimate"] = new[] { "estimates", "documents" },
         ["Work Order"] = new[] { "workorders", "documents" },
         ["Project"] = new[] { "projects", "schedule", "documents" },
@@ -91,12 +90,11 @@ public static class PageAccess
         ["Time Estimate"] = new[] { "timeestimates" },
         ["Payroll Run"] = new[] { "payrollruns" },
         ["Mileage"] = new[] { "mileage" },
-        ["Time Clock Entry"] = new[] { "timeclock" },
     };
 
     /// <summary>May the signed-in person open this kind of record, wherever the link to it is?</summary>
     public static bool CanOpenRecord(string kind) =>
-        CurrentSession.IsAdmin || (RecordPages.TryGetValue(kind, out var pages) && pages.Any(CanOpen));
+        CurrentSession.IsAdmin || (kind == "Time Clock Entry" ? CanManageTime : RecordPages.TryGetValue(kind, out var pages) && pages.Any(CanOpen));
 
     /// <summary>What clients owe: for roles that have invoices or AR aging.</summary>
     public static bool CanSeeReceivables => CanOpenRecord("Invoice") || CanOpen("araging");
@@ -106,24 +104,30 @@ public static class PageAccess
     public static bool CanSeeProjectPrice => CanSeeProjectMoney || CanOpenRecord("Estimate") || CanOpenRecord("Invoice");
     /// <summary>Job labor rates and labor cost, wherever hours are listed: same roles as a project's labor cost.</summary>
     public static bool CanSeeLaborCost => CanSeeProjectMoney;
-    /// <summary>Making a new invoice or estimate needs that page itself; Documents only lets a role open the ones there are.</summary>
+    /// <summary>See, add, edit and delete other people's hours: Admin, and users ticked as Manager under Team &gt; Users
+    /// (whatever their role). Everyone else sees and clocks only their own time. "View as" shows a role, so no manager.</summary>
+    public static bool CanManageTime => CurrentSession.IsAdmin || (CurrentSession.ViewAsRole == null && CurrentSession.CurrentUser?.IsManager == true);
+    /// <summary>What payroll costs, totals included: only roles that have Payroll Runs.</summary>
+    public static bool CanSeePayroll => CanOpen("payrollruns");
+    /// <summary>Making a new invoice or estimate needs that page itself.</summary>
     public static bool CanCreateInvoices => CanOpen("invoices");
     public static bool CanCreateEstimates => CanOpen("estimates");
-    /// <summary>The saved-PDF folders in File Explorer hold every kind of document, so they follow Documents (all folders).</summary>
-    public static bool CanOpenDocumentFolders => CanOpen("documents");
-    /// <summary>May the role see this report (ReportDef.Id) on the Reports page? Pay needs Payroll Runs, 1099 needs the 1099 Report.</summary>
+    /// <summary>The saved-PDF folders in File Explorer hold every kind of document, invoices included, so they need Documents and Invoices.</summary>
+    public static bool CanOpenDocumentFolders => CanOpen("documents") && CanOpen("invoices");
+    /// <summary>May the role see this report (ReportDef.Id) on the Reports page? Pay needs Payroll Runs, 1099 needs the 1099 Report,
+    /// and Labor Hours lists everyone's time.</summary>
     public static bool CanSeeReport(string id) => id switch
     {
-        "pr" => CanOpen("payrollruns"),
+        "pr" or "tp" => CanSeePayroll,    // Tax Planning works from net cash after payroll
         "sub" => CanOpen("report1099"),
-        "lab" => CanSeeLaborCost,
+        "lab" => CanSeeLaborCost && CanManageTime,
         _ => true,
     };
     /// <summary>Subcontractors' tax IDs (SSN or EIN).</summary>
     public static bool CanSeeTaxIds => CanOpen("report1099");
 
     /// <summary>Pages a new Standard role doesn't get: pay, payroll and tax IDs. An Admin can tick them under Team > Roles.</summary>
-    private static readonly HashSet<string> NotStandard = new() { "clockedin", "payrollruns", "report1099", "employees" };
+    private static readonly HashSet<string> NotStandard = new() { "payrollruns", "report1099", "employees" };
 
     public const string AdminRole = "Admin";
     public const string StandardRole = "Standard";

@@ -22,6 +22,7 @@ public partial class ProjectEditWindow : Window
         if (!_showMoney)
             FinancialsTab.Visibility = ActualsPanel.Visibility = CrewTotalCostColumn.Visibility = CrewRateColumn.Visibility = CrewCostColumn.Visibility = Visibility.Collapsed;
 
+        if (!HandyPaperForces.Services.PageAccess.CanManageTime) CrewTab.Visibility = Visibility.Collapsed;
         if (!HandyPaperForces.Services.PageAccess.CanOpenDocumentFolders) FolderButton.Visibility = Visibility.Collapsed;
         if (!HandyPaperForces.Services.PageAccess.CanSeeProjectPrice)
             EstimateTab.Visibility = ContractPanel.Visibility = Visibility.Collapsed;
@@ -188,6 +189,7 @@ public partial class ProjectEditWindow : Window
 
     private void AddTime_Click(object sender, RoutedEventArgs e)
     {
+        if (!HandyPaperForces.Services.PageAccess.CanManageTime) return;
         if (!_vm.IsSaved) { MessageBox.Show(this, "Save this project first, then you can add employee time to it.", "Add time"); return; }
         if (TimeEmployeeBox.SelectedItem is not HandyPaperForces.Models.Employee emp ||
             !decimal.TryParse(TimeHoursBox.Text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var h) || h <= 0)

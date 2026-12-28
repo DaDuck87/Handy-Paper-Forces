@@ -13,8 +13,11 @@ namespace HandyPaperForces.Services;
 
 public static class AccountantReportPdfBuilder
 {
+    public static string ExpensesLabel(bool payroll) => payroll ? "Total expenses" : "Total expenses (payroll not included)";
+    public static string NetLabel(bool payroll) => payroll ? "Net income" : "Net income before payroll";
+
     public static string Generate(DateTime from, DateTime to, decimal totalRevenue, decimal totalExpenses,
-        IEnumerable<AccountantCategoryRow> expensesByCategory)
+        IEnumerable<AccountantCategoryRow> expensesByCategory, bool includesPayroll = true)
     {
         var fileName = $"AccountantReport-{from:yyyyMMdd}-{to:yyyyMMdd}.pdf";
         var path = DocumentPdfBuilder.WritablePath(Path.Combine(AppDbContext.PdfFolder, fileName));
@@ -34,8 +37,8 @@ public static class AccountantReportPdfBuilder
                     Paper.ReportTable(col, new[] { "Item", "Amount" }, new[]
                     {
                         new[] { "Revenue (payments received)", totalRevenue.ToString("C") },
-                        new[] { "Total expenses", totalExpenses.ToString("C") },
-                    }, new[] { "Net income", (totalRevenue - totalExpenses).ToString("C") }, new[] { false, true }, new[] { 3f, 1.5f });
+                        new[] { ExpensesLabel(includesPayroll), totalExpenses.ToString("C") },
+                    }, new[] { NetLabel(includesPayroll), (totalRevenue - totalExpenses).ToString("C") }, new[] { false, true }, new[] { 3f, 1.5f });
                     col.Item().PaddingTop(18).PaddingBottom(6).Text("Expenses by category").FontSize(12).Bold();
                     var rows = expensesByCategory.ToList();
                     Paper.ReportTable(col, new[] { "Category", "Total" }, rows.Select(r => new[] { r.Category, r.Total.ToString("C") }),

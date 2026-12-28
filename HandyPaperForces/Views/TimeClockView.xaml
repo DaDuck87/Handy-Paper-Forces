@@ -21,7 +21,7 @@
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0"><Label Content="Employee"/><ComboBox ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}" DisplayMemberPath="Name"/></StackPanel>
+                        <StackPanel Grid.Column="0"><Label Content="Employee"/><ComboBox IsEnabled="{Binding CanManage}" ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}" DisplayMemberPath="Name"/></StackPanel>
                         <StackPanel Grid.Column="2"><Label Content="Job (work order or project)"/><ComboBox ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}"/></StackPanel>
                         <WrapPanel Grid.Column="3"  VerticalAlignment="Bottom" Margin="12,0,0,8">
                             <Button Content="Clock in" Command="{Binding ClockInCommand}" Style="{StaticResource AccentButton}"/>
@@ -29,6 +29,7 @@
                         </WrapPanel>
                     </Grid>
                     <TextBlock Text="{Binding SelectedEmployeeStatus}" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="ManualPanel">
                     <TextBlock Text="Add hours manually" FontWeight="Bold" Margin="0,10,0,0"/>
                     <StackPanel Orientation="Horizontal">
                         <StackPanel Width="160"><Label Content="Date"/><DatePicker SelectedDate="{Binding ManualDate}"/></StackPanel>
@@ -36,6 +37,7 @@
                         <Button Content="Add hours" Command="{Binding AddManualCommand}" VerticalAlignment="Bottom" Margin="10,0,0,8"/>
                     </StackPanel>
                     <TextBlock Text="Hours go to the employee and job chosen above." Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 
@@ -49,7 +51,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="JOB" Binding="{Binding Job}" Width="2*"/>
                                 <DataGridTextColumn Header="PROJECT" Binding="{Binding Project}" Width="1.2*"/>
-                                <DataGridTextColumn Header="EMPLOYEES" Binding="{Binding People}" Width="0.7*"/>
+                                <DataGridTextColumn x:Name="PeopleColumn" Header="EMPLOYEES" Binding="{Binding People}" Width="0.7*"/>
                                 <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.6*"/>
                                 <DataGridTextColumn x:Name="JobCostColumn" Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="0.8*"/>
                             </DataGrid.Columns>
@@ -67,7 +69,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,6">
-                        <WrapPanel DockPanel.Dock="Right" >
+                        <WrapPanel x:Name="LogButtons" DockPanel.Dock="Right">
                             <Button Content="Clock out selected" Command="{Binding ClockOutSelectedCommand}"/>
                             <Button Content="Edit" Command="{Binding EditCommand}"/>
                             <Button Content="Delete" Command="{Binding DeleteCommand}" Background="#B4232D" Foreground="White" Margin="0"/>

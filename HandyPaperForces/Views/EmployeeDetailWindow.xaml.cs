@@ -42,7 +42,9 @@ public partial class EmployeeDetailWindow : Window
         Metrics.Children.Clear();
         var rate = e.PayType == "Salary" ? $"{e.SalaryPerPeriod:C} / pay period" : $"{e.HourlyRate:C} / hr";
         Metric(rate, $"{(string.IsNullOrWhiteSpace(e.Position) ? "Employee" : e.Position)} · {e.PayType}");
-        Metric($"{mine.Sum(t => t.Hours):0.00} h", $"Hours clocked in {year}");
+        bool showTime = PageAccess.CanManageTime || CurrentSession.CurrentUser?.EmployeeId == _id;
+        JobsCard.Visibility = showTime ? Visibility.Visible : Visibility.Collapsed;
+        if (showTime) Metric($"{mine.Sum(t => t.Hours):0.00} h", $"Hours clocked in {year}");
         Metric(pay.Where(i => i.PayrollRun!.RunDate.Year == year).Sum(i => i.GrossPay).ToString("C"), $"Gross pay in {year}");
 
         while (ContactPanel.Children.Count > 1) ContactPanel.Children.RemoveAt(1);

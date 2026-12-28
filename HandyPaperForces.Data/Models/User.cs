@@ -16,6 +16,9 @@ public class User
     public string Role { get; set; } = "Standard"; // Admin, Standard
     public bool Active { get; set; } = true;
 
+    // Managers see, add, edit and delete everyone's time. Set per person, on top of the role; Admin always can.
+    public bool IsManager { get; set; }
+
     public int? EmployeeId { get; set; }
     public Employee? Employee { get; set; }
 

@@ -21,6 +21,8 @@ public partial class ProjectMoneyView : UserControl
     public ProjectMoneyView()
     {
         InitializeComponent();
+        // The labor rows name each person and their hours; the labor total stays in the figures above.
+        if (!HandyPaperForces.Services.PageAccess.CanManageTime) { LaborBox.IsChecked = false; LaborBox.Visibility = Visibility.Collapsed; }
     }
 
     public void Show(ProjectFinance? f, string projectName)

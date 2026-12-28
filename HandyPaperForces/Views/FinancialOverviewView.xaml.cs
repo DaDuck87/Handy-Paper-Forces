@@ -12,6 +12,7 @@ namespace HandyPaperForces.Views;
 public partial class FinancialOverviewView : UserControl
 {
     private readonly FinanceData _data = FinanceData.Load();
+    private readonly bool _showPayroll = PageAccess.CanSeePayroll;
     private bool _ready;
 
     public FinancialOverviewView()
@@ -51,7 +52,7 @@ public partial class FinancialOverviewView : UserControl
         var issued = _data.Invoiced(y, m);
         var paid = _data.PaymentsReceived(y, m);
         var spent = _data.ExpensesIn(y, m);
-        var pay = _data.Payroll(y, m);
+        var pay = _showPayroll ? _data.Payroll(y, m) : 0;   // without it, net is labelled "before payroll" so it doesn't give payroll away
         var net = paid - spent - pay;
         var pct = _data.Company.TaxSetAsidePct;
 
@@ -60,17 +61,17 @@ public partial class FinancialOverviewView : UserControl
         AddMetric(paid.ToString("C"), "Payments received");
         AddMetric(_data.OutstandingReceivables.ToString("C"), "Outstanding receivables (all time)");
         AddMetric(spent.ToString("C"), "Expenses");
-        AddMetric(pay.ToString("C"), "Payroll (gross pay)");
-        AddMetric(net.ToString("C"), "Net cash after expenses & payroll");
+        if (_showPayroll) AddMetric(pay.ToString("C"), "Payroll (gross pay)");
+        AddMetric(net.ToString("C"), _showPayroll ? "Net cash after expenses & payroll" : "Net cash before payroll");
         AddMetric(_data.TaxInvoiced(y, m).ToString("C"), "Sales tax invoiced");
 
         while (IncomeCosts.Children.Count > 1) IncomeCosts.Children.RemoveAt(1);
         Row("Invoice total", issued);
         Row("Payments received", paid);
         Row("Business expenses", spent);
-        Row("Payroll (gross pay)", pay);
-        Row("Net cash", net, true);
-        IncomeCosts.Children.Add(new TextBlock
+        if (_showPayroll) Row("Payroll (gross pay)", pay);
+        Row(_showPayroll ? "Net cash" : "Net cash before payroll", net, true);
+        if (_showPayroll) IncomeCosts.Children.Add(new TextBlock
         {
             Text = $"Suggested tax set-aside ({pct:0.#}% of net): {Math.Max(0, net) * pct / 100m:C}",
             Foreground = (System.Windows.Media.Brush)FindResource("MutedBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0),
@@ -84,8 +85,8 @@ public partial class FinancialOverviewView : UserControl
             ("Invoiced", months.Select(t => _data.Invoiced(t.Year, t.Month)).ToList()),
             ("Payments received", months.Select(t => _data.PaymentsReceived(t.Year, t.Month)).ToList()),
             ("Expenses", months.Select(t => _data.ExpensesIn(t.Year, t.Month)).ToList()),
-            ("Payroll", months.Select(t => _data.Payroll(t.Year, t.Month)).ToList()),
         };
+        if (_showPayroll) TrendChart.Series.Add(("Payroll", months.Select(t => _data.Payroll(t.Year, t.Month)).ToList()));
         TrendChart.Render();
         ExpenseChart.Labels = labels;
         ExpenseChart.Series = new() { ("Expenses", months.Select(t => _data.ExpensesIn(t.Year, t.Month)).ToList()) };

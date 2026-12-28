@@ -101,7 +101,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}">
+                <Border x:Name="TimeCard" Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="Employee time" Style="{StaticResource H2}"/>
                         <TextBlock x:Name="LaborRatesLine" Text="{Binding LaborRatesText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,6"/>

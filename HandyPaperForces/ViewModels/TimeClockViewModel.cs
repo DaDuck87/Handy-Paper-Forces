@@ -34,6 +34,9 @@ public class JobHoursRow
 /// <summary>The old app's Time Clock: clock in against a job, add hours by hand, hours by job, last 7 days.</summary>
 public class TimeClockViewModel : ViewModelBase
 {
+    /// <summary>Managers and Admin work with everyone's time. Everyone else sees their own and clocks only themselves in and out.</summary>
+    public bool CanManage { get; } = PageAccess.CanManageTime;
+
     public ObservableCollection<Employee> Employees { get; } = new();
     private Employee? _selectedEmployee;
     public Employee? SelectedEmployee
@@ -55,7 +58,7 @@ public class TimeClockViewModel : ViewModelBase
     {
         get
         {
-            if (SelectedEmployee == null) return "";
+            if (SelectedEmployee == null) return CanManage ? "" : "Your sign-in isn't linked to an employee yet. Ask an Admin to link it under Team > Users.";
             using var db = new AppDbContext();
             var open = db.TimeClockEntries.Any(t => t.EmployeeId == SelectedEmployee.Id && t.ClockOut == null && t.ManualHours == null);
             return open ? "Currently clocked in" : "Currently clocked out";
@@ -82,17 +85,17 @@ public class TimeClockViewModel : ViewModelBase
     {
         ClockInCommand = new RelayCommand(ClockIn, () => SelectedEmployee != null && SelectedEmployeeStatus != "Currently clocked in");
         ClockOutCommand = new RelayCommand(ClockOut, () => SelectedEmployee != null && SelectedEmployeeStatus == "Currently clocked in");
-        AddManualCommand = new RelayCommand(AddManual, () => SelectedEmployee != null);
+        AddManualCommand = new RelayCommand(AddManual, () => CanManage && SelectedEmployee != null);
         ClockOutSelectedCommand = new RelayCommand(() =>
         {
-            if (Selected == null || !Selected.Entry.IsOpen) return;
+            if (!CanManage || Selected == null || !Selected.Entry.IsOpen) return;
             using var db = new AppDbContext();
             var t = db.TimeClockEntries.Find(Selected.Entry.Id);
             if (t != null) { t.ClockOut = DateTime.Now; db.SaveChanges(); }
             Reload();
-        }, () => Selected?.Entry.IsOpen == true);
-        EditCommand = new RelayCommand(Edit, () => Selected != null);
-        DeleteCommand = new RelayCommand(Delete, () => Selected != null);
+        }, () => CanManage && Selected?.Entry.IsOpen == true);
+        EditCommand = new RelayCommand(Edit, () => CanManage && Selected != null);
+        DeleteCommand = new RelayCommand(Delete, () => CanManage && Selected != null);
         Reload();
     }
 
@@ -101,7 +104,8 @@ public class TimeClockViewModel : ViewModelBase
         var keepEmp = SelectedEmployee?.Id;
         Employees.Clear(); Entries.Clear(); HoursByJob.Clear(); Jobs.Clear();
         using var db = new AppDbContext();
-        foreach (var e in db.Employees.Where(e => e.Active).OrderBy(e => e.Name).ToList()) Employees.Add(e);
+        var me = CurrentSession.CurrentUser?.EmployeeId;
+        foreach (var e in db.Employees.Where(e => e.Active && (CanManage || e.Id == me)).OrderBy(e => e.Name).ToList()) Employees.Add(e);
         _selectedEmployee = Employees.FirstOrDefault(e => e.Id == keepEmp) ?? Employees.FirstOrDefault();
         OnPropertyChanged(nameof(SelectedEmployee));
         foreach (var j in JobOption.Load(db)) Jobs.Add(j);
@@ -112,6 +116,7 @@ public class TimeClockViewModel : ViewModelBase
         var all = db.TimeClockEntries.Include(t => t.Employee).Include(t => t.Project)
             .Include(t => t.WorkOrder).ThenInclude(w => w!.Client).Include(t => t.WorkOrder).ThenInclude(w => w!.Project).ToList();
         var rates = LaborCostService.BuildRates(all, db.WorkOrders.ToList(), db.Companies.Find(1) ?? new Company());
+        if (!CanManage) all = all.Where(t => t.EmployeeId == me).ToList();   // after the rates, which depend on everyone's entries
         decimal Rate(TimeClockEntry t) => rates.TryGetValue(t.Id, out var r) ? r : 0;
 
         foreach (var t in all.OrderByDescending(t => t.ClockIn).Take(300))
@@ -172,6 +177,7 @@ public class TimeClockViewModel : ViewModelBase
 
     private void AddManual()
     {
+        if (!CanManage) return;
         if (SelectedEmployee == null || !decimal.TryParse(ManualHours, out var h) || h <= 0)
         {
             MessageBox.Show("Pick an employee and enter the hours.", "Add hours", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -190,14 +196,14 @@ public class TimeClockViewModel : ViewModelBase
 
     private void Edit()
     {
-        if (Selected == null) return;
+        if (!CanManage || Selected == null) return;
         var win = new TimeClockEntryEditWindow(Selected.Entry.Id);
         if (win.ShowRecord() == true) Reload();
     }
 
     private void Delete()
     {
-        if (Selected == null) return;
+        if (!CanManage || Selected == null) return;
         if (MessageBox.Show("Delete this time entry?", "Delete entry", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         using var db = new AppDbContext();
         var entity = db.TimeClockEntries.Find(Selected.Entry.Id);

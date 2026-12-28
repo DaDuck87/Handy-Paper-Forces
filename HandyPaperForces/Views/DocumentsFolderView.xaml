@@ -10,7 +10,7 @@
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" Text="Documents" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,4"/>
         <TextBlock Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
-                   Text="Every invoice, estimate, project form and work order, filed in folders by client (and by project). Double-click an item to open it. Type in the search box and the matching folders open on their own."/>
+                   x:Name="IntroText" Text="Every invoice, estimate, project form and work order, filed in folders by client (and by project). Double-click an item to open it. Type in the search box and the matching folders open on their own."/>
         <WrapPanel Grid.Row="2"  Margin="0,0,0,10">
             <TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource MutedBrush}"/>
             <TextBox x:Name="SearchBox" Width="320" TextChanged="SearchBox_TextChanged"/>

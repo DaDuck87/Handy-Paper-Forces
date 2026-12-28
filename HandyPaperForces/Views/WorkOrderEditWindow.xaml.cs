@@ -13,6 +13,7 @@ public partial class WorkOrderEditWindow : Window
         InitializeComponent();
         if (!Services.PageAccess.CanSeeLaborCost)
             LaborRatesLine.Visibility = TimeRateColumn.Visibility = TimeCostColumn.Visibility = Visibility.Collapsed;
+        if (!Services.PageAccess.CanManageTime) TimeCard.Visibility = Visibility.Collapsed;
         _vm = new WorkOrderEditViewModel(id, presetProjectId);
         if (presetScheduledDate != null) _vm.ScheduledDate = presetScheduledDate;
         DataContext = _vm;

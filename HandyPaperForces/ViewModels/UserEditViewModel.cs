@@ -30,7 +30,12 @@ public class UserEditViewModel : ViewModelBase
     }
 
     private string _role = "Standard";
-    public string Role { get => _role; set => Set(ref _role, value); }
+    public string Role { get => _role; set { Set(ref _role, value); OnPropertyChanged(nameof(CanSetManager)); } }
+
+    private bool _isManager;
+    public bool IsManager { get => _isManager; set => Set(ref _isManager, value); }
+    /// <summary>An Admin can already do everything a manager can, so the box doesn't apply.</summary>
+    public bool CanSetManager => Role != "Admin";
 
     private bool _active = true;
     public bool Active { get => _active; set => Set(ref _active, value); }
@@ -50,6 +55,7 @@ public class UserEditViewModel : ViewModelBase
 
         Username = user.Username;
         Role = string.IsNullOrWhiteSpace(user.Role) ? "Standard" : user.Role;
+        IsManager = user.IsManager;
         Active = user.Id == 0 ? true : user.Active;
         if (user.EmployeeId is int eid) _selectedEmployee = Employees.FirstOrDefault(e => e.Id == eid);
     }
@@ -93,6 +99,7 @@ public class UserEditViewModel : ViewModelBase
 
         entity.Username = Username.Trim();
         entity.Role = Role;
+        entity.IsManager = IsManager;
         entity.Active = Active;
         entity.EmployeeId = SelectedEmployee?.Id;
 

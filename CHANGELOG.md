@@ -6,10 +6,15 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ## v0.41.3-beta — 2026-12-28
 
+- **New Manager box on each user** (Team > Users, when adding or editing someone). It is on top of the person's role.
+- **Only managers and Admin can see, add, edit or delete other people's time.** Everyone else sees their own hours and clocks only themselves in and out, which needs the user to be linked to an employee. The list of who's clocked in follows the Manager box too, instead of a tick on the role. This covers the Time Clock, time on work orders and projects, the employee page and the Labor Hours by Job report.
+- **Payroll totals** show only for roles with the Payroll Runs page: on the financial Overview, Profit & Loss, Tax Planning and the Accountant Report. Other roles see net cash before payroll.
+- **Invoices open only for roles with the Invoices or Recurring invoices page.** Documents (all folders) no longer shows them to other roles.
 - **The Payroll Register report** shows only for roles with the Payroll Runs page, and the Subcontractors (1099) report only with the 1099 Report page.
-- **Labor rates and labor cost** on the Time Clock, on work orders and in the Labor Hours by Job report show only for roles with the financial Overview or Job Profit page. Hours still show for everyone.
-- **New invoices need the Invoices page, and new estimates the Estimates page.** Documents (all folders) still opens the ones already made.
-- **The "Documents folder" button** on projects and clients shows only for roles with Documents (all folders), because those folders hold invoices.
+- **Labor rates and labor cost** on the Time Clock, on work orders and in the Labor Hours by Job report show only for roles with the financial Overview or Job Profit page.
+- **New invoices need the Invoices page, and new estimates the Estimates page.**
+- **The "Documents folder" button** on projects and clients shows only for roles with both Documents (all folders) and Invoices, because those folders hold invoices.
+- **The first start upgrades the database** to store the Manager box, after making a backup. Older versions can't open it afterwards.
 - **Settings says what a role really gets there:** theme and auto-lock. Company settings are for Admins.
 
 ## v0.41.2-beta — 2026-12-28

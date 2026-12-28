@@ -106,8 +106,7 @@ public class LowStockList : SectionList
     }
 }
 
-/// <summary>Team landing page, under the tiles: who is clocked in right now. Admin only unless a role is given
-/// "Who's clocked in" under Team &gt; Roles.</summary>
+/// <summary>Team landing page, under the tiles: who is clocked in right now. Admin and managers only.</summary>
 public class ClockedInList : SectionList
 {
     private sealed record InRow(string Employee, DateTime Since, string Hours, string Job);

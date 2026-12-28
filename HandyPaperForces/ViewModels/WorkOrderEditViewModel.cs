@@ -256,7 +256,7 @@ public class WorkOrderEditViewModel : ViewModelBase
 
     private void AddTime()
     {
-        if (_id is not int woId) return;
+        if (!PageAccess.CanManageTime || _id is not int woId) return;
         if (TimeEmployee == null || !decimal.TryParse(TimeHours, out var h) || h <= 0)
         {
             MessageBox.Show("Pick an employee and enter the hours worked.", "Add time", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -275,7 +275,7 @@ public class WorkOrderEditViewModel : ViewModelBase
 
     private void DeleteTime()
     {
-        if (SelectedTime == null) return;
+        if (!PageAccess.CanManageTime || SelectedTime == null) return;
         if (MessageBox.Show("Delete this time entry?", "Employee time", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         using var db = new AppDbContext();
         var t = db.TimeClockEntries.Find(SelectedTime.Id);
