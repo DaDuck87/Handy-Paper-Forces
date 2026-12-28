@@ -4,6 +4,13 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.42.1-beta — 2026-12-28
+
+- **Updates download only what changed,** usually about 5 MB instead of 79 MB. Every downloaded file is still checked before it is used. If that isn't possible, the whole update is downloaded as before.
+- **Shorter restart during updates.** The files are swapped in one go instead of one at a time. In the update to 0.42.0 that step took over 2 minutes with the program closed.
+- **The update log also times the restart,** and Export diagnostics now includes how long the last start took.
+- **Export diagnostics opens in Downloads,** no longer in the backup folder.
+
 ## v0.42.0-beta — 2026-12-28
 
 - **Changes to recorded time wait for the financial team.** When a manager or Admin adds, edits or deletes someone's time, the recorded hours stay as they were, in payroll and job costs too, until the change is approved. This covers the Time Clock, work orders and projects. Clocking in and out, and changing only a note, need no approval.

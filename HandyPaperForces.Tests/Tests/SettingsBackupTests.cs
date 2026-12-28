@@ -238,6 +238,18 @@ public class SettingsBackupTests : TestDb
         UpdateService.Unpack(Zip("b.zip", "app.exe", "sub/b.dll"), Path.Combine(root, "b"), null, null, default);
         Assert.True(File.Exists(Path.Combine(root, "b", "app.exe")) && File.Exists(Path.Combine(root, "b", "sub", "b.dll")));
         Assert.Throws<InvalidDataException>(() => UpdateService.Unpack(Zip("c.zip", "app.exe", "../evil.txt"), Path.Combine(root, "c"), null, null, default));
+
+        static string Sha(string s) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(s))).ToLowerInvariant();
+        // Only the changed files are downloaded: then each one must match the release's list.
+        var list = UpdateService.ParseFileList($"{new string('a', 64)}  u.zip\n{Sha("app.exe")}  app.exe\r\n{Sha("sub/b.dll")}  sub/b.dll\n", new string('a', 64));
+        void UnpackChecked(string name) { using var z = System.IO.Compression.ZipFile.OpenRead(Path.Combine(root, "b.zip")); UpdateService.Unpack(z, Path.Combine(root, name), null, null, default, list); }
+        UnpackChecked("d");
+        Assert.True(File.Exists(Path.Combine(root, "d", "sub", "b.dll")));
+        list["sub/b.dll"] = new string('0', 64);
+        Assert.Throws<InvalidDataException>(() => UnpackChecked("e"));
+        list.Remove("sub/b.dll");
+        Assert.Throws<InvalidDataException>(() => UnpackChecked("f"));
+        Assert.Throws<InvalidDataException>(() => UpdateService.ParseFileList($"{new string('b', 64)}  u.zip\n{new string('c', 64)}  app.exe\n", new string('a', 64)));
         Assert.False(File.Exists(Path.Combine(root, "evil.txt")));
         // The program's own files count as unchanged only when their contents match, whatever their size and date say.
         var own = Path.Combine(root, "HandyPaperForces.dll"); File.WriteAllText(own, "version 1");

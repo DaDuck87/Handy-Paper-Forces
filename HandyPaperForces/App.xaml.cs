@@ -28,6 +28,8 @@ public partial class App : Application
         if (e.Args.Contains(UpdateService.StartCheckArgument))
         {
             using (var c = new SqliteConnection("Data Source=:memory:")) c.Open();
+            // Loaded here so that a virus scan of it happens now, not when the updated program opens.
+            System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(typeof(AppDbContext).Module.ModuleHandle);
             Environment.Exit(0);
         }
         Services.AppLifetime.Shutdown = () => Current.Shutdown();
@@ -404,7 +406,7 @@ public partial class App : Application
             sb.AppendLine($"Process start to first App code: {_preAppMs:0} ms (loading .NET and the program)");
             foreach (var (step, ms) in _marks) sb.AppendLine($"{ms,7} ms  {step}");
             sb.AppendLine($"{_clock.ElapsedMilliseconds,7} ms  total in App (login typing excluded)");
-            File.WriteAllText(Path.Combine(AppDbContext.DataFolder, "startup-times.txt"), sb.ToString());
+            File.WriteAllText(DiagnosticsService.StartupTimesFile, sb.ToString());
         }
         catch { }
     }

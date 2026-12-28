@@ -17,6 +17,9 @@ public static class DiagnosticsService
 {
     public static string LogFile => Path.Combine(AppDbContext.DataFolder, "error-log.txt");
 
+    /// <summary>How long each step of the last start took.</summary>
+    public static string StartupTimesFile => Path.Combine(AppDbContext.DataFolder, "startup-times.txt");
+
     public static string Build() => ErrorLog.Scrub(BuildRaw());
 
     private static string BuildRaw()
@@ -49,6 +52,9 @@ public static class DiagnosticsService
         sb.AppendLine("Last update:");
         try { sb.AppendLine(File.Exists(UpdateService.UpdateLogFile) ? File.ReadAllText(UpdateService.UpdateLogFile) : "(no update log yet)"); }
         catch { sb.AppendLine("(update log unreadable)"); }
+        sb.AppendLine("Last start:");
+        try { sb.AppendLine(File.Exists(StartupTimesFile) ? File.ReadAllText(StartupTimesFile) : "(no times yet)"); }
+        catch { sb.AppendLine("(start-up times unreadable)"); }
         sb.AppendLine("Recent log:");
         try
         {
@@ -61,12 +67,32 @@ public static class DiagnosticsService
 
     public static void Export(Window? owner)
     {
-        var dlg = new SaveFileDialog { Title = "Export diagnostics", FileName = "handy-paper-forces-diagnostics.txt", Filter = "Text file (*.txt)|*.txt" };
+        // Without a folder, Windows opens the one last used in this program, which is often the backup folder.
+        var dlg = new SaveFileDialog
+        {
+            Title = "Export diagnostics", FileName = "handy-paper-forces-diagnostics.txt", Filter = "Text file (*.txt)|*.txt",
+            InitialDirectory = DownloadsFolder(),
+        };
         if (dlg.ShowDialog(owner) != true) return;
         SafeFile.WriteText(dlg.FileName, Build());
         MessageBox.Show(owner!, $"Saved to {dlg.FileName}.\n\nSend this file along when you report a problem.", "Export diagnostics",
             MessageBoxButton.OK, MessageBoxImage.Information);
     }
+
+    /// <summary>The Downloads folder, also when it was moved; the Desktop if there is none.</summary>
+    private static string DownloadsFolder()
+    {
+        try
+        {
+            if (SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out var p) == 0 && Directory.Exists(p)) return p;
+        }
+        catch { }
+        return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token,
+        [MarshalAs(UnmanagedType.LPWStr)] out string path);
 
     public static void OpenLogsFolder()
     {

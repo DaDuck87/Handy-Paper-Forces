@@ -87,7 +87,7 @@ public partial class UpdateWindow : Window
             _running = false;
             CancelButton.IsEnabled = false;
             Show(new UpdateService.UpdateProgress(100, "Ready. Restarting..."));
-            await Task.Delay(1500); // long enough to see it reach 100%
+            await Task.Delay(500); // long enough to see it reach 100%
             try { update.Restart(); }
             catch { update.Cancel(); throw; }
         }

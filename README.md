@@ -66,9 +66,13 @@ dotnet run
 cd HandyPaperForces
 dotnet publish -r win-x64 --self-contained true -p:DebugType=none -c Release -o publish
 ```
-This produces `HandyPaperForces.exe` and its files in `publish/`, which run on any Windows machine with no prerequisites (the .NET runtime is included). Zip the contents of that folder for the release. Don't publish as a single file: "Check for updates" writes only the files that changed, so one big file makes every update slow.
+This produces `HandyPaperForces.exe` and its files in `publish/`, which run on any Windows machine with no prerequisites (the .NET runtime is included). Then, from the repository's main folder:
+```
+python3 installer/make_release.py HandyPaperForces/publish <the previous release's zip> MettleShopManager-vX.Y.Z-win-x64.zip
+```
+This makes the zip and `release-files.txt`. Commit `release-files.txt` with the version before making the release: "Check for updates" reads it at the release's tag to download and check only the files that changed. If it doesn't match the zip, the update still works but downloads everything.
 
-The zip must keep the files' dates: the updater uses size and date to see what changed (and checks the contents when a date differs).
+Don't publish as a single file: one big file makes every update slow. The zip keeps the files' dates: the updater uses size and date to see what changed (and checks the contents when a date differs).
 
 ## Running the automated tests
 

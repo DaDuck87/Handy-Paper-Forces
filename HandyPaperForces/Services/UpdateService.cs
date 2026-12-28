@@ -23,6 +23,7 @@ public static class UpdateService
     private const string Owner = "DaDuck87";
     private const string Repo = "Handy-Paper-Forces";
     private const string LatestReleaseApiUrl = "https://api.github.com/repos/" + Owner + "/" + Repo + "/releases/latest";
+    private const string FileListUrl = "https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/";
 
     public class UpdateInfo
     {
@@ -32,6 +33,8 @@ public static class UpdateService
         /// <summary>SHA-256 of the zip as published by GitHub for the release asset (lower-case hex).</summary>
         public string Sha256 { get; set; } = "";
         public long Size { get; set; }
+        /// <summary>The release's tag in the repository, e.g. v0.42.1-beta.</summary>
+        public string Tag { get; set; } = "";
     }
 
     /// <summary>The version baked into this build (from the csproj &lt;Version&gt;).</summary>
@@ -195,7 +198,7 @@ public static class UpdateService
         if (assetUrl == null || string.IsNullOrWhiteSpace(cleanTag) || !Version.TryParse(cleanTag, out _)) return null;
         if (!IsNewer(cleanTag, currentVersion)) return null;
 
-        return new UpdateInfo { Version = cleanTag, DownloadUrl = assetUrl, Notes = notes, Sha256 = ParseDigest(digest), Size = size };
+        return new UpdateInfo { Version = cleanTag, DownloadUrl = assetUrl, Notes = notes, Sha256 = ParseDigest(digest), Size = size, Tag = tag };
     }
 
     public static bool IsNewer(string latest, string current)
@@ -248,6 +251,7 @@ public static class UpdateService
         /// <summary>Closes the program; the waiting helper swaps the files and opens it again.</summary>
         public void Restart()
         {
+            Log("Closing the program");
             File.WriteAllText(GoFile, "go");
             AppLifetime.ShutdownForUpdate();
         }
@@ -282,46 +286,31 @@ public static class UpdateService
         Log($"Update from v{CurrentVersion} to v{info.Version}: downloading", start: true);
         try
         {
-            // 1. Download (0-50%)
-            var zipPath = Path.Combine(stagingDir, "update.zip");
-            Report(0, "Downloading...");
-            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) })
-            {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("HandyPaperForces-Updater");
-                using var resp = await http.GetAsync(info.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancel);
-                resp.EnsureSuccessStatusCode();
-                var total = resp.Content.Headers.ContentLength ?? info.Size;
-                await using var src = await resp.Content.ReadAsStreamAsync(cancel);
-                await using var dst = File.Create(zipPath);
-                var buffer = new byte[256 * 1024];
-                long done = 0;
-                for (int n; (n = await src.ReadAsync(buffer, cancel)) > 0;)
-                {
-                    await dst.WriteAsync(buffer.AsMemory(0, n), cancel);
-                    done += n;
-                    if (total > 0)
-                        Report(50.0 * Math.Min(1, (double)done / total), $"Downloading... {done / 1048576.0:0} of {total / 1048576.0:0} MB");
-                }
-            }
-
-            // 2. Genuine? (fingerprint and size published by GitHub for this exact release file)
-            Log("Downloaded. Checking it");
-            Report(50, "Checking the download is genuine...");
-            if (VerifyDownload(zipPath, info) is string bad)
-                throw new InvalidOperationException(bad);
-
-            // 3. Unpack (53-75%), straight into the program's folder so that nothing is written (and virus-scanned)
-            // twice. Installed somewhere that needs admin rights (e.g. Program Files)? Then it is unpacked in the
-            // temp folder, the helper runs elevated (Windows asks once) and copies it from there.
+            // Installed somewhere that needs admin rights (e.g. Program Files)? Then all of it is unpacked in the temp
+            // folder, and the helper runs elevated (Windows asks once) and copies it from there.
             var needsAdmin = !CanWrite(installDir);
             var sourceDir = needsAdmin ? Path.Combine(stagingDir, "extracted") : files.New;
             unpackedInPlace = !needsAdmin;
-            Log(needsAdmin ? "Checked. Unpacking in the temp folder" : "Checked. Unpacking in the program's folder");
-            Report(53, "Unpacking...");
-            ClearFolder(sourceDir, files.Same); // left by an update that was cancelled
-            // (Unpacked in place, files that didn't change are linked to the installed ones instead of written again.)
-            var linked = Unpack(zipPath, sourceDir, needsAdmin ? null : installDir, (done, total) =>
-                Report(53 + (needsAdmin ? 12 : 22) * (total > 0 ? (double)done / total : 1), $"Unpacking... {done / 1048576.0:0} of {total / 1048576.0:0} MB"), cancel);
+
+            // 1. Download only the files that changed, straight into the program's folder (0-75%).
+            List<string>? linked = null;
+            if (!needsAdmin)
+                try
+                {
+                    Report(0, "Downloading...");
+                    var expected = await DownloadFileList(info, cancel);
+                    ClearFolder(sourceDir, files.Same); // left by an update that was cancelled
+                    using var remote = new RemoteFile(info.DownloadUrl, info.Size, cancel);
+                    using var zip = new ZipArchive(remote, ZipArchiveMode.Read);
+                    linked = Unpack(zip, sourceDir, installDir, (done, total) =>
+                        Report(75.0 * (total > 0 ? (double)done / total : 1), $"Downloading... {done / 1048576.0:0} of {total / 1048576.0:0} MB"), cancel, expected);
+                    Log($"Downloaded and unpacked what changed ({remote.Received / 1048576.0:0.0} of {info.Size / 1048576.0:0} MB)");
+                }
+                catch (Exception ex) when (!cancel.IsCancellationRequested)
+                {
+                    Log("Couldn't download only what changed, so all of it is downloaded: " + ex.Message);
+                }
+            linked ??= await DownloadAll();
 
             var newExe = Path.Combine(sourceDir, exeName);
             if (!File.Exists(newExe))
@@ -346,17 +335,64 @@ public static class UpdateService
             // 5. Start the new version once without opening it (75-99%). This proves it runs on this PC, and gets
             // the virus scan of a program Windows hasn't seen before out of the way while this one is still open.
             Log($"Unpacked ({linked.Count} files unchanged). Test-starting the new version");
+            // The helper gets ready meanwhile; it does nothing until the program closes.
+            var helperReady = Task.CompletedTask;
+            if (!needsAdmin)
+            {
+                helperStarted = true;
+                helperReady = StartHelper(batPath, files, installDir, elevated: false, cancel);
+            }
             await Creep(TestStart(Path.Combine(files.New, exeName), cancel), 75, 99, "Checking that the new version starts. Windows may scan it first...");
-            Log("The new version starts");
+            Log("The new version starts. Getting ready to restart");
             if (!needsAdmin)
             {
                 RemoveLinks(linked, files.New, files.Same);
-                cancel.ThrowIfCancellationRequested();
-                helperStarted = true;
-                await StartHelper(batPath, files, installDir, elevated: false, cancel);
+                await helperReady;
             }
             cancel.ThrowIfCancellationRequested();
+            Log("Ready to restart");
             return prepared;
+
+            // The whole release: when the list of its files, or a part of the zip, can't be had.
+            async Task<List<string>> DownloadAll()
+            {
+                // Download (0-50%)
+                var zipPath = Path.Combine(stagingDir, "update.zip");
+                Report(0, "Downloading...");
+                using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) })
+                {
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("HandyPaperForces-Updater");
+                    using var resp = await http.GetAsync(info.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancel);
+                    resp.EnsureSuccessStatusCode();
+                    var total = resp.Content.Headers.ContentLength ?? info.Size;
+                    await using var src = await resp.Content.ReadAsStreamAsync(cancel);
+                    await using var dst = File.Create(zipPath);
+                    var buffer = new byte[256 * 1024];
+                    long done = 0;
+                    for (int n; (n = await src.ReadAsync(buffer, cancel)) > 0;)
+                    {
+                        await dst.WriteAsync(buffer.AsMemory(0, n), cancel);
+                        done += n;
+                        if (total > 0)
+                            Report(50.0 * Math.Min(1, (double)done / total), $"Downloading... {done / 1048576.0:0} of {total / 1048576.0:0} MB");
+                    }
+                }
+
+                // Genuine? (fingerprint and size published by GitHub for this exact release file)
+                Log("Downloaded. Checking it");
+                Report(50, "Checking the download is genuine...");
+                if (VerifyDownload(zipPath, info) is string bad)
+                    throw new InvalidOperationException(bad);
+
+                // Unpack (53-75%), straight into the program's folder where possible, so that nothing is written (and
+                // virus-scanned) twice.
+                Log(needsAdmin ? "Checked. Unpacking in the temp folder" : "Checked. Unpacking in the program's folder");
+                Report(53, "Unpacking...");
+                ClearFolder(sourceDir, files.Same); // left by an update that was cancelled
+                // (Unpacked in place, files that didn't change are linked to the installed ones instead of written again.)
+                return Unpack(zipPath, sourceDir, needsAdmin ? null : installDir, (done, total) =>
+                    Report(53 + (needsAdmin ? 12 : 22) * (total > 0 ? (double)done / total : 1), $"Unpacking... {done / 1048576.0:0} of {total / 1048576.0:0} MB"), cancel);
+            }
 
             // For steps that can't say how far they are: the bar keeps moving, slower and slower, until they finish.
             async Task Creep(Task work, double from, double to, string step)
@@ -395,6 +431,13 @@ public static class UpdateService
     public static List<string> Unpack(string zipPath, string folder, string? installedDir, Action<long, long>? report, CancellationToken cancel)
     {
         using var zip = ZipFile.OpenRead(zipPath);
+        return Unpack(zip, folder, installedDir, report, cancel, null);
+    }
+
+    /// <param name="expected">The SHA-256 each file must have (see ParseFileList), or null when the zip was checked as a whole.</param>
+    public static List<string> Unpack(ZipArchive zip, string folder, string? installedDir, Action<long, long>? report, CancellationToken cancel,
+        Dictionary<string, string>? expected)
+    {
         var entries = zip.Entries.Select(x => (Entry: x, Name: x.FullName.Replace('\\', '/'))).Where(x => !x.Name.EndsWith('/')).ToList();
         while (entries.Count > 0 && entries[0].Name.IndexOf('/') is var cut and > 0 &&
                entries.All(x => x.Name.StartsWith(entries[0].Name[..(cut + 1)], StringComparison.Ordinal)))
@@ -418,22 +461,106 @@ public static class UpdateService
 
         long total = write.Sum(x => x.Entry.Length), done = 0;
         var buffer = new byte[1024 * 1024];
-        foreach (var (entry, _, target) in write)
+        foreach (var (entry, name, target) in write)
         {
+            using var sha = expected == null ? null : IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             using (var src = entry.Open())
             using (var dst = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None, 1)) // buffered here already
                 for (int n; (n = src.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false)) > 0;)
                 {
                     cancel.ThrowIfCancellationRequested();
                     dst.Write(buffer, 0, n);
+                    sha?.AppendData(buffer, 0, n);
                     done += n;
                     report?.Invoke(done, total);
                 }
+            if (sha != null && (!expected!.TryGetValue(name, out var want) || Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant() != want))
+                throw new InvalidDataException($"{name} doesn't match the release's list of files.");
             File.SetLastWriteTime(target, entry.LastWriteTime.LocalDateTime);
         }
         static string Top(string name) => name.Contains('/') ? name[..name.IndexOf('/')] : "";
         var changedFolders = write.Select(x => Top(x.Name)).Where(x => x != "").ToHashSet(StringComparer.OrdinalIgnoreCase);
         return linked.Where(x => !changedFolders.Contains(Top(x.Name))).Select(x => x.Target).ToList();
+    }
+
+    /// <summary>The release's list of files with their SHA-256, from the repository at the release's tag. With it, single
+    /// files of the zip can be checked without downloading all of it.</summary>
+    private static async Task<Dictionary<string, string>> DownloadFileList(UpdateInfo info, CancellationToken cancel)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("HandyPaperForces-Updater");
+        return ParseFileList(await http.GetStringAsync(FileListUrl + Uri.EscapeDataString(info.Tag) + "/release-files.txt", cancel), info.Sha256);
+    }
+
+    /// <summary>Reads release-files.txt (made by installer/make_release.py): a line "SHA-256, two spaces, name" for the
+    /// zip and for each file in it. The first line must be the zip GitHub published (its own SHA-256 of it).</summary>
+    public static Dictionary<string, string> ParseFileList(string text, string zipSha256)
+    {
+        var lines = text.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split("  ", 2)).ToList();
+        if (zipSha256.Length != 64 || lines.Count < 2 || lines.Any(l => l.Length != 2 || l[0].Length != 64) || lines[0][0] != zipSha256)
+            throw new InvalidDataException("The list of files isn't for this release.");
+        return lines.Skip(1).ToDictionary(l => l[1], l => l[0], StringComparer.Ordinal);
+    }
+
+    /// <summary>A file on a web server, of which only the parts that are read are downloaded.</summary>
+    private sealed class RemoteFile : Stream
+    {
+        private const int Block = 2 * 1024 * 1024;
+        private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(5) };
+        private readonly Dictionary<long, byte[]> _blocks = new();
+        private readonly CancellationToken _cancel;
+        private readonly long _length;
+        private Uri _url;
+
+        public RemoteFile(string url, long length, CancellationToken cancel)
+        {
+            (_url, _length, _cancel) = (new Uri(url), length, cancel);
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("HandyPaperForces-Updater");
+        }
+
+        /// <summary>Bytes downloaded so far.</summary>
+        public long Received { get; private set; }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (Position >= _length || count == 0) return 0;
+            var number = Position / Block;
+            if (!_blocks.TryGetValue(number, out var block)) _blocks[number] = block = Fetch(number * Block);
+            var at = (int)(Position % Block);
+            var n = Math.Min(count, block.Length - at);
+            Array.Copy(block, at, buffer, offset, n);
+            Position += n;
+            return n;
+        }
+
+        private byte[] Fetch(long from)
+        {
+            var to = Math.Min(from + Block, _length) - 1;
+            using var request = new HttpRequestMessage(HttpMethod.Get, _url);
+            request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(from, to);
+            using var resp = _http.Send(request, HttpCompletionOption.ResponseHeadersRead, _cancel);
+            var range = resp.Content.Headers.ContentRange;
+            if (resp.StatusCode != System.Net.HttpStatusCode.PartialContent || range?.From != from || range.To != to || range.Length != _length)
+                throw new IOException($"The server didn't send the part that was asked for ({(int)resp.StatusCode}).");
+            _url = resp.RequestMessage?.RequestUri ?? _url; // where GitHub sent us: saves asking again for every part
+            var data = new byte[to - from + 1];
+            using var body = resp.Content.ReadAsStream(_cancel);
+            body.ReadExactly(data);
+            Received += data.Length;
+            return data;
+        }
+
+        public override long Position { get; set; }
+        public override long Length => _length;
+        public override long Seek(long offset, SeekOrigin origin) =>
+            Position = origin switch { SeekOrigin.Begin => offset, SeekOrigin.Current => Position + offset, _ => _length + offset };
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override void Flush() { }
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) { if (disposing) _http.Dispose(); base.Dispose(disposing); }
     }
 
     /// <summary>Same size and the same checksum. For .NET and library files the same time stamp will do (they keep the
@@ -644,6 +771,10 @@ if exist ""{f.StartedOk}"" del ""{f.StartedOk}""
 if exist ""{f.Old}"" rmdir /s /q ""{f.Old}""
 mkdir ""{f.Old}""
 if exist ""{f.Same}"" rmdir /s /q ""{f.Same}""
+rem ---- all the files in one go first: cmd reads this script again from disk (and a virus scanner checks it
+rem ---- again) for every line of a called label, which took half a second per file. What didn't move is retried ----
+for %%F in (""{f.New}\*"") do if exist ""{installDir}\%%~nxF"" move /y ""{installDir}\%%~nxF"" ""{f.Old}\"" > nul 2>&1
+for %%F in (""{f.New}\*"") do if not exist ""{installDir}\%%~nxF"" move /y ""{f.New}\%%~nxF"" ""{installDir}\"" > nul 2>&1
 for %%F in (""{f.New}\*"") do call :swap ""%%~nxF"" || goto rollback
 for /d %%F in (""{f.New}\*"") do call :swap ""%%~nxF"" || goto rollback
 >> ""{f.Log}"" echo %date% %time% Swapped. Opening the new version
@@ -668,6 +799,7 @@ goto check
 >> ""{f.Log}"" echo %date% %time% The new version didn't install or open. Putting the previous one back
 powershell -NoProfile -NonInteractive -Command ""Get-Process -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq '{psExe}' }} | Stop-Process -Force"" > nul 2>&1
 ping -n 3 127.0.0.1 > nul
+for %%F in (""{f.Old}\*"") do move /y ""{f.Old}\%%~nxF"" ""{installDir}\"" > nul 2>&1
 for %%F in (""{f.Old}\*"") do call :restore ""%%~nxF""
 for /d %%F in (""{f.Old}\*"") do call :restore ""%%~nxF""
 > ""{f.Undone}"" echo {version}
@@ -680,7 +812,9 @@ goto tidy
 goto tidy
 :cancelled
 >> ""{f.Log}"" echo %date% %time% Stopped before the restart. Nothing was installed
-goto tidy
+{(copyFrom == null ? $@"rem ---- the program removed the new files itself, and may be unpacking them again for a next try ----
+if exist ""{f.Cancel}"" exit /b 0
+" : "")}goto tidy
 :stuck
 >> ""{f.Log}"" echo %date% %time% The program couldn't be closed. Nothing was installed
 goto tidy
