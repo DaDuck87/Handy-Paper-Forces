@@ -23,7 +23,7 @@ public class DashboardViewModel : ViewModelBase
         ("invoiced", "Invoiced this month"), ("paid", "Payments received this month"), ("expenses", "Expenses this month"),
         ("ar", "Outstanding receivables"), ("overdue", "Overdue invoices"), ("lowstock", "Parts at/below reorder point"),
         ("workorders", "Open work orders"), ("purchaseorders", "Open purchase orders"), ("tax", "Tax set aside"),
-        ("reservations", "Open part reservations"),
+        ("reservations", "Open part reservations"), ("timeapprovals", "Time changes to approve"),
     };
     private System.Collections.Generic.HashSet<string> _hidden = new();
     private bool On(string key) => !_hidden.Contains(key);
@@ -38,6 +38,8 @@ public class DashboardViewModel : ViewModelBase
     public bool CardPurchaseOrders => ShowPurchaseOrders && On("purchaseorders");
     public bool CardTax => ShowTax && On("tax");
     public bool CardReservations => ShowReservations && On("reservations");
+    public bool CardTimeApprovals => Services.PageAccess.CanApproveTime && On("timeapprovals");
+    public int TimeChangesWaiting { get; private set; }
     public bool CanCustomize => Services.CurrentSession.IsAdmin;
     public bool ShowExpenses { get; } = Services.PageAccess.CanOpen("expenses");
     public bool ShowTax { get; } = Services.PageAccess.CanOpen("financeoverview");
@@ -167,9 +169,10 @@ public class DashboardViewModel : ViewModelBase
         BannerSubtitle = company != null && company.BannerSubtitle == "-" ? "" : Or(company?.BannerSubtitle, DefaultSubtitle);
         ShowBanner = company?.BannerHidden != true;
         foreach (var n in new[] { nameof(BannerLine1), nameof(BannerLine2), nameof(BannerSubtitle), nameof(ShowBanner) }) OnPropertyChanged(n);
+        TimeChangesWaiting = db.TimeChanges.Count(c => c.Status == TimeChange.Pending);
         _hidden = (company?.DashboardHidden ?? "").Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToHashSet();
         foreach (var n in new[] { nameof(CardInvoiced), nameof(CardPaid), nameof(CardExpenses), nameof(CardAR), nameof(CardOverdue), nameof(CardLowStock),
-                     nameof(CardWorkOrders), nameof(CardPurchaseOrders), nameof(CardTax), nameof(CardReservations) })
+                     nameof(CardWorkOrders), nameof(CardPurchaseOrders), nameof(CardTax), nameof(CardReservations), nameof(CardTimeApprovals), nameof(TimeChangesWaiting) })
             OnPropertyChanged(n);
         Overdue.Clear();
         foreach (var d in invoices.Where(d => d.IsOverdue).OrderBy(d => d.EffectiveDue)) Overdue.Add(d);

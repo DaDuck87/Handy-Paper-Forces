@@ -2249,6 +2249,120 @@ namespace HandyPaperForces.Data.Migrations
                     b.ToTable("TaskTemplates");
                 });
 
+            modelBuilder.Entity("HandyPaperForces.Models.TimeChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DecidedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DecidedByUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DecisionNote")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("EntryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NewClockIn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NewClockOut")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NewEmployee")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("NewEmployeeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NewJob")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("NewManualHours")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NewNotes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("NewProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("NewWorkOrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("OldClockIn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("OldClockOut")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OldEmployee")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("OldEmployeeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("OldJob")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("OldManualHours")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OldNotes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("OldProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("OldWorkOrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RequestedByUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("TimeChanges");
+                });
+
             modelBuilder.Entity("HandyPaperForces.Models.TimeClockEntry", b =>
                 {
                     b.Property<int>("Id")

@@ -79,7 +79,7 @@ public class PayrollRunEditViewModel : ViewModelBase
         GenerateCommand = new RelayCommand(GenerateFromTimeClock, () => Status == "Draft");
         FinalizeCommand = new RelayCommand(() =>
         {
-            if (System.Windows.MessageBox.Show("Finalize this payroll run? After that it is locked; only an Admin can reopen it.", "Finalize",
+            if (System.Windows.MessageBox.Show(WaitingNote() + "Finalize this payroll run? After that it is locked; only an Admin can reopen it.", "Finalize",
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
             Status = "Finalized";
             if (!Save(allowFinalized: true)) Status = "Draft";
@@ -100,6 +100,9 @@ public class PayrollRunEditViewModel : ViewModelBase
     private void GenerateFromTimeClock()
     {
         using var db = new AppDbContext();
+        if (WaitingNote() is { Length: > 0 } note)
+            System.Windows.MessageBox.Show(note + "Once they're approved or rejected, generate again to pick them up.", "Time changes waiting",
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         var employees = db.Employees.Where(e => e.Active).OrderBy(e => e.Name).ToList();
 
         Items.Clear();
@@ -136,6 +139,14 @@ public class PayrollRunEditViewModel : ViewModelBase
             Items.Add(item);
         }
         { OnPropertyChanged(nameof(TotalGrossPay)); OnPropertyChanged(nameof(TotalsText)); }
+    }
+
+    /// <summary>Time changes in this pay period that nobody has approved yet: payroll uses the hours as recorded.</summary>
+    private string WaitingNote()
+    {
+        using var db = new AppDbContext();
+        var n = Services.TimeChangeService.WaitingIn(db, PeriodStart, PeriodEnd);
+        return n == 0 ? "" : $"{n} time change{(n == 1 ? " is" : "s are")} waiting for approval in this pay period (Financial > Time Approvals). Payroll uses the hours without {(n == 1 ? "it" : "them")}.\n\n";
     }
 
     private void Reopen()

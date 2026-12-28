@@ -45,6 +45,7 @@ public class AppDbContext : DbContext
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<TimeClockEntry> TimeClockEntries => Set<TimeClockEntry>();
+    public DbSet<TimeChange> TimeChanges => Set<TimeChange>();
     public DbSet<MileageEntry> MileageEntries => Set<MileageEntry>();
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
     public DbSet<PayrollRunItem> PayrollRunItems => Set<PayrollRunItem>();
@@ -458,6 +459,9 @@ public class AppDbContext : DbContext
             .HasForeignKey(t => t.EmployeeId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<TimeChange>().HasIndex(c => c.Status);
+        modelBuilder.Entity<TimeChange>().HasIndex(c => c.EntryId);
+
         modelBuilder.Entity<MileageEntry>()
             .HasOne(m => m.Employee)
             .WithMany()
@@ -576,6 +580,7 @@ public class AppDbContext : DbContext
         [typeof(PayrollRun)] = "Payroll run",
         [typeof(MileageEntry)] = "Mileage entry",
         [typeof(TimeClockEntry)] = "Time clock entry",
+        [typeof(TimeChange)] = "Time change",
         [typeof(PartReservation)] = "Reservation",
         [typeof(Backorder)] = "Backorder",
         [typeof(FabricationComponent)] = "Component",
@@ -608,6 +613,7 @@ public class AppDbContext : DbContext
         Payment pay => $"{pay.Amount:C}",
         User u => u.Username,
         PriceListItem pl => pl.Description,
+        TimeChange tc => $"{tc.Employee}, {tc.Before} -> {tc.After}",
         PayrollRun pr => $"Payroll run {pr.Id}",
         MileageEntry m => $"{m.Date:d} {m.Miles} mi",
         PartReservation pr2 => $"{pr2.Qty} reserved",

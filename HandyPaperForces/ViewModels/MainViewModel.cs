@@ -67,8 +67,8 @@ public class MainViewModel : ViewModelBase
             try { view = System.Activator.CreateInstance(view.GetType())!; } catch { /* fall back to the page as it was */ }
         }
         _goingBack = true;
-        ActiveNav = nav;
-        CurrentView = view;
+        if (view is CategoryHubView) ShowSection(nav);   // tiles and lists as they are now
+        else { ActiveNav = nav; CurrentView = view; }
         _goingBack = false;
     }
 
@@ -85,7 +85,7 @@ public class MainViewModel : ViewModelBase
         ["vendors"] = "purchasing", ["purchaseorders"] = "purchasing", ["parts"] = "purchasing", ["houseparts"] = "purchasing",
         ["stock"] = "purchasing", ["reservations"] = "purchasing",
         ["components"] = "manufacturing", ["assemblies"] = "manufacturing", ["systemtypes"] = "manufacturing", ["timeestimates"] = "manufacturing",
-        ["financeoverview"] = "financial", ["expenses"] = "financial", ["araging"] = "financial", ["payrollruns"] = "financial",
+        ["financeoverview"] = "financial", ["expenses"] = "financial", ["araging"] = "financial", ["payrollruns"] = "financial", ["timeapprovals"] = "financial",
         ["mileage"] = "financial", ["report1099"] = "financial", ["jobprofit"] = "financial", ["reports"] = "financial", ["accountantreport"] = "financial",
         ["employees"] = "team", ["users"] = "team", ["roles"] = "team",
     };
@@ -135,6 +135,7 @@ public class MainViewModel : ViewModelBase
                 new HubItem("Expenses", "Receipts and costs, billable to invoices and projects.", ShowExpensesCommand, Page: "expenses"),
                 new HubItem("AR Aging", "Who owes you and how late.", ShowARAgingCommand, Page: "araging"),
                 new HubItem("Payroll Runs", "Pay periods, withholding and net pay.", ShowPayrollRunsCommand, Page: "payrollruns"),
+                new HubItem("Time Approvals" + WaitingBadge(), "Approve or reject changes managers made to recorded time.", ShowTimeApprovalsCommand, Page: "timeapprovals"),
                 new HubItem("Mileage", "Business miles and deduction by month.", ShowMileageCommand, Page: "mileage"),
                 new HubItem("Job Profit", "Billed vs. cost for each job.", ShowJobProfitCommand, Page: "jobprofit"),
                 new HubItem("Reports", "Business reports with CSV and PDF.", ShowReportsCommand, Page: "reports"),
@@ -189,6 +190,14 @@ public class MainViewModel : ViewModelBase
             _ => null,
         };
         CurrentView = new CategoryHubView(title, title, blurb, items, IsAdmin, below, actions);
+    }
+
+    /// <summary>" (3)" when that many time changes wait for approval.</summary>
+    private static string WaitingBadge()
+    {
+        if (!PageAccess.CanApproveTime) return "";
+        var n = TimeChangeService.WaitingCount();
+        return n == 0 ? "" : $" ({n})";
     }
 
     /// <summary>A page shown under a section's tiles scrolls with the section page, not on its own.</summary>
@@ -268,6 +277,7 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowTimeClockCommand { get; }
     public RelayCommand ShowMileageCommand { get; }
     public RelayCommand ShowPayrollRunsCommand { get; }
+    public RelayCommand ShowTimeApprovalsCommand { get; }
     public RelayCommand ShowUsersCommand { get; }
     public RelayCommand ShowRolesCommand { get; }
     public RelayCommand ShowDataSettingsCommand { get; }
@@ -353,6 +363,7 @@ public class MainViewModel : ViewModelBase
         ShowTimeClockCommand = new RelayCommand(ShowTimeClock);
         ShowMileageCommand = new RelayCommand(ShowMileage);
         ShowPayrollRunsCommand = new RelayCommand(ShowPayrollRuns);
+        ShowTimeApprovalsCommand = new RelayCommand(() => { ActiveNav = "timeapprovals"; CurrentView = new TimeApprovalsView(); });
         ShowUsersCommand = new RelayCommand(ShowUsers);
         ShowRolesCommand = new RelayCommand(() => { if (!CurrentSession.RequireAdmin("manage roles")) return; ActiveNav = "roles"; CurrentView = new RolesView(); });
         ShowDataSettingsCommand = new RelayCommand(ShowDataSettings);

@@ -119,8 +119,7 @@ public class ClockedInList : SectionList
     protected override void Refresh()
     {
         using var db = new AppDbContext();
-        var rows = db.TimeClockEntries.AsNoTracking().Include(t => t.Employee).Include(t => t.WorkOrder).Include(t => t.Project)
-            .Where(t => t.ClockOut == null && t.ManualHours == null).ToList()
+        var rows = TimeChangeService.ClockedIn(db).AsNoTracking().Include(t => t.Employee).Include(t => t.WorkOrder).Include(t => t.Project).ToList()
             .OrderBy(t => t.ClockIn)
             .Select(t => new InRow(t.Employee?.Name ?? "", t.ClockIn, (DateTime.Now - t.ClockIn).TotalHours.ToString("0.0"),
                 t.WorkOrder != null ? $"{t.WorkOrder.NumberLabel} {t.WorkOrder.Job}".Trim()

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using HandyPaperForces.Data;
 using HandyPaperForces.Models;
+using HandyPaperForces.Services;
 
 namespace HandyPaperForces.ViewModels;
 
@@ -31,6 +32,14 @@ public class TimeClockEntryEditViewModel : ViewModelBase
     private string _notes = "";
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
+    private string _reason = "";
+    /// <summary>Why the time is being changed, for the financial team.</summary>
+    public string Reason { get => _reason; set => Set(ref _reason, value); }
+
+    /// <summary>Said at the top when this entry already has a change waiting: the window then shows that change.</summary>
+    public string WaitingText { get; } = "";
+    public bool HasWaiting => WaitingText != "";
+
     public TimeClockEntryEditViewModel(int id)
     {
         _id = id;
@@ -48,7 +57,19 @@ public class TimeClockEntryEditViewModel : ViewModelBase
             ClockOut = entry.ClockOut;
             Notes = entry.Notes;
             ManualHours = entry.ManualHours?.ToString("0.##") ?? "";
-            SelectedJob = Jobs.FirstOrDefault(j => j.WorkOrderId == entry.WorkOrderId && j.ProjectId == entry.ProjectId) ?? Jobs.First();
+            int? wo = entry.WorkOrderId, proj = entry.ProjectId;
+            var c = db.TimeChanges.FirstOrDefault(c => c.EntryId == id && c.Status == TimeChange.Pending);
+            if (c?.Kind == TimeChange.Edit)
+            {
+                SelectedEmployee = Employees.FirstOrDefault(e => e.Id == c.NewEmployeeId) ?? SelectedEmployee;
+                ClockIn = c.NewClockIn ?? ClockIn; ClockOut = c.NewClockOut; Notes = c.NewNotes; Reason = c.Reason;
+                ManualHours = c.NewManualHours?.ToString("0.##") ?? "";
+                wo = c.NewWorkOrderId; proj = c.NewProjectId;
+                WaitingText = $"This shows a change by {c.RequestedBy} that is waiting for approval. Recorded now: {c.Before}. Sending again replaces it.";
+            }
+            else if (c?.Kind == TimeChange.Delete)
+                WaitingText = $"{c.RequestedBy} asked to delete this entry, and that is waiting for approval. Sending a change replaces it.";
+            SelectedJob = Jobs.FirstOrDefault(j => j.WorkOrderId == wo && j.ProjectId == proj) ?? Jobs.First();
         }
     }
 
@@ -61,26 +82,20 @@ public class TimeClockEntryEditViewModel : ViewModelBase
         if (SelectedEmployee == null) return;
 
         using var db = new AppDbContext();
-        var entity = db.TimeClockEntries.Find(_id);
-        if (entity == null) return;
-
         decimal? manual = decimal.TryParse(ManualHours, out var mh0) && mh0 > 0 ? mh0 : null;
         var problems = TimeClockCheck.Problems(db, SelectedEmployee.Id, ClockIn, ClockOut, manual, _id);
-        if (problems.Count > 0 && System.Windows.MessageBox.Show("This entry looks wrong:\n\n- " + string.Join("\n- ", problems) + "\n\nSave it anyway?",
+        if (problems.Count > 0 && System.Windows.MessageBox.Show("This entry looks wrong:\n\n- " + string.Join("\n- ", problems) + "\n\nSend it for approval anyway?",
                 "Check the times", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) != System.Windows.MessageBoxResult.Yes)
         {
             Saved = false;
             return;
         }
 
-        entity.EmployeeId = SelectedEmployee.Id;
-        entity.ClockIn = ClockIn;
-        entity.ClockOut = ClockOut;
-        entity.Notes = Notes.Trim();
-        entity.WorkOrderId = SelectedJob?.WorkOrderId;
-        entity.ProjectId = SelectedJob?.ProjectId;
-        entity.ManualHours = decimal.TryParse(ManualHours, out var h) && h > 0 ? h : null;
-        db.SaveChanges();
-        Saved = true;
+        var problem = TimeChangeService.RequestEdit(_id, new TimeValues(SelectedEmployee.Id, ClockIn, ClockOut, manual,
+            SelectedJob?.WorkOrderId, SelectedJob?.ProjectId, Notes.Trim()), Reason, out var sent);
+        if (problem != null || sent)
+            System.Windows.MessageBox.Show(problem ?? TimeChangeService.SentText, "Edit time clock entry", System.Windows.MessageBoxButton.OK,
+                problem == null ? System.Windows.MessageBoxImage.Information : System.Windows.MessageBoxImage.Warning);
+        Saved = problem == null;
     }
 }

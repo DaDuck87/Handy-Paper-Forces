@@ -22,7 +22,7 @@ This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 - Expenses — receipt photo capture, billable-to-client flag, and a billing sync that lets an Invoice pull in a client's unbilled expenses as line items (billed receipts print as an appendix on the invoice PDF)
 - AR Aging — open invoices bucketed by days overdue, with a "Draft reminder email" action per invoice
 - 1099 subcontractor reporting — flag a Vendor as a 1099 subcontractor and see a by-year report of anyone paid $600+
-- Employees, Time Clock (clock in/out with a correction log), Mileage tracking, and Payroll Runs (generate hours + mileage reimbursement from the Time Clock and Mileage logs, with a Finalize step)
+- Employees, Time Clock (clock in/out; managers' changes to recorded time wait for approval by the financial team), Mileage tracking, and Payroll Runs (generate hours + mileage reimbursement from the Time Clock and Mileage logs, with a Finalize step)
 - Shop hours (shown on invoices/estimates alongside the other company info)
 - Login / multi-user accounts — Admin and Standard roles, with a first-run screen to create the initial Admin account; Admin-only areas (Users, Data & Backup) are hidden from Standard users
 - Data storage settings — relocate the data folder (copies existing data over automatically) and manual Export/Import of the whole data folder as a zip

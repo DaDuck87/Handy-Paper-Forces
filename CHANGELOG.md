@@ -4,6 +4,18 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.42.0-beta — 2026-12-28
+
+- **Changes to recorded time wait for the financial team.** When a manager or Admin adds, edits or deletes someone's time, the recorded hours stay as they were, in payroll and job costs too, until the change is approved. This covers the Time Clock, work orders and projects. Clocking in and out, and changing only a note, need no approval.
+- **New Time Approvals page** (Financial). It shows each change's before and after, who made it and why, with Approve and Reject. It warns when the times look wrong or that payroll is already finalized. Everything decided stays listed with who and when.
+- **Who approves:** Admins, and roles with the Time Approvals page. Roles that have Payroll Runs get it automatically; change it under Team > Roles.
+- **Nobody approves their own change,** unless no other active user could approve it.
+- **The Time Clock shows changes that are waiting,** and the reason when one is rejected. A manager can cancel a waiting change.
+- **Someone who forgot to clock out can clock in again** once a manager has sent the fix, without waiting for the approval.
+- **Payroll says when time changes are still waiting** in the pay period, when hours are generated and when the run is finalized.
+- **"Last 7 days" on the Time Clock shows hours,** not dollar amounts.
+- **The first start upgrades the database,** after making a backup. Older versions can't open it afterwards.
+
 ## v0.41.6-beta — 2026-12-28
 
 - **Updates are much faster.** The program is now separate files instead of one 180 MB file, and an update writes only the ones that changed (about 10 MB for most updates). Before, every update rewrote everything, twice.

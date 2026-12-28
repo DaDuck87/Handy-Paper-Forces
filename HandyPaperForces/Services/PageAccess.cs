@@ -42,6 +42,7 @@ public static class PageAccess
         new("expenses", "Expenses", "Financial"),
         new("araging", "AR Aging", "Financial"),
         new("payrollruns", "Payroll Runs", "Financial"),
+        new("timeapprovals", "Time Approvals", "Financial"),
         new("mileage", "Mileage", "Financial"),
         new("jobprofit", "Job Profit", "Financial"),
         new("reports", "Reports", "Financial"),
@@ -60,7 +61,7 @@ public static class PageAccess
         ["jobs"] = new[] { "projects", "schedule", "workorders", "calendar" },
         ["purchasing"] = new[] { "vendors", "purchaseorders", "parts", "houseparts", "stock", "reservations" },
         ["manufacturing"] = new[] { "components", "assemblies", "systemtypes", "timeestimates" },
-        ["financial"] = new[] { "financeoverview", "expenses", "araging", "payrollruns", "mileage", "jobprofit", "reports", "accountantreport", "report1099" },
+        ["financial"] = new[] { "financeoverview", "expenses", "araging", "payrollruns", "timeapprovals", "mileage", "jobprofit", "reports", "accountantreport", "report1099" },
         ["team"] = new[] { "employees", "timeclock" },
         ["settings"] = new[] { "settings" },
     };
@@ -107,6 +108,8 @@ public static class PageAccess
     /// <summary>See, add, edit and delete other people's hours: Admin, and users ticked as Manager under Team &gt; Users
     /// (whatever their role). Everyone else sees and clocks only their own time. "View as" shows a role, so no manager.</summary>
     public static bool CanManageTime => CurrentSession.IsAdmin || (CurrentSession.ViewAsRole == null && CurrentSession.CurrentUser?.IsManager == true);
+    /// <summary>The financial team: approve or reject changes managers make to recorded time.</summary>
+    public static bool CanApproveTime => CanOpen("timeapprovals");
     /// <summary>What payroll costs, totals included: only roles that have Payroll Runs.</summary>
     public static bool CanSeePayroll => CanOpen("payrollruns");
     /// <summary>Making a new invoice or estimate needs that page itself.</summary>
@@ -127,7 +130,7 @@ public static class PageAccess
     public static bool CanSeeTaxIds => CanOpen("report1099");
 
     /// <summary>Pages a new Standard role doesn't get: pay, payroll and tax IDs. An Admin can tick them under Team > Roles.</summary>
-    private static readonly HashSet<string> NotStandard = new() { "payrollruns", "report1099", "employees" };
+    private static readonly HashSet<string> NotStandard = new() { "payrollruns", "timeapprovals", "report1099", "employees" };
 
     public const string AdminRole = "Admin";
     public const string StandardRole = "Standard";

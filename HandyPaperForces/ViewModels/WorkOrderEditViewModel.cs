@@ -161,7 +161,8 @@ public class WorkOrderEditViewModel : ViewModelBase
     public string TimeNote { get => _timeNote; set => Set(ref _timeNote, value); }
     private TimeRow? _selectedTime;
     public TimeRow? SelectedTime { get => _selectedTime; set => Set(ref _selectedTime, value); }
-    public string TimeSummary => Time.Count == 0 ? "No time recorded yet." :
+    public string TimeSummary => TimeTotals + (_timeWaiting == 0 ? "" : $" · {_timeWaiting} change(s) waiting for approval");
+    private string TimeTotals => Time.Count == 0 ? "No time recorded yet." :
         $"Total: {Time.Sum(t => t.Hours):0.##} h by {Time.Select(t => t.Employee).Distinct().Count()} employee(s)" + (PageAccess.CanSeeLaborCost ? $" · labor cost {Time.Sum(t => t.Cost):C}" : "");
     public string LaborRatesText { get; private set; } = "";
 
@@ -238,10 +239,13 @@ public class WorkOrderEditViewModel : ViewModelBase
         CreateInvoiceCommand = new RelayCommand(CreateInvoice, () => InvoiceNumber == null && PageAccess.CanCreateInvoices);
     }
 
+    private int _timeWaiting;
+
     private void LoadTime(AppDbContext db)
     {
         Time.Clear();
         if (_id is not int woId) return;
+        _timeWaiting = TimeChangeService.Waiting(db).Count(c => c.OldWorkOrderId == woId || c.NewWorkOrderId == woId);
         var all = db.TimeClockEntries.ToList();
         var rates = LaborCostService.BuildRates(all, db.WorkOrders.ToList(), db.Companies.Find(1) ?? new Company());
         var names = db.Employees.ToDictionary(e => e.Id, e => e.Name);
@@ -262,25 +266,26 @@ public class WorkOrderEditViewModel : ViewModelBase
             MessageBox.Show("Pick an employee and enter the hours worked.", "Add time", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        using var db = new AppDbContext();
-        db.TimeClockEntries.Add(new TimeClockEntry
+        var day = TimeDate.Date.AddHours(8);
+        if (TimeChangeService.RequestAdd(new TimeValues(TimeEmployee.Id, day, day, h, woId, null, TimeNote.Trim())) is string problem)
         {
-            EmployeeId = TimeEmployee.Id, WorkOrderId = woId, ClockIn = TimeDate.Date.AddHours(8),
-            ClockOut = TimeDate.Date.AddHours(8), ManualHours = h, Notes = TimeNote.Trim(),
-        });
-        db.SaveChanges();
+            MessageBox.Show(problem, "Add time", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         TimeHours = ""; TimeNote = "";
+        using var db = new AppDbContext();
         LoadTime(db);
+        MessageBox.Show(TimeChangeService.SentText, "Add time", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void DeleteTime()
     {
         if (!PageAccess.CanManageTime || SelectedTime == null) return;
-        if (MessageBox.Show("Delete this time entry?", "Employee time", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (Views.TextPromptWindow.Ask(null, "Delete time entry", TimeChangeService.DeletePrompt, "Send for approval") is not string why) return;
+        var problem = TimeChangeService.RequestDelete(SelectedTime.Id, why);
         using var db = new AppDbContext();
-        var t = db.TimeClockEntries.Find(SelectedTime.Id);
-        if (t != null) { db.TimeClockEntries.Remove(t); db.SaveChanges(); }
         LoadTime(db);
+        MessageBox.Show(problem ?? TimeChangeService.SentText, "Delete time entry", MessageBoxButton.OK, problem == null ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
     private void AddPhotos(string kind)

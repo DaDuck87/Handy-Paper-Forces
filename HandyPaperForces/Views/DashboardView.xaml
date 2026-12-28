@@ -118,6 +118,12 @@
                     <TextBlock Text="Open part reservations" Style="{StaticResource CardLabel}"/>
                 </StackPanel>
             </Border>
+            <Border Style="{StaticResource CardBorder}" Width="220" Visibility="{Binding CardTimeApprovals, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding TimeChangesWaiting}" Style="{StaticResource CardNumber}"/>
+                    <TextBlock Text="Time changes to approve" Style="{StaticResource CardLabel}"/>
+                </StackPanel>
+            </Border>
         </WrapPanel>
 
         <Border Grid.Row="3" Style="{StaticResource CardBorder}" Width="Auto" HorizontalAlignment="Stretch"

@@ -198,17 +198,11 @@ public partial class ProjectEditWindow : Window
             return;
         }
         var day = (TimeDateBox.SelectedDate ?? System.DateTime.Today).Date;
-        using (var db = new HandyPaperForces.Data.AppDbContext())
-        {
-            db.TimeClockEntries.Add(new HandyPaperForces.Models.TimeClockEntry
-            {
-                EmployeeId = emp.Id, ProjectId = _vm.SavedProjectId, ClockIn = day.AddHours(8), ClockOut = day.AddHours(8),
-                ManualHours = h, Notes = TimeNoteBox.Text.Trim(),
-            });
-            db.SaveChanges();
-        }
+        var problem = HandyPaperForces.Services.TimeChangeService.RequestAdd(new HandyPaperForces.Services.TimeValues(
+            emp.Id, day.AddHours(8), day.AddHours(8), h, null, _vm.SavedProjectId, TimeNoteBox.Text.Trim()));
+        if (problem != null) { MessageBox.Show(this, problem, "Add time", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         TimeHoursBox.Text = ""; TimeNoteBox.Text = "";
-        _vm.RefreshFinance();
+        MessageBox.Show(this, HandyPaperForces.Services.TimeChangeService.SentText, "Add time", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // ---- Task templates (old Tasks & Gantt "Use as template..." / "Save as template") ----

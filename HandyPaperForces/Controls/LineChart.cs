@@ -105,7 +105,7 @@ public class LineChart : Grid
 /// <summary>Horizontal bar list (label · bar · amount), like the old app's HBars.</summary>
 public class HBarList : StackPanel
 {
-    public void Render(IEnumerable<(string Label, decimal Value)> rows, Brush? color = null)
+    public void Render(IEnumerable<(string Label, decimal Value)> rows, Brush? color = null, string format = "C")
     {
         Children.Clear();
         var list = rows.ToList();
@@ -127,7 +127,7 @@ public class HBarList : StackPanel
             track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.0001, 1 - frac), GridUnitType.Star) });
             track.Children.Add(new Border { Background = bar, CornerRadius = new CornerRadius(3) });
             SetCol(track, 1, g);
-            var amt = new TextBlock { Text = value.ToString("C"), FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            var amt = new TextBlock { Text = value.ToString(format), FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             SetCol(amt, 2, g);
             Children.Add(g);
         }

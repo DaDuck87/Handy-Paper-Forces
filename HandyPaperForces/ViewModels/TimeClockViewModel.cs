@@ -20,6 +20,8 @@ public class TimeLogRow
     public string HoursText => Entry.IsOpen ? $"Clocked in {Entry.ClockIn:t}" : Entry.Hours.ToString("0.00");
     public decimal Cost { get; init; }
     public string Note => Entry.Notes;
+    /// <summary>A change to this entry that the financial team hasn't decided on yet.</summary>
+    public string Waiting { get; init; } = "";
 }
 
 public class JobHoursRow
@@ -60,7 +62,7 @@ public class TimeClockViewModel : ViewModelBase
         {
             if (SelectedEmployee == null) return CanManage ? "" : "Your sign-in isn't linked to an employee yet. Ask an Admin to link it under Team > Users.";
             using var db = new AppDbContext();
-            var open = db.TimeClockEntries.Any(t => t.EmployeeId == SelectedEmployee.Id && t.ClockOut == null && t.ManualHours == null);
+            var open = TimeChangeService.ClockedIn(db).Any(t => t.EmployeeId == SelectedEmployee.Id);
             return open ? "Currently clocked in" : "Currently clocked out";
         }
     }
@@ -80,6 +82,13 @@ public class TimeClockViewModel : ViewModelBase
     public RelayCommand ClockOutSelectedCommand { get; }
     public RelayCommand EditCommand { get; }
     public RelayCommand DeleteCommand { get; }
+    public RelayCommand CancelChangeCommand { get; }
+
+    /// <summary>Changes to recorded time: the waiting ones, and those decided in the last two weeks.</summary>
+    public ObservableCollection<TimeChange> Changes { get; } = new();
+    private TimeChange? _selectedChange;
+    public TimeChange? SelectedChange { get => _selectedChange; set => Set(ref _selectedChange, value); }
+    public bool HasChanges => Changes.Count > 0;
 
     public TimeClockViewModel()
     {
@@ -96,6 +105,7 @@ public class TimeClockViewModel : ViewModelBase
         }, () => CanManage && Selected?.Entry.IsOpen == true);
         EditCommand = new RelayCommand(Edit, () => CanManage && Selected != null);
         DeleteCommand = new RelayCommand(Delete, () => CanManage && Selected != null);
+        CancelChangeCommand = new RelayCommand(CancelChange, () => CanManage && SelectedChange?.Status == TimeChange.Pending);
         Reload();
     }
 
@@ -119,8 +129,18 @@ public class TimeClockViewModel : ViewModelBase
         if (!CanManage) all = all.Where(t => t.EmployeeId == me).ToList();   // after the rates, which depend on everyone's entries
         decimal Rate(TimeClockEntry t) => rates.TryGetValue(t.Id, out var r) ? r : 0;
 
+        var twoWeeks = DateTime.Now.AddDays(-14);
+        Changes.Clear();
+        foreach (var c in db.TimeChanges.Where(c => c.Status == TimeChange.Pending || (c.DecidedAt >= twoWeeks && c.Status != TimeChange.Replaced)).ToList()
+                     .Where(c => CanManage || (me != null && (c.OldEmployeeId == me || c.NewEmployeeId == me)))
+                     .OrderBy(c => c.Status == TimeChange.Pending ? 0 : 1).ThenByDescending(c => c.RequestedAt))
+            Changes.Add(c);
+        OnPropertyChanged(nameof(HasChanges));
+        var waiting = Changes.Where(c => c.Status == TimeChange.Pending && c.EntryId != null).ToDictionary(c => c.EntryId!.Value,
+            c => c.Kind == TimeChange.Delete ? "Delete waiting for approval" : "Edit waiting for approval");
+
         foreach (var t in all.OrderByDescending(t => t.ClockIn).Take(300))
-            Entries.Add(new TimeLogRow { Entry = t, Job = LaborCostService.JobLabel(t), Cost = Math.Round(t.Hours * Rate(t), 2, System.MidpointRounding.AwayFromZero) });
+            Entries.Add(new TimeLogRow { Entry = t, Waiting = waiting.GetValueOrDefault(t.Id, ""), Job = LaborCostService.JobLabel(t), Cost = Math.Round(t.Hours * Rate(t), 2, System.MidpointRounding.AwayFromZero) });
 
         var year = DateTime.Today.Year;
         foreach (var g in all.Where(t => t.Hours > 0 && t.ClockIn.Year == year).GroupBy(t => LaborCostService.JobLabel(t))
@@ -147,7 +167,7 @@ public class TimeClockViewModel : ViewModelBase
     {
         if (SelectedEmployee == null) return;
         using var db = new AppDbContext();
-        if (db.TimeClockEntries.Any(t => t.EmployeeId == SelectedEmployee.Id && t.ClockOut == null && t.ManualHours == null))
+        if (TimeChangeService.ClockedIn(db).Any(t => t.EmployeeId == SelectedEmployee.Id))
         {
             MessageBox.Show($"{SelectedEmployee.Name} is already clocked in. Clock out first.", "Already clocked in",
                 MessageBoxButton.OK, MessageBoxImage.Information);
@@ -166,8 +186,8 @@ public class TimeClockViewModel : ViewModelBase
     {
         if (SelectedEmployee == null) return;
         using var db = new AppDbContext();
-        var open = db.TimeClockEntries
-            .Where(t => t.EmployeeId == SelectedEmployee.Id && t.ClockOut == null && t.ManualHours == null)
+        var open = TimeChangeService.ClockedIn(db)
+            .Where(t => t.EmployeeId == SelectedEmployee.Id)
             .OrderByDescending(t => t.ClockIn).FirstOrDefault();
         if (open == null) return;
         open.ClockOut = DateTime.Now;
@@ -183,15 +203,11 @@ public class TimeClockViewModel : ViewModelBase
             MessageBox.Show("Pick an employee and enter the hours.", "Add hours", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        using var db = new AppDbContext();
-        db.TimeClockEntries.Add(new TimeClockEntry
-        {
-            EmployeeId = SelectedEmployee.Id, ClockIn = ManualDate.Date.AddHours(8), ClockOut = ManualDate.Date.AddHours(8),
-            ManualHours = h, WorkOrderId = SelectedJob?.WorkOrderId, ProjectId = SelectedJob?.ProjectId,
-        });
-        db.SaveChanges();
-        ManualHours = "";
+        var day = ManualDate.Date.AddHours(8);
+        var problem = TimeChangeService.RequestAdd(new TimeValues(SelectedEmployee.Id, day, day, h, SelectedJob?.WorkOrderId, SelectedJob?.ProjectId, ""));
+        if (problem == null) ManualHours = "";
         Reload();
+        Tell(problem, "Add hours");
     }
 
     private void Edit()
@@ -204,10 +220,21 @@ public class TimeClockViewModel : ViewModelBase
     private void Delete()
     {
         if (!CanManage || Selected == null) return;
-        if (MessageBox.Show("Delete this time entry?", "Delete entry", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        using var db = new AppDbContext();
-        var entity = db.TimeClockEntries.Find(Selected.Entry.Id);
-        if (entity != null) { db.TimeClockEntries.Remove(entity); db.SaveChanges(); }
+        if (TextPromptWindow.Ask(null, "Delete time entry", TimeChangeService.DeletePrompt, "Send for approval") is not string why) return;
+        var problem = TimeChangeService.RequestDelete(Selected.Entry.Id, why);
         Reload();
+        Tell(problem, "Delete time entry");
     }
+
+    private void CancelChange()
+    {
+        if (!CanManage || SelectedChange == null) return;
+        if (MessageBox.Show("Cancel this change? The hours stay as they are now.", "Cancel change", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var problem = TimeChangeService.Cancel(SelectedChange.Id);
+        Reload();
+        if (problem != null) Tell(problem, "Cancel change");
+    }
+
+    private static void Tell(string? problem, string title) =>
+        MessageBox.Show(problem ?? TimeChangeService.SentText, title, MessageBoxButton.OK, problem == null ? MessageBoxImage.Information : MessageBoxImage.Warning);
 }
