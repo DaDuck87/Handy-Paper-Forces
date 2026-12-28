@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -143,7 +144,7 @@ public partial class CalendarView : UserControl
                 chip.Click += (_, _) => OpenProject(pid);
                 stack.Children.Add(chip);
             }
-            foreach (var d in due.Where(d => d.Due!.Value.Date == day))
+            foreach (var d in due.Where(d => HandyPaperForces.Services.PageAccess.CanOpenRecord("Invoice") && d.Due!.Value.Date == day))
             {
                 var chip = Chip($"Due #{d.Number}", Brushes.Transparent, Res("DarkBrush"), Hex("#FF5910"), $"Balance {d.Balance:C}");
                 var id = d.Id;
@@ -176,7 +177,7 @@ public partial class CalendarView : UserControl
     private void NewWorkOrder(DateTime day)
     {
         var win = new WorkOrderEditWindow(null, null, day) { Owner = Window.GetWindow(this) };
-        if (win.ShowDialog() == true) Render();
+        if (win.ShowRecord() == true) Render();
     }
 
     // Dark greens and teals so white text stays readable in both themes.
@@ -184,20 +185,20 @@ public partial class CalendarView : UserControl
 
     private void OpenProject(int id)
     {
-        new ProjectEditWindow(id) { Owner = Window.GetWindow(this) }.ShowDialog();
+        new ProjectEditWindow(id) { Owner = Window.GetWindow(this) }.ShowRecord();
         Render();
     }
 
     private void OpenWorkOrder(int id)
     {
         var win = new WorkOrderEditWindow(id, null) { Owner = Window.GetWindow(this) };
-        if (win.ShowDialog() == true) Render();
+        if (win.ShowRecord() == true) Render();
     }
 
     private void OpenInvoice(int id)
     {
         var win = new DocumentEditWindow(DocType.Invoice, id) { Owner = Window.GetWindow(this) };
-        win.ShowDialog();
+        win.ShowRecord();
         Render();
     }
 

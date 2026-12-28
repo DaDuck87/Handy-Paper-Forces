@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using HandyPaperForces.Services;
 using System.Linq;
 using System.Windows;
 using HandyPaperForces.Data;
@@ -48,14 +49,14 @@ public class EmployeesViewModel : ViewModelBase
     private void New()
     {
         var win = new EmployeeEditWindow(new Employee());
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Edit()
     {
         if (Selected == null) return;
         var win = new EmployeeEditWindow(Selected);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Delete()
@@ -90,7 +91,7 @@ public class EmployeesViewModel : ViewModelBase
     {
         if (Selected == null) return;
         var win = new EmployeeDetailWindow(Selected.Id) { Owner = Application.Current.MainWindow };
-        win.ShowDialog();
+        win.ShowRecord();
         if (win.Changed) Reload();
     }
 

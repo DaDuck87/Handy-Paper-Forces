@@ -88,6 +88,9 @@ public class UserEditViewModel : ViewModelBase
 
         User entity = _id == 0 ? new User() : db.Users.Find(_id) ?? new User();
 
+        if (_id != 0 && (!Active || Role != entity.Role || !string.IsNullOrEmpty(password)))
+            RememberedSignInService.CancelAll(db, _id);
+
         entity.Username = Username.Trim();
         entity.Role = Role;
         entity.Active = Active;

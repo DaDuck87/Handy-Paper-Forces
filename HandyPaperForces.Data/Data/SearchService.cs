@@ -25,6 +25,10 @@ public static class SearchService
                || hay.Contains(q.Replace(":", "").Replace(" ", ""), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <param name="mayOpen">Which kinds of record the person may see; the others are left out.</param>
+    public static List<SearchHit> Find(string? text, Func<string, bool> mayOpen) =>
+        Find(text).Where(h => mayOpen(h.Kind)).ToList();
+
     public static List<SearchHit> Find(string? text)
     {
         var hits = new List<SearchHit>();

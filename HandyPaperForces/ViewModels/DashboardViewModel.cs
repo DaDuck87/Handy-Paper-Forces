@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
 using HandyPaperForces.Data;
@@ -100,7 +101,7 @@ public class DashboardViewModel : ViewModelBase
         OpenOverdueCommand = new RelayCommand(() =>
         {
             if (SelectedOverdue == null) return;
-            new Views.DocumentEditWindow(DocType.Invoice, SelectedOverdue.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+            new Views.DocumentEditWindow(DocType.Invoice, SelectedOverdue.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowRecord();
             Reload();
         }, () => SelectedOverdue != null);
         RemindCommand = new RelayCommand(() =>
@@ -130,14 +131,14 @@ public class DashboardViewModel : ViewModelBase
     public void OpenDueSoon()
     {
         if (SelectedDueSoon == null) return;
-        new Views.DocumentEditWindow(DocType.Invoice, SelectedDueSoon.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+        new Views.DocumentEditWindow(DocType.Invoice, SelectedDueSoon.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowRecord();
         Reload();
     }
 
     public void OpenRecent()
     {
         if (SelectedRecent == null) return;
-        new Views.DocumentEditWindow(SelectedRecent.Type, SelectedRecent.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+        new Views.DocumentEditWindow(SelectedRecent.Type, SelectedRecent.Id) { Owner = System.Windows.Application.Current.MainWindow }.ShowRecord();
         Reload();
     }
 

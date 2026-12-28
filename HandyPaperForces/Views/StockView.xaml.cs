@@ -150,8 +150,8 @@ public partial class StockView : UserControl
     private void StockGrid_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (StockGrid.SelectedItem is not StockItem s) return;
-        if (s.IsHouse) new HousePartEditWindow(s.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
-        else new PartEditWindow(s.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
+        if (s.IsHouse) new HousePartEditWindow(s.Id) { Owner = Window.GetWindow(this) }.ShowRecord();
+        else new PartEditWindow(s.Id) { Owner = Window.GetWindow(this) }.ShowRecord();
         Load();
     }
 

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using HandyPaperForces.Services;
 using System.Linq;
 using System.Windows;
 using HandyPaperForces.Data;
@@ -42,14 +43,14 @@ public class ExpensesViewModel : ViewModelBase
     private void New()
     {
         var win = new ExpenseEditWindow(new Expense());
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Edit()
     {
         if (Selected == null) return;
         var win = new ExpenseEditWindow(Selected);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Delete()

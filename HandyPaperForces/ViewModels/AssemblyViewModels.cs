@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -22,7 +23,7 @@ public class AssembliesViewModel : ViewModelBase
 
     public AssembliesViewModel()
     {
-        NewCommand = new RelayCommand(() => { if (new AssemblyEditWindow(null) { Owner = Application.Current.MainWindow }.ShowDialog() == true) Reload(); });
+        NewCommand = new RelayCommand(() => { if (new AssemblyEditWindow(null) { Owner = Application.Current.MainWindow }.ShowRecord() == true) Reload(); });
         EditCommand = new RelayCommand(Edit, () => Selected != null);
         DuplicateCommand = new RelayCommand(Duplicate, () => Selected != null);
         DeleteCommand = new RelayCommand(Delete, () => Selected != null);
@@ -41,7 +42,7 @@ public class AssembliesViewModel : ViewModelBase
     public void Edit()
     {
         if (Selected == null) return;
-        if (new AssemblyEditWindow(Selected.Id) { Owner = Application.Current.MainWindow }.ShowDialog() == true) Reload();
+        if (new AssemblyEditWindow(Selected.Id) { Owner = Application.Current.MainWindow }.ShowRecord() == true) Reload();
     }
 
     private void Duplicate()

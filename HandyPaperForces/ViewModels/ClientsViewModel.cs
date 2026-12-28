@@ -67,12 +67,12 @@ public class ClientsViewModel : ViewModelBase
 
     public ClientsViewModel()
     {
-        NewCommand = new RelayCommand(() => { if (new ClientEditWindow(new Client()) { Owner = Application.Current.MainWindow }.ShowDialog() == true) Reload(); });
+        NewCommand = new RelayCommand(() => { if (new ClientEditWindow(new Client()) { Owner = Application.Current.MainWindow }.ShowRecord() == true) Reload(); });
         ViewCommand = new RelayCommand(View, () => Selected != null);
         EditCommand = new RelayCommand(() =>
         {
             if (Selected == null) return;
-            if (new ClientEditWindow(Selected.Client) { Owner = Application.Current.MainWindow }.ShowDialog() == true) Reload();
+            if (new ClientEditWindow(Selected.Client) { Owner = Application.Current.MainWindow }.ShowRecord() == true) Reload();
         }, () => Selected != null);
         DeleteCommand = new RelayCommand(Delete, () => Selected != null);
         ImportCommand = new RelayCommand(Import);
@@ -115,7 +115,7 @@ public class ClientsViewModel : ViewModelBase
     {
         if (Selected == null) return;
         var w = new ClientDetailWindow(Selected.Client.Id) { Owner = Application.Current.MainWindow };
-        w.ShowDialog();
+        w.ShowRecord();
         Reload();
     }
 

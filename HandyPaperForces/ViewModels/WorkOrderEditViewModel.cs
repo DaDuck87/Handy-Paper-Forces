@@ -458,6 +458,6 @@ public class WorkOrderEditViewModel : ViewModelBase
         db.SaveChanges();
         InvoiceNumber = inv.Number;
         OnPropertyChanged(nameof(InvoiceText));
-        new Views.DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new Views.DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
     }
 }

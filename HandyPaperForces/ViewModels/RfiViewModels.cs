@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -20,7 +21,7 @@ public class RfisViewModel : ViewModelBase
 
     public RfisViewModel()
     {
-        NewCommand = new RelayCommand(() => { if (new RfiEditWindow(new Rfi()) { Owner = Application.Current.MainWindow }.ShowDialog() == true) Reload(); });
+        NewCommand = new RelayCommand(() => { if (new RfiEditWindow(new Rfi()) { Owner = Application.Current.MainWindow }.ShowRecord() == true) Reload(); });
         EditCommand = new RelayCommand(Edit, () => Selected != null);
         DeleteCommand = new RelayCommand(Delete, () => Selected != null);
         Reload();
@@ -37,7 +38,7 @@ public class RfisViewModel : ViewModelBase
     public void Edit()
     {
         if (Selected == null) return;
-        if (new RfiEditWindow(Selected) { Owner = Application.Current.MainWindow }.ShowDialog() == true) Reload();
+        if (new RfiEditWindow(Selected) { Owner = Application.Current.MainWindow }.ShowRecord() == true) Reload();
     }
 
     private void Delete()

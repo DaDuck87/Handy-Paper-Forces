@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using HandyPaperForces.Services;
 using System.Linq;
 using System.Windows;
 using HandyPaperForces.Data;
@@ -42,7 +43,7 @@ public class TimeEstimatesViewModel : ViewModelBase
     private void New()
     {
         var win = new TimeEstimateEditWindow(null);
-        win.ShowDialog();
+        win.ShowRecord();
         Reload();
     }
 
@@ -50,7 +51,7 @@ public class TimeEstimatesViewModel : ViewModelBase
     {
         if (Selected == null) return;
         var win = new TimeEstimateEditWindow(Selected.Id);
-        win.ShowDialog();
+        win.ShowRecord();
         Reload();
     }
 

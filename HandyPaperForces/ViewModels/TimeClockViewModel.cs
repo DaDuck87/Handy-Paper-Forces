@@ -192,7 +192,7 @@ public class TimeClockViewModel : ViewModelBase
     {
         if (Selected == null) return;
         var win = new TimeClockEntryEditWindow(Selected.Entry.Id);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Delete()

@@ -268,9 +268,18 @@
                         <Border Style="{StaticResource Card}" DataContext="{Binding Data}">
                             <StackPanel>
                                 <TextBlock Text="Automatic backups" Style="{StaticResource H2}"/>
-                                <TextBlock Style="{StaticResource Caption}" Text="A backup is saved each day you use the app; the last 30 days are kept. To restore one, select it and click Restore. User accounts are kept, and your current data is backed up first."/>
+                                <TextBlock Style="{StaticResource Caption}" Text="A backup is saved each day you use the app; the last 30 days are kept. When several PCs share the data, one PC makes the backups. To restore one, select it and click Restore. User accounts are kept, and your current data is backed up first."/>
                                 <TextBlock Text="{Binding LastBackupText}" Style="{StaticResource Caption}"/>
                                 <TextBlock Text="{Binding BackupFolderText, Mode=OneWay}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding BackupPcText, Mode=OneWay}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Visibility="{Binding IsSharedData, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+                                <TextBlock Text="{Binding BackupPasswordText, Mode=OneWay}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                <WrapPanel  Margin="0,0,0,8">
+                                    <Button Content="Set backup password..." Command="{Binding SetBackupPasswordCommand}"/>
+                                    <Button Content="Remove backup password" Command="{Binding RemoveBackupPasswordCommand}"/>
+                                    <Button Content="Use this PC for daily backups" Command="{Binding UseThisPcCommand}"
+                                            Visibility="{Binding IsSharedData, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+                                </WrapPanel>
                                 <WrapPanel  Margin="0,0,0,8">
                                     <Button Content="Back up now" Style="{StaticResource AccentButton}" Command="{Binding BackupNowCommand}"/>
                                     <Button Content="Open backups folder" Command="{Binding OpenBackupsFolderCommand}"/>

@@ -365,7 +365,7 @@
             </ScrollViewer>
         </TabItem>
 
-        <TabItem Header="Financials">
+        <TabItem x:Name="FinancialsTab" Header="Financials">
             <Grid>
                 <TextBlock Text="Save the project once to see its money in, money out and cash flow." FontStyle="Italic" Margin="8"
                            Foreground="{StaticResource MutedBrush}" Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"/>
@@ -391,7 +391,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="EMPLOYEE" Binding="{Binding Employee}" Width="2*"/>
                         <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="*"/>
-                        <DataGridTextColumn Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="*"/>
+                        <DataGridTextColumn x:Name="CrewTotalCostColumn" Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <DataGrid Grid.Row="3" x:Name="CrewGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"
@@ -401,8 +401,8 @@
                         <DataGridTextColumn Header="EMPLOYEE" Binding="{Binding Employee}" Width="1.3*"/>
                         <DataGridTextColumn Header="JOB" Binding="{Binding Job}" Width="0.8*"/>
                         <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.6*"/>
-                        <DataGridTextColumn Header="RATE" Binding="{Binding Rate, StringFormat=C}" Width="0.6*"/>
-                        <DataGridTextColumn Header="COST" Binding="{Binding Cost, StringFormat=C}" Width="0.7*"/>
+                        <DataGridTextColumn x:Name="CrewRateColumn" Header="RATE" Binding="{Binding Rate, StringFormat=C}" Width="0.6*"/>
+                        <DataGridTextColumn x:Name="CrewCostColumn" Header="COST" Binding="{Binding Cost, StringFormat=C}" Width="0.7*"/>
                         <DataGridTextColumn Header="NOTES" Binding="{Binding Notes}" Width="1.6*"/>
                     </DataGrid.Columns>
                 </DataGrid>

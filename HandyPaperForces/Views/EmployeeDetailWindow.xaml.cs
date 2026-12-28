@@ -92,7 +92,7 @@ public partial class EmployeeDetailWindow : Window
         using var db = new AppDbContext();
         var emp = db.Employees.Find(_id);
         if (emp == null) return;
-        if (new EmployeeEditWindow(emp) { Owner = this }.ShowDialog() == true) { Changed = true; Load(); }
+        if (new EmployeeEditWindow(emp) { Owner = this }.ShowRecord() == true) { Changed = true; Load(); }
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

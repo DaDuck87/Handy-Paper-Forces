@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using HandyPaperForces.Services;
 using System.Linq;
 using System.Windows;
 using HandyPaperForces.Data;
@@ -59,14 +60,14 @@ public class DocumentListViewModel : ViewModelBase
     private void New()
     {
         var win = new DocumentEditWindow(Type, null);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     public void Edit()
     {
         if (Selected == null) return;
         var win = new DocumentEditWindow(Type, Selected.Id);
-        if (win.ShowDialog() == true) Reload();
+        if (win.ShowRecord() == true) Reload();
     }
 
     private void Delete()

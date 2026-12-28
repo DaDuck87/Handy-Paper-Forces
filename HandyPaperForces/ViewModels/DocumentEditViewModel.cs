@@ -467,7 +467,7 @@ public class DocumentEditViewModel : ViewModelBase
             }
             teId = te.Id;
         }
-        new TimeEstimateEditWindow(teId) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new TimeEstimateEditWindow(teId) { Owner = Application.Current.MainWindow }.ShowRecord();
     }
 
     /// <summary>Old app's woFromEstimate: labor/service lines become the checklist, material lines the materials list.</summary>
@@ -491,7 +491,7 @@ public class DocumentEditViewModel : ViewModelBase
                 db.SaveChanges();
                 message = $"Invoice {inv.Number} was created from this estimate.";
                 Status = "Converted";
-                new DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+                new DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
                 break;
             }
             case "workorder":
@@ -500,7 +500,7 @@ public class DocumentEditViewModel : ViewModelBase
                 var existingWo = db.WorkOrders.FirstOrDefault(w => w.SourceEstimateId == est.Id);
                 if (existingWo != null)
                 {
-                    new WorkOrderEditWindow(existingWo.Id, null) { Owner = Application.Current.MainWindow }.ShowDialog();
+                    new WorkOrderEditWindow(existingWo.Id, null) { Owner = Application.Current.MainWindow }.ShowRecord();
                     return;
                 }
                 WorkOrder wo;
@@ -513,14 +513,14 @@ public class DocumentEditViewModel : ViewModelBase
                 }
                 Status = "Converted";
                 message = $"Work order WO:{wo.Number} was created from this estimate.";
-                new WorkOrderEditWindow(wo.Id, null) { Owner = Application.Current.MainWindow }.ShowDialog();
+                new WorkOrderEditWindow(wo.Id, null) { Owner = Application.Current.MainWindow }.ShowRecord();
                 break;
             }
             default:
             {
                 if (est.ProjectId is int linked && db.Projects.Any(p => p.Id == linked))
                 {
-                    new ProjectEditWindow(linked) { Owner = Application.Current.MainWindow }.ShowDialog();
+                    new ProjectEditWindow(linked) { Owner = Application.Current.MainWindow }.ShowRecord();
                     return;
                 }
                 var custName = string.IsNullOrWhiteSpace(est.CustomerName) ? "Project" : est.CustomerName.Trim();
@@ -558,7 +558,7 @@ public class DocumentEditViewModel : ViewModelBase
                 Projects.Add(pr);
                 SelectedProject = pr;
                 message = $"Project \"{pr.Name}\" was created from this estimate and linked to it.";
-                new ProjectEditWindow(pr.Id) { Owner = Application.Current.MainWindow }.ShowDialog();
+                new ProjectEditWindow(pr.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
                 break;
             }
         }

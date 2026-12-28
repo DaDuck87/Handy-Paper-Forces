@@ -1,4 +1,5 @@
 using System;
+using HandyPaperForces.Services;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -70,7 +71,7 @@ public partial class VendorDetailWindow : Window
     {
         if (PoGrid.SelectedItem == null) return;
         var id = (int)PoGrid.SelectedItem.GetType().GetProperty("Id")!.GetValue(PoGrid.SelectedItem)!;
-        new PurchaseOrderEditWindow(id) { Owner = this }.ShowDialog();
+        new PurchaseOrderEditWindow(id) { Owner = this }.ShowRecord();
         Load();
     }
 
@@ -79,12 +80,12 @@ public partial class VendorDetailWindow : Window
         using var db = new AppDbContext();
         var v = db.Vendors.Find(_id);
         if (v == null) return;
-        if (new VendorEditWindow(v) { Owner = this }.ShowDialog() == true) Load();
+        if (new VendorEditWindow(v) { Owner = this }.ShowRecord() == true) Load();
     }
 
     private void NewPo_Click(object sender, RoutedEventArgs e)
     {
-        new PurchaseOrderEditWindow(null, _id) { Owner = this }.ShowDialog();
+        new PurchaseOrderEditWindow(null, _id) { Owner = this }.ShowRecord();
         Load();
     }
 

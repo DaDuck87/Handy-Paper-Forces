@@ -43,6 +43,12 @@ public class Company
     public int RecoveryFailures { get; set; }
     public System.DateTime? RecoveryLockedUntil { get; set; }
 
+    // Shared data: the one PC (and Windows account) that makes the daily backup, and when it last did.
+    public string BackupPc { get; set; } = "";
+    public System.DateTime? LastAutoBackupAt { get; set; }
+    // Key made from the backup password (BackupCrypto.Key text). Empty = backups are plain zips.
+    public string BackupKey { get; set; } = "";
+
     // Set once the original app's system types + component list have been preloaded.
     public bool SystemsSeeded { get; set; }
     /// <summary>Dashboard cards the admin turned off (comma-separated keys).</summary>
