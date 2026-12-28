@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -111,6 +112,9 @@ public static class UpdateService
             foreach (var d in Directory.GetDirectories(Path.GetTempPath(), "HandyPaperForces_Update_*"))
                 if (Directory.GetLastWriteTime(d) < DateTime.Now.AddHours(-1))
                     try { Directory.Delete(d, true); } catch { }
+            // Unchanged files moved aside by an update that was cancelled (see RemoveLinks).
+            var aside = Path.Combine(AppContext.BaseDirectory, "update-same");
+            if (Directory.Exists(aside)) Task.Run(() => { try { Directory.Delete(aside, true); } catch { } });
             // Up to v0.41.3 the previous version was kept here; now it is next to the installed files.
             if (Directory.Exists(PreviousVersionFolder)) Task.Run(() => { try { Directory.Delete(PreviousVersionFolder, true); } catch { } });
         }
@@ -252,9 +256,13 @@ public static class UpdateService
     }
 
     /// <summary>Does everything that can be done while the program is open: downloads and checks the update,
-    /// has the helper script copy it next to the installed files, and test-starts it there. The installed
-    /// version isn't touched until PreparedUpdate.Restart. Throws (with nothing installed) if any step fails.</summary>
-    public static async Task<PreparedUpdate> PrepareAsync(UpdateInfo info, IProgress<UpdateProgress>? progress, CancellationToken cancel)
+    /// unpacks it next to the installed files, and test-starts it there. The installed version isn't touched
+    /// until PreparedUpdate.Restart. Throws (with nothing installed) if any step fails. All of it runs away from
+    /// the caller's thread: with a slow disk or a virus scan, even looking at a file can take seconds.</summary>
+    public static Task<PreparedUpdate> PrepareAsync(UpdateInfo info, IProgress<UpdateProgress>? progress, CancellationToken cancel) =>
+        Task.Run(() => PrepareInBackground(info, progress, cancel), CancellationToken.None);
+
+    private static async Task<PreparedUpdate> PrepareInBackground(UpdateInfo info, IProgress<UpdateProgress>? progress, CancellationToken cancel)
     {
         void Report(double percent, string step) => progress?.Report(new UpdateProgress(percent, step));
 
@@ -270,9 +278,11 @@ public static class UpdateService
         var files = new HelperFiles(installDir, stagingDir);
         var prepared = new PreparedUpdate { GoFile = files.Go, CancelFile = files.Cancel };
         var helperStarted = false;
+        var unpackedInPlace = false;
+        Log($"Update from v{CurrentVersion} to v{info.Version}: downloading", start: true);
         try
         {
-            // 1. Download (0-55%)
+            // 1. Download (0-50%)
             var zipPath = Path.Combine(stagingDir, "update.zip");
             Report(0, "Downloading...");
             using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) })
@@ -290,28 +300,29 @@ public static class UpdateService
                     await dst.WriteAsync(buffer.AsMemory(0, n), cancel);
                     done += n;
                     if (total > 0)
-                        Report(55.0 * Math.Min(1, (double)done / total), $"Downloading... {done / 1048576.0:0} of {total / 1048576.0:0} MB");
+                        Report(50.0 * Math.Min(1, (double)done / total), $"Downloading... {done / 1048576.0:0} of {total / 1048576.0:0} MB");
                 }
             }
 
             // 2. Genuine? (fingerprint and size published by GitHub for this exact release file)
-            Report(55, "Checking the download is genuine...");
-            if (await Task.Run(() => VerifyDownload(zipPath, info), cancel) is string bad)
+            Log("Downloaded. Checking it");
+            Report(50, "Checking the download is genuine...");
+            if (VerifyDownload(zipPath, info) is string bad)
                 throw new InvalidOperationException(bad);
 
-            // 3. Unpack (58-70%)
-            var extractDir = Path.Combine(stagingDir, "extracted");
-            long unpackedSize;
-            using (var zip = ZipFile.OpenRead(zipPath)) unpackedSize = zip.Entries.Sum(x => x.Length);
-            // (ExtractToDirectory refuses entries that would land outside the folder.)
-            await WithFolderProgress(Task.Run(() => ZipFile.ExtractToDirectory(zipPath, extractDir), CancellationToken.None),
-                extractDir, unpackedSize, f => Report(58 + 12 * f, "Unpacking..."), cancel);
+            // 3. Unpack (53-75%), straight into the program's folder so that nothing is written (and virus-scanned)
+            // twice. Installed somewhere that needs admin rights (e.g. Program Files)? Then it is unpacked in the
+            // temp folder, the helper runs elevated (Windows asks once) and copies it from there.
+            var needsAdmin = !CanWrite(installDir);
+            var sourceDir = needsAdmin ? Path.Combine(stagingDir, "extracted") : files.New;
+            unpackedInPlace = !needsAdmin;
+            Log(needsAdmin ? "Checked. Unpacking in the temp folder" : "Checked. Unpacking in the program's folder");
+            Report(53, "Unpacking...");
+            ClearFolder(sourceDir, files.Same); // left by an update that was cancelled
+            // (Unpacked in place, files that didn't change are linked to the installed ones instead of written again.)
+            var linked = Unpack(zipPath, sourceDir, needsAdmin ? null : installDir, (done, total) =>
+                Report(53 + (needsAdmin ? 12 : 22) * (total > 0 ? (double)done / total : 1), $"Unpacking... {done / 1048576.0:0} of {total / 1048576.0:0} MB"), cancel);
 
-            // If the zip holds everything inside one top-level folder (e.g. "publish-win\"),
-            // copy from inside that folder so the files land directly over the app.
-            var sourceDir = extractDir;
-            while (!Directory.GetFiles(sourceDir).Any() && Directory.GetDirectories(sourceDir).Length == 1)
-                sourceDir = Directory.GetDirectories(sourceDir)[0];
             var newExe = Path.Combine(sourceDir, exeName);
             if (!File.Exists(newExe))
                 throw new InvalidOperationException("The downloaded update doesn't contain " + exeName + ".");
@@ -319,58 +330,210 @@ public static class UpdateService
             if (VerifyProgram(newExe, info.Version) is string wrong)
                 throw new InvalidOperationException(wrong);
 
-            // 4. The helper copies it next to the installed files (70-82%). On the same drive, so that swapping
-            // it in after the program closes only takes renames.
-            // Installed somewhere that needs admin rights (e.g. Program Files)? Then the helper
-            // runs elevated (Windows asks once), and the program is relaunched as the normal user.
-            var needsAdmin = !CanWrite(installDir);
-            Report(70, needsAdmin ? "Copying the new files. Windows may ask for permission..." : "Copying the new files...");
             var relaunch = needsAdmin ? $@"explorer.exe ""{exePath}""" : $@"start """" /d ""{installDir}"" ""{exePath}""";
             var batPath = Path.Combine(stagingDir, "apply_update.bat");
-            File.WriteAllText(batPath, BuildScript(Environment.ProcessId, installDir, sourceDir, exeName, relaunch, info.Version, files),
+            File.WriteAllText(batPath, BuildScript(Environment.ProcessId, installDir, needsAdmin ? sourceDir : null, exeName, relaunch, info.Version, files),
                 new System.Text.UTF8Encoding(false));
-            cancel.ThrowIfCancellationRequested();
-            Process? helper;
-            try
-            {
-                helper = Process.Start(new ProcessStartInfo
-                {
-                    FileName = batPath,
-                    UseShellExecute = true,
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                    CreateNoWindow = true,
-                    Verb = needsAdmin ? "runas" : "",
-                });
-            }
-            catch (System.ComponentModel.Win32Exception) when (needsAdmin)
-            {
-                throw new InvalidOperationException("The update needs administrator permission to install into " + installDir +
-                    ", and it wasn't given. Try again and choose Yes, or move the program to a folder you own (e.g. Documents).");
-            }
-            helperStarted = true;
-            await WithFolderProgress(WaitForHelper(files, helper, cancel), files.New, FolderSize(sourceDir),
-                f => Report(70 + 12 * f, "Copying the new files..."), cancel);
 
-            // 5. Start the new version once without opening it (82-99%). This proves it runs on this PC, and gets
+            if (needsAdmin)
+            {
+                // 4. The elevated helper copies the files in (65-75%).
+                Report(65, "Copying the new files. Windows may ask for permission...");
+                helperStarted = true;
+                await Creep(StartHelper(batPath, files, installDir, elevated: true, cancel), 65, 75, "Copying the new files. Windows may ask for permission...");
+            }
+
+            // 5. Start the new version once without opening it (75-99%). This proves it runs on this PC, and gets
             // the virus scan of a program Windows hasn't seen before out of the way while this one is still open.
-            var clock = Stopwatch.StartNew();
-            var check = TestStart(Path.Combine(files.New, exeName), cancel);
-            while (await Task.WhenAny(check, Task.Delay(250, CancellationToken.None)) != check)
-                Report(82 + 17 * (1 - Math.Exp(-clock.Elapsed.TotalSeconds / 20)), "Checking that the new version starts. Windows may scan it first...");
-            await check;
+            Log($"Unpacked ({linked.Count} files unchanged). Test-starting the new version");
+            await Creep(TestStart(Path.Combine(files.New, exeName), cancel), 75, 99, "Checking that the new version starts. Windows may scan it first...");
+            Log("The new version starts");
+            if (!needsAdmin)
+            {
+                RemoveLinks(linked, files.New, files.Same);
+                cancel.ThrowIfCancellationRequested();
+                helperStarted = true;
+                await StartHelper(batPath, files, installDir, elevated: false, cancel);
+            }
             cancel.ThrowIfCancellationRequested();
             return prepared;
+
+            // For steps that can't say how far they are: the bar keeps moving, slower and slower, until they finish.
+            async Task Creep(Task work, double from, double to, string step)
+            {
+                var clock = Stopwatch.StartNew();
+                while (await Task.WhenAny(work, Task.Delay(250, CancellationToken.None)) != work)
+                    Report(from + (to - from) * clock.Elapsed.TotalSeconds / (clock.Elapsed.TotalSeconds + 25), step);
+                await work;
+            }
         }
-        catch
+        catch (Exception ex)
         {
+            Log("Stopped, nothing was installed: " + (ex is OperationCanceledException ? "cancelled" : ex.Message));
             // The helper tidies up what it copied; otherwise the downloaded files go here (or at a later start).
             if (helperStarted) prepared.Cancel();
             else try { Directory.Delete(stagingDir, true); } catch { }
+            if (unpackedInPlace) try { ClearFolder(files.New, files.Same); } catch { }
             throw;
         }
     }
 
-    /// <summary>Waits until the helper has copied the new files (it then waits for the program to close).</summary>
+    private static void Log(string text, bool start = false)
+    {
+        try
+        {
+            var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {text}{Environment.NewLine}";
+            if (start) File.WriteAllText(UpdateLogFile, line); else File.AppendAllText(UpdateLogFile, line);
+        }
+        catch { }
+    }
+
+    /// <summary>Unpacks a release, reporting the bytes written so far and in total. If the zip holds everything
+    /// inside one top-level folder (e.g. "publish-win\"), that folder is left out. Files that are the same in
+    /// <paramref name="installedDir"/> are linked from there, which writes nothing. Returns the linked files that
+    /// needn't be installed (all but those in a subfolder with changes, which is swapped as a whole).</summary>
+    public static List<string> Unpack(string zipPath, string folder, string? installedDir, Action<long, long>? report, CancellationToken cancel)
+    {
+        using var zip = ZipFile.OpenRead(zipPath);
+        var entries = zip.Entries.Select(x => (Entry: x, Name: x.FullName.Replace('\\', '/'))).Where(x => !x.Name.EndsWith('/')).ToList();
+        while (entries.Count > 0 && entries[0].Name.IndexOf('/') is var cut and > 0 &&
+               entries.All(x => x.Name.StartsWith(entries[0].Name[..(cut + 1)], StringComparison.Ordinal)))
+            entries = entries.Select(x => (x.Entry, x.Name[(cut + 1)..])).ToList();
+
+        var root = Path.GetFullPath(folder) + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(root);
+        var linked = new List<(string Name, string Target)>();
+        var write = new List<(ZipArchiveEntry Entry, string Name, string Target)>();
+        foreach (var (entry, name) in entries)
+        {
+            cancel.ThrowIfCancellationRequested();
+            var target = Path.GetFullPath(Path.Combine(root, name));
+            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The download contains a file that would land outside the program's folder.");
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            if (installedDir != null && Path.Combine(installedDir, name) is var installed && IsSameFile(installed, entry) && TryLink(target, installed))
+                linked.Add((name, target));
+            else write.Add((entry, name, target));
+        }
+
+        long total = write.Sum(x => x.Entry.Length), done = 0;
+        var buffer = new byte[1024 * 1024];
+        foreach (var (entry, _, target) in write)
+        {
+            using (var src = entry.Open())
+            using (var dst = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None, 1)) // buffered here already
+                for (int n; (n = src.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false)) > 0;)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    dst.Write(buffer, 0, n);
+                    done += n;
+                    report?.Invoke(done, total);
+                }
+            File.SetLastWriteTime(target, entry.LastWriteTime.LocalDateTime);
+        }
+        static string Top(string name) => name.Contains('/') ? name[..name.IndexOf('/')] : "";
+        var changedFolders = write.Select(x => Top(x.Name)).Where(x => x != "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return linked.Where(x => !changedFolders.Contains(Top(x.Name))).Select(x => x.Target).ToList();
+    }
+
+    /// <summary>Same size and the same checksum. For .NET and library files the same time stamp will do (they keep the
+    /// one they were published with), which saves reading 170 MB; zip times are in steps of 2 seconds. This program's
+    /// own files are always read: two versions of one can easily have the same size.</summary>
+    public static bool IsSameFile(string installed, ZipArchiveEntry entry)
+    {
+        try
+        {
+            var f = new FileInfo(installed);
+            if (!f.Exists || f.Length != entry.Length) return false;
+            var own = f.Name.StartsWith("HandyPaperForces", StringComparison.OrdinalIgnoreCase);
+            if (!own && Math.Abs((f.LastWriteTime - entry.LastWriteTime.LocalDateTime).TotalSeconds) <= 2) return true;
+            using var s = new FileStream(installed, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return Crc32(s) == entry.Crc32;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>The checksum zip files use.</summary>
+    public static uint Crc32(Stream s)
+    {
+        var table = new uint[256];
+        for (uint i = 0; i < 256; i++)
+        {
+            var c = i;
+            for (var k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+            table[i] = c;
+        }
+        var crc = 0xFFFFFFFF;
+        var buffer = new byte[256 * 1024];
+        for (int n; (n = s.Read(buffer)) > 0;)
+            foreach (var b in buffer.AsSpan(0, n)) crc = table[(crc ^ b) & 0xFF] ^ (crc >> 8);
+        return ~crc;
+    }
+
+    /// <summary>A second name for the same file on the same drive; false where the drive can't do that.</summary>
+    private static bool TryLink(string link, string existing) => OperatingSystem.IsWindows() && CreateHardLink(link, existing, IntPtr.Zero);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(string link, string existing, IntPtr security);
+
+    /// <summary>Takes the unchanged files out again once the new version has been test-started, so that only
+    /// changed files are swapped. Files this program has loaded can't be deleted under any name while it runs, only
+    /// renamed: those go to a folder the helper removes once it has closed. Any that stay are swapped, which does no harm.</summary>
+    private static void RemoveLinks(List<string> links, string newDir, string sameDir)
+    {
+        foreach (var l in links) DeleteOrMoveAside(l, sameDir);
+        foreach (var d in Directory.GetDirectories(newDir))
+            if (!Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories).Any()) try { Directory.Delete(d, true); } catch { }
+    }
+
+    private static void DeleteOrMoveAside(string file, string asideDir)
+    {
+        try { File.Delete(file); }
+        catch
+        {
+            try
+            {
+                Directory.CreateDirectory(asideDir);
+                File.Move(file, Path.Combine(asideDir, Guid.NewGuid().ToString("N")));
+            }
+            catch { }
+        }
+    }
+
+    /// <summary>Removes a folder of new files, also when it still holds links to files this program has loaded
+    /// (an update cancelled during the test start): see RemoveLinks.</summary>
+    public static void ClearFolder(string folder, string asideDir)
+    {
+        if (!Directory.Exists(folder)) return;
+        foreach (var f in Directory.GetFiles(folder, "*", SearchOption.AllDirectories)) DeleteOrMoveAside(f, asideDir);
+        Directory.Delete(folder, true);
+    }
+
+    /// <summary>Starts the helper script and waits until it is ready for the program to close.</summary>
+    private static async Task StartHelper(string batPath, HelperFiles files, string installDir, bool elevated, CancellationToken cancel)
+    {
+        Process? helper;
+        try
+        {
+            helper = Process.Start(new ProcessStartInfo
+            {
+                FileName = batPath,
+                UseShellExecute = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,
+                Verb = elevated ? "runas" : "",
+            });
+        }
+        catch (System.ComponentModel.Win32Exception) when (elevated)
+        {
+            throw new InvalidOperationException("The update needs administrator permission to install into " + installDir +
+                ", and it wasn't given. Try again and choose Yes, or move the program to a folder you own (e.g. Documents).");
+        }
+        await WaitForHelper(files, helper, cancel);
+    }
+
+    /// <summary>Waits until the helper is ready (elevated, it copies the new files first).</summary>
     private static async Task WaitForHelper(HelperFiles files, Process? helper, CancellationToken cancel)
     {
         var clock = Stopwatch.StartNew();
@@ -415,22 +578,6 @@ public static class UpdateService
         }
     }
 
-    /// <summary>Reports how much of <paramref name="total"/> has arrived in a folder while something fills it.</summary>
-    private static async Task WithFolderProgress(Task work, string folder, long total, Action<double> report, CancellationToken cancel)
-    {
-        while (await Task.WhenAny(work, Task.Delay(200, CancellationToken.None)) != work)
-            report(total > 0 ? Math.Min(1, (double)FolderSize(folder) / total) : 0);
-        await work;
-        cancel.ThrowIfCancellationRequested();
-        report(1);
-    }
-
-    private static long FolderSize(string folder)
-    {
-        try { return Directory.Exists(folder) ? new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0; }
-        catch { return 0; }
-    }
-
     /// <summary>GitHub's release notes without the Markdown marks, for showing in a plain text box.</summary>
     public static string PlainNotes(string notes)
     {
@@ -448,12 +595,12 @@ public static class UpdateService
             : this(installDir, stagingDir, StartedOkFile, FailedFile, UpdateLogFile) { }
         public HelperFiles(string installDir, string stagingDir, string startedOk, string undone, string log)
         {
-            New = Path.Combine(installDir, "update-new"); Old = Path.Combine(installDir, "previous-version");
+            New = Path.Combine(installDir, "update-new"); Old = Path.Combine(installDir, "previous-version"); Same = Path.Combine(installDir, "update-same");
             Ready = Path.Combine(stagingDir, "ready.txt"); Failed = Path.Combine(stagingDir, "failed.txt");
             Go = Path.Combine(stagingDir, "go.txt"); Cancel = Path.Combine(stagingDir, "cancel.txt");
             StartedOk = startedOk; Undone = undone; Log = log;
         }
-        public string New, Old, Ready, Failed, Go, Cancel, StartedOk, Undone, Log;
+        public string New, Old, Same, Ready, Failed, Go, Cancel, StartedOk, Undone, Log;
     }
 
     /// <summary>The helper script (see PrepareAsync). It must have Windows (CRLF) line endings: cmd.exe can fail
@@ -461,18 +608,19 @@ public static class UpdateService
     /// It waits for *this* process by id, so another open copy can't stall it. ping is the delay because
     /// timeout.exe fails when the window has no console input. An undo stops only the copy running from this
     /// install folder (by its full path).</summary>
-    public static string BuildScript(int pid, string installDir, string sourceDir, string exeName, string relaunch, string version, HelperFiles f)
+    /// <param name="copyFrom">Where to copy the new files from first, or null when they are in place already.</param>
+    public static string BuildScript(int pid, string installDir, string? copyFrom, string exeName, string relaunch, string version, HelperFiles f)
     {
         var exePath = installDir + "\\" + exeName;
         var psExe = exePath.Replace("'", "''");
+        var copy = copyFrom == null ? "" : $@">> ""{f.Log}"" echo %date% %time% Copying the new files in
+if exist ""{f.New}"" rmdir /s /q ""{f.New}""
+xcopy ""{copyFrom}\*"" ""{f.New}\"" /E /Y /I /Q > nul
+if errorlevel 1 goto nocopy
+";
         return $@"@echo off
 chcp 65001 > nul
-> ""{f.Log}"" echo %date% %time% Update to v{version}: copying the new files (the program is still open)
-if exist ""{f.New}"" rmdir /s /q ""{f.New}""
-xcopy ""{sourceDir}\*"" ""{f.New}\"" /E /Y /I /Q > nul
-if errorlevel 1 goto nocopy
->> ""{f.Log}"" echo %date% %time% Copied. Test-starting the new version
-> ""{f.Ready}"" echo ready
+{copy}> ""{f.Ready}"" echo ready
 rem ---- wait for the program to finish its checks and close. Unsaved changes were asked about before
 rem ---- the update started, so a program still open a minute after that is stuck and is stopped ----
 set /a w=0
@@ -495,6 +643,7 @@ rem ---- swap the files: renames only, the previous version stays in its own fol
 if exist ""{f.StartedOk}"" del ""{f.StartedOk}""
 if exist ""{f.Old}"" rmdir /s /q ""{f.Old}""
 mkdir ""{f.Old}""
+if exist ""{f.Same}"" rmdir /s /q ""{f.Same}""
 for %%F in (""{f.New}\*"") do call :swap ""%%~nxF"" || goto rollback
 for /d %%F in (""{f.New}\*"") do call :swap ""%%~nxF"" || goto rollback
 >> ""{f.Log}"" echo %date% %time% Swapped. Opening the new version
@@ -538,6 +687,7 @@ goto tidy
 :done
 >> ""{f.Log}"" echo %date% %time% The new version opened
 :tidy
+if exist ""{f.Same}"" rmdir /s /q ""{f.Same}""
 if exist ""{f.New}"" rmdir /s /q ""{f.New}""
 exit /b 0
 

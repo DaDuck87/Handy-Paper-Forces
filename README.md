@@ -61,12 +61,14 @@ cd HandyPaperForces
 dotnet run
 ```
 
-## Publishing a standalone .exe
+## Publishing a release
 ```
 cd HandyPaperForces
-dotnet publish -r win-x64 --self-contained true -p:PublishSingleFile=true -c Release -o publish
+dotnet publish -r win-x64 --self-contained true -p:DebugType=none -c Release -o publish
 ```
-This produces a single `HandyPaperForces.exe` in `publish/` (plus a handful of native WPF/SQLite DLLs and a `LatoFont/` folder that QuestPDF needs alongside it) that runs on any Windows machine with no prerequisites (the .NET runtime is bundled in).
+This produces `HandyPaperForces.exe` and its files in `publish/`, which run on any Windows machine with no prerequisites (the .NET runtime is included). Zip the contents of that folder for the release. Don't publish as a single file: "Check for updates" writes only the files that changed, so one big file makes every update slow.
+
+The zip must keep the files' dates: the updater uses size and date to see what changed (and checks the contents when a date differs).
 
 ## Running the automated tests
 

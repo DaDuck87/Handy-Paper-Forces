@@ -15,6 +15,8 @@ public partial class UpdateWindow : Window
     private readonly UpdateService.UpdateInfo? _info;
     private readonly CancellationTokenSource _cancel = new();
     private bool _running;
+    private string _step = "", _phase = "";
+    private readonly System.Diagnostics.Stopwatch _phaseClock = new();
 
     /// <summary>What to say in Settings when the window closed without a restart.</summary>
     public string Outcome { get; private set; } = "";
@@ -57,13 +59,27 @@ public partial class UpdateWindow : Window
     {
         Bar.Value = Math.Max(Bar.Value, p.Percent);
         PercentText.Text = $"{Math.Floor(Bar.Value):0}%";
-        StepText.Text = p.Step;
+        // "Unpacking... 12 of 196 MB" and "Unpacking... 13 of 196 MB" are the same phase.
+        var phase = p.Step.Split("...")[0];
+        if (phase != _phase) { _phase = phase; _phaseClock.Restart(); }
+        _step = p.Step;
+        ShowStep();
+    }
+
+    /// <summary>The step, and once it takes a while, for how long: the seconds show it is still working.</summary>
+    private void ShowStep()
+    {
+        var s = (int)_phaseClock.Elapsed.TotalSeconds;
+        StepText.Text = s < 5 ? _step : s < 60 ? $"{_step} ({s} sec)" : $"{_step} ({s / 60} min {s % 60} sec)";
     }
 
     private async Task RunAsync()
     {
         if (_running || _info == null) return;
         _running = true;
+        var ticker = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        ticker.Tick += (_, _) => { if (_running && !_cancel.IsCancellationRequested) ShowStep(); };
+        ticker.Start();
         try
         {
             var progress = new Progress<UpdateService.UpdateProgress>(p => { if (_running && !_cancel.IsCancellationRequested) Show(p); });
@@ -94,6 +110,7 @@ public partial class UpdateWindow : Window
             CancelButton.Content = "Close";
             CancelButton.IsEnabled = true;
         }
+        finally { ticker.Stop(); }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Close();

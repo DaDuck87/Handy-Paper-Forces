@@ -208,6 +208,7 @@ public class SettingsBackupTests : TestDb
         Assert.DoesNotContain("\n", s.Replace("\r\n", ""));
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(s, @"goto (\w+)")) Assert.Contains("\r\n:" + m.Groups[1].Value + "\r\n", s);
         Assert.True(Pos(@"xcopy ""C:\Temp\new\*"" ""C:\Program\HPF\update-new\""") < Pos(":wait"));   // the slow copy is done before the program closes
+        Assert.DoesNotContain("xcopy", UpdateService.BuildScript(1234, @"C:\Program\HPF", null, "HandyPaperForces.exe", "start", "9.9.9", files)); // already in place
         Assert.True(Pos(":closed") < Pos(@"if not exist """ + files.Go + @""" goto cancelled"));       // closed without a go: nothing is installed
         Assert.True(Pos("goto cancelled\r\nrem") < Pos("call :swap"));
         Pos(@"if exist ""C:\state\ok.txt"" goto done");
@@ -215,6 +216,45 @@ public class SettingsBackupTests : TestDb
         Pos("call :restore");
         Pos(@"> ""C:\state\fail.txt"" echo 9.9.9");
         Pos("$_.Path -eq 'C:\\Program\\HPF\\HandyPaperForces.exe'");     // only stops the copy in this folder
+    }
+
+    [Fact]
+    public void Update_unpacks_without_the_wrapper_folder_and_refuses_paths_outside()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "hpf-unpack-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        string Zip(string file, params string[] names)
+        {
+            var path = Path.Combine(root, file);
+            using var z = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create);
+            foreach (var n in names) using (var w = new StreamWriter(z.CreateEntry(n).Open())) w.Write(n);
+            return path;
+        }
+        long last = 0, total = 0;
+        UpdateService.Unpack(Zip("a.zip", "publish-win/app.exe", "publish-win/sub/b.dll"), Path.Combine(root, "a"), null, (d, t) => { Assert.True(d >= last); last = d; total = t; }, default);
+        Assert.Equal("publish-win/app.exe", File.ReadAllText(Path.Combine(root, "a", "app.exe")));
+        Assert.True(File.Exists(Path.Combine(root, "a", "sub", "b.dll")));
+        Assert.Equal(total, last);
+        UpdateService.Unpack(Zip("b.zip", "app.exe", "sub/b.dll"), Path.Combine(root, "b"), null, null, default);
+        Assert.True(File.Exists(Path.Combine(root, "b", "app.exe")) && File.Exists(Path.Combine(root, "b", "sub", "b.dll")));
+        Assert.Throws<InvalidDataException>(() => UpdateService.Unpack(Zip("c.zip", "app.exe", "../evil.txt"), Path.Combine(root, "c"), null, null, default));
+        Assert.False(File.Exists(Path.Combine(root, "evil.txt")));
+        // The program's own files count as unchanged only when their contents match, whatever their size and date say.
+        var own = Path.Combine(root, "HandyPaperForces.dll"); File.WriteAllText(own, "version 1");
+        using (var z = System.IO.Compression.ZipFile.Open(Path.Combine(root, "d.zip"), System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using (var w = new StreamWriter(z.CreateEntry("HandyPaperForces.dll").Open())) w.Write("version 2");
+            using (var w = new StreamWriter(z.CreateEntry("same.dll").Open())) w.Write("version 1");
+        }
+        using (var z = System.IO.Compression.ZipFile.OpenRead(Path.Combine(root, "d.zip")))
+        {
+            File.SetLastWriteTime(own, z.Entries[0].LastWriteTime.LocalDateTime);
+            Assert.False(UpdateService.IsSameFile(own, z.Entries[0]));
+            Assert.True(UpdateService.IsSameFile(own, z.Entries[1]));
+            Assert.False(UpdateService.IsSameFile(Path.Combine(root, "missing.dll"), z.Entries[1]));
+        }
+        Assert.Equal(0xCBF43926u, UpdateService.Crc32(new MemoryStream("123456789"u8.ToArray()))); // the published check value
+        Directory.Delete(root, true);
     }
 
     [Fact]

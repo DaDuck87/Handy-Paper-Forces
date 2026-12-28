@@ -26,17 +26,9 @@
                 <DataGridTemplateColumn Header="Manager" Width="0.7*">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <!-- One click ticks it and saves. An Admin's box is ticked and can't be changed. -->
-                            <CheckBox IsChecked="{Binding ShowsAsManager, Mode=OneWay}" IsEnabled="{Binding CanSetManager}" Click="Manager_Click"
-                                      Padding="4,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <CheckBox.Style>
-                                    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-                                        <Style.Triggers>
-                                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Content" Value="Admin"/></Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </CheckBox.Style>
-                            </CheckBox>
+                            <!-- One click ticks it and saves. -->
+                            <CheckBox IsChecked="{Binding IsManager, Mode=OneWay}" Click="Manager_Click"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

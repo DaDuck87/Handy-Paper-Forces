@@ -4,6 +4,13 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.41.6-beta — 2026-12-28
+
+- **Updates are much faster.** The program is now separate files instead of one 180 MB file, and an update writes only the ones that changed (about 10 MB for most updates). Before, every update rewrote everything, twice.
+- **The update window no longer looks frozen.** Unpacking shows how many MB are done, slow steps show how long they've been running, and the bar keeps moving. The work no longer holds up the window itself.
+- **The update log has the time of every step,** so a slow one can be found (Help > Export diagnostics).
+- **The Manager box is separate from the Admin role.** It shows only what was set and can be ticked or unticked for anyone, Admins included. Admins still see and edit everyone's time without it.
+
 ## v0.41.5-beta — 2026-12-28
 
 - **The Manager box can be ticked right in the Users list** (Team > Users). One click saves it. Ticking it in the Edit window still works.

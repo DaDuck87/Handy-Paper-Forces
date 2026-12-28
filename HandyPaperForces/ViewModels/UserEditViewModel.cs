@@ -30,25 +30,11 @@ public class UserEditViewModel : ViewModelBase
     }
 
     private string _role = "Standard";
-    public string Role
-    {
-        get => _role;
-        set
-        {
-            Set(ref _role, value);
-            foreach (var n in new[] { nameof(CanSetManager), nameof(ManagerTicked), nameof(ManagerHint) }) OnPropertyChanged(n);
-        }
-    }
+    public string Role { get => _role; set => Set(ref _role, value); }
 
+    // Separate from the role: Admins can manage everyone's time with or without it.
     private bool _isManager;
-    public bool IsManager { get => _isManager; set { if (Set(ref _isManager, value)) OnPropertyChanged(nameof(ManagerTicked)); } }
-    /// <summary>An Admin can already do everything a manager can, so the box doesn't apply.</summary>
-    public bool CanSetManager => Role != "Admin";
-    /// <summary>What the box shows: always ticked for an Admin. The person's own setting is kept, for when the role changes.</summary>
-    public bool ManagerTicked { get => !CanSetManager || IsManager; set { if (CanSetManager) IsManager = value; } }
-    public string ManagerHint => CanSetManager
-        ? "Sees, adds, edits and deletes everyone's time. Without it, a person sees only their own time and clocks only themselves in and out."
-        : "Always on for an Admin: Admins already see and edit everyone's time. To choose it yourself, pick another role.";
+    public bool IsManager { get => _isManager; set => Set(ref _isManager, value); }
 
     private bool _active = true;
     public bool Active { get => _active; set => Set(ref _active, value); }
@@ -81,7 +67,6 @@ public class UserEditViewModel : ViewModelBase
         using var db = new AppDbContext();
         var u = db.Users.Find(userId);
         if (u == null) return "That user no longer exists.";
-        if (!u.CanSetManager) return "An Admin always has the Manager rights.";
         u.IsManager = manager;
         db.SaveChanges();
         return null;
