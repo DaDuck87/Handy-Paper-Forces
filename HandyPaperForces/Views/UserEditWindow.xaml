@@ -17,8 +17,8 @@
             <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding Role}"/>
             <Label Content="Linked employee (needed to clock in)"/>
             <ComboBox ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}" DisplayMemberPath="Name"/>
-            <CheckBox Content="Manager" IsChecked="{Binding IsManager}" IsEnabled="{Binding CanSetManager}" Margin="0,12,0,2"/>
-            <TextBlock Text="Sees, adds, edits and deletes everyone's time. Without it, a person sees only their own time and clocks only themselves in and out. Admins always can."
+            <CheckBox Content="Manager" IsChecked="{Binding ManagerTicked}" IsEnabled="{Binding CanSetManager}" Margin="0,12,0,2"/>
+            <TextBlock Text="{Binding ManagerHint}"
                        FontStyle="Italic" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
             <CheckBox Content="Active" IsChecked="{Binding Active}" Margin="0,12,0,4"/>
 

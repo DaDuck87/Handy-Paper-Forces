@@ -326,6 +326,34 @@ public class SecurityTests : TestDb
     }
 
     [Fact]
+    public void Manager_box_works_in_the_list_and_the_edit_window_and_shows_ticked_for_an_admin()
+    {
+        var owner = AddUser("Owner"); var pat = AddUser("Pat", "Standard");
+        User Now(int id) { using var db = Db(); return db.Users.AsNoTracking().Single(u => u.Id == id); }
+
+        CurrentSession.CurrentUser = pat;
+        Assert.NotNull(UserEditViewModel.SetManager(pat.Id, true));         // nobody makes themselves a manager
+        CurrentSession.CurrentUser = owner;
+        Assert.Null(UserEditViewModel.SetManager(pat.Id, true));
+        Assert.True(Now(pat.Id).ShowsAsManager);
+
+        var vm = new UserEditViewModel(Now(pat.Id));
+        Assert.True(vm.CanSetManager); Assert.True(vm.ManagerTicked);
+        vm.ManagerTicked = false; Assert.Null(vm.Save("", ""));
+        Assert.False(Now(pat.Id).IsManager);
+        vm = new UserEditViewModel(Now(pat.Id)) { ManagerTicked = true }; Assert.Null(vm.Save("", ""));
+        Assert.True(Now(pat.Id).IsManager);
+
+        // An Admin shows as ticked and fixed; picking another role frees the box again with the person's own setting.
+        var admin = new UserEditViewModel(Now(owner.Id));
+        Assert.True(admin.ManagerTicked); Assert.False(admin.CanSetManager); Assert.Contains("Admin", admin.ManagerHint);
+        Assert.NotNull(UserEditViewModel.SetManager(owner.Id, true));
+        Assert.True(Now(owner.Id).ShowsAsManager); Assert.False(Now(owner.Id).IsManager);
+        admin.Role = "Standard";
+        Assert.True(admin.CanSetManager); Assert.False(admin.ManagerTicked);
+    }
+
+    [Fact]
     public void Admin_always_manages_time_and_sees_payroll()
     {
         CurrentSession.CurrentUser = AddUser("Owner"); PageAccess.Reset();

@@ -4,6 +4,11 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.41.5-beta — 2026-12-28
+
+- **The Manager box can be ticked right in the Users list** (Team > Users). One click saves it. Ticking it in the Edit window still works.
+- **An Admin's Manager box shows as ticked** instead of empty and greyed out, and the Edit window says why: Admins already see and edit everyone's time.
+
 ## v0.41.4-beta — 2026-12-28
 
 - **Updates install while the program stays open.** A window shows what's new, what the update is doing and a status bar. At 100% the program restarts.

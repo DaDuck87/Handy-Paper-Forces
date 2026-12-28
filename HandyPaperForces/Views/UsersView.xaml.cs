@@ -1,4 +1,6 @@
+using System.Windows;
 using System.Windows.Controls;
+using HandyPaperForces.Models;
 using HandyPaperForces.ViewModels;
 
 namespace HandyPaperForces.Views;
@@ -9,5 +11,11 @@ public partial class UsersView : UserControl
     {
         InitializeComponent();
         DataContext = new UsersViewModel();
+    }
+
+    private void Manager_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { DataContext: User u } box || DataContext is not UsersViewModel vm) return;
+        vm.SetManager(u, box.IsChecked == true);
     }
 }

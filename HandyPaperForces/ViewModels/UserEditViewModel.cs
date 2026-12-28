@@ -30,12 +30,25 @@ public class UserEditViewModel : ViewModelBase
     }
 
     private string _role = "Standard";
-    public string Role { get => _role; set { Set(ref _role, value); OnPropertyChanged(nameof(CanSetManager)); } }
+    public string Role
+    {
+        get => _role;
+        set
+        {
+            Set(ref _role, value);
+            foreach (var n in new[] { nameof(CanSetManager), nameof(ManagerTicked), nameof(ManagerHint) }) OnPropertyChanged(n);
+        }
+    }
 
     private bool _isManager;
-    public bool IsManager { get => _isManager; set => Set(ref _isManager, value); }
+    public bool IsManager { get => _isManager; set { if (Set(ref _isManager, value)) OnPropertyChanged(nameof(ManagerTicked)); } }
     /// <summary>An Admin can already do everything a manager can, so the box doesn't apply.</summary>
     public bool CanSetManager => Role != "Admin";
+    /// <summary>What the box shows: always ticked for an Admin. The person's own setting is kept, for when the role changes.</summary>
+    public bool ManagerTicked { get => !CanSetManager || IsManager; set { if (CanSetManager) IsManager = value; } }
+    public string ManagerHint => CanSetManager
+        ? "Sees, adds, edits and deletes everyone's time. Without it, a person sees only their own time and clocks only themselves in and out."
+        : "Always on for an Admin: Admins already see and edit everyone's time. To choose it yourself, pick another role.";
 
     private bool _active = true;
     public bool Active { get => _active; set => Set(ref _active, value); }
@@ -58,6 +71,20 @@ public class UserEditViewModel : ViewModelBase
         IsManager = user.IsManager;
         Active = user.Id == 0 ? true : user.Active;
         if (user.EmployeeId is int eid) _selectedEmployee = Employees.FirstOrDefault(e => e.Id == eid);
+    }
+
+    /// <summary>Ticks or unticks Manager for a user straight from the Users list. Returns what went wrong, or null.</summary>
+    public static string? SetManager(int userId, bool manager)
+    {
+        if (!CurrentSession.RequireAdmin("change user accounts", quiet: true))
+            return "Only an Admin can change user accounts.";
+        using var db = new AppDbContext();
+        var u = db.Users.Find(userId);
+        if (u == null) return "That user no longer exists.";
+        if (!u.CanSetManager) return "An Admin always has the Manager rights.";
+        u.IsManager = manager;
+        db.SaveChanges();
+        return null;
     }
 
     /// <summary>password/confirmPassword: required for a new user; optional for an edit (leave blank to keep the current password).</summary>

@@ -18,6 +18,10 @@ public class User
 
     // Managers see, add, edit and delete everyone's time. Set per person, on top of the role; Admin always can.
     public bool IsManager { get; set; }
+    /// <summary>What the Manager box shows: always ticked for an Admin, who can do all a manager can.</summary>
+    public bool ShowsAsManager => Role == "Admin" || IsManager;
+    /// <summary>The Manager box can be changed for everyone but an Admin.</summary>
+    public bool CanSetManager => Role != "Admin";
 
     public int? EmployeeId { get; set; }
     public Employee? Employee { get; set; }

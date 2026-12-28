@@ -55,6 +55,15 @@ public class UsersViewModel : ViewModelBase
         if (win.ShowDialog() == true) Reload();
     }
 
+    /// <summary>The Manager box in the list: saves right away, then shows what was saved.</summary>
+    public void SetManager(User u, bool manager)
+    {
+        var error = UserEditViewModel.SetManager(u.Id, manager);
+        if (error != null) MessageBox.Show(error, "Can't change Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
+        Reload();
+        Selected = Users.FirstOrDefault(x => x.Id == u.Id);
+    }
+
     private void Delete()
     {
         if (Selected == null || !CurrentSession.RequireAdmin("delete users")) return;
