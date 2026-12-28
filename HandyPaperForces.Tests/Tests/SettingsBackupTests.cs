@@ -199,35 +199,28 @@ public class SettingsBackupTests : TestDb
     [Fact, Trait("HPF", "HPF-121")]
     public void Update_helper_script_backs_up_installs_waits_and_rolls_back()
     {
-        var s = UpdateService.BuildScript(1234, @"C:\prev", @"C:\Program\HPF", @"C:\Temp\new", @"C:\state\ok.txt", @"C:\state\fail.txt",
-            "HandyPaperForces.exe", @"C:\Program\HPF\HandyPaperForces.exe", @"start """" ""C:\Program\HPF\HandyPaperForces.exe""", "9.9.9",
-            @"C:\Program\HPF\HandyPaperForces.exe", @"C:\state\log.txt", @"C:\Temp\status.txt", @"C:\Temp\finished.txt");
+        var files = new UpdateService.HelperFiles(@"C:\Program\HPF", @"C:\Temp", @"C:\state\ok.txt", @"C:\state\fail.txt", @"C:\state\log.txt")
+            { New = @"C:\Program\HPF\update-new", Old = @"C:\Program\HPF\previous-version" };
+        var s = UpdateService.BuildScript(1234, @"C:\Program\HPF", @"C:\Temp\new", "HandyPaperForces.exe",
+            @"start """" ""C:\Program\HPF\HandyPaperForces.exe""", "9.9.9", files);
+        int Pos(string x) { var i = s.IndexOf(x, StringComparison.Ordinal); Assert.True(i >= 0, x); return i; }
         // cmd.exe can miss goto labels in a script without Windows line endings.
         Assert.DoesNotContain("\n", s.Replace("\r\n", ""));
-        Assert.DoesNotContain("\n", UpdateService.BuildProgressScript("9.9.9", @"C:\Temp\status.txt", @"C:\Temp\finished.txt").Replace("\r\n", ""));
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(s, @"goto (\w+)")) Assert.Contains("\r\n:" + m.Groups[1].Value + "\r\n", s);
-        int Pos(string x) { var i = s.IndexOf(x, StringComparison.Ordinal); Assert.True(i >= 0, x); return i; }
-        Assert.True(Pos(":closed") < Pos(@"xcopy ""C:\Temp\new\*"" ""C:\Program\HPF\"""));
+        Assert.True(Pos(@"xcopy ""C:\Temp\new\*"" ""C:\Program\HPF\update-new\""") < Pos(":wait"));   // the slow copy is done before the program closes
+        Assert.True(Pos(":closed") < Pos(@"if not exist """ + files.Go + @""" goto cancelled"));       // closed without a go: nothing is installed
+        Assert.True(Pos("goto cancelled\r\nrem") < Pos("call :swap"));
         Pos(@"if exist ""C:\state\ok.txt"" goto done");
         Pos("if %n% geq 300 goto rollback");
-        Pos(@"xcopy ""C:\prev\*"" ""C:\Program\HPF\""");
+        Pos("call :restore");
         Pos(@"> ""C:\state\fail.txt"" echo 9.9.9");
         Pos("$_.Path -eq 'C:\\Program\\HPF\\HandyPaperForces.exe'");     // only stops the copy in this folder
     }
 
     [Fact]
-    public void Update_keeps_a_full_copy_of_the_current_version()
+    public void Release_notes_are_shown_without_markdown()
     {
-        var root = Path.Combine(Path.GetTempPath(), "hpf-aside-" + Guid.NewGuid().ToString("N"));
-        var install = Path.Combine(root, "app"); var prev = Path.Combine(root, "prev");
-        Directory.CreateDirectory(Path.Combine(install, "sub")); Directory.CreateDirectory(prev);
-        File.WriteAllText(Path.Combine(install, "a.exe"), "current"); File.WriteAllText(Path.Combine(install, "sub", "b.dll"), "b");
-        File.WriteAllText(Path.Combine(prev, "older.txt"), "older");
-        UpdateService.CopyAside(install, prev);
-        Assert.Equal("current", File.ReadAllText(Path.Combine(prev, "a.exe")));
-        Assert.Equal("b", File.ReadAllText(Path.Combine(prev, "sub", "b.dll")));
-        Assert.False(File.Exists(Path.Combine(prev, "older.txt")));
-        Assert.True(File.Exists(Path.Combine(install, "a.exe")));
-        Directory.Delete(root, true);
+        var plain = UpdateService.PlainNotes("## Fixed\r\n- **Bold.** Uses `code`\n* second");
+        Assert.Equal("Fixed" + Environment.NewLine + "\u2022 Bold. Uses code" + Environment.NewLine + "\u2022 second", plain);
     }
 }

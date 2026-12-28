@@ -6,17 +6,16 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace HandyPaperForces.Services;
 
 /// <summary>
-/// Checks GitHub Releases for the HandyPaperForces repo for a newer build than the one
-/// currently running, and can download + install it. "Installing" means: download the
-/// release's zip asset, extract it, write a tiny batch script that waits for this process to
-/// exit, copies the new files over the current install folder, and relaunches the app -- a
-/// running .exe can't overwrite itself, so a short-lived helper script does that part after
-/// this process shuts down.
+/// Checks GitHub Releases for a newer build than the one running, and installs it. A running .exe can't
+/// replace itself, so a short-lived helper script does that part. Everything slow (download, checks,
+/// unpacking, copying next to the installed files, a first test start) happens while the program is still
+/// open; once it closes, the helper only renames the files into place and opens the program again.
 /// </summary>
 public static class UpdateService
 {
@@ -65,13 +64,26 @@ public static class UpdateService
     /// opens the new version). The first windows then come to the front.</summary>
     public static bool JustUpdated { get; private set; }
 
+    /// <summary>True from the moment an updated program starts until ConfirmStarted.</summary>
+    public static bool FinishingUpdate
+    {
+        get { try { return File.Exists(UpdateLogFile) && !File.Exists(StartedOkFile); } catch { return false; } }
+    }
+
+    /// <summary>True until TakeFailedUpdateNote: the last update was undone, and this is the previous version again.</summary>
+    public static bool UpdateWasUndone { get { try { return File.Exists(FailedFile); } catch { return false; } } }
+
+    /// <summary>Started with this, the program only proves that it can start, and exits. The updater of the
+    /// installed version runs the new version this way before it installs it, so every version must support it.</summary>
+    public const string StartCheckArgument = "--update-check";
+
     /// <summary>Called once the program has opened (and if needed upgraded) its database. The update helper
     /// waits for this; if the new version closes without it, or ~5 minutes pass, it puts the previous version back.</summary>
     public static void ConfirmStarted()
     {
         try
         {
-            JustUpdated = !File.Exists(StartedOkFile);
+            JustUpdated = FinishingUpdate;
             File.WriteAllText(StartedOkFile, CurrentVersion);
         }
         catch { }
@@ -99,6 +111,8 @@ public static class UpdateService
             foreach (var d in Directory.GetDirectories(Path.GetTempPath(), "HandyPaperForces_Update_*"))
                 if (Directory.GetLastWriteTime(d) < DateTime.Now.AddHours(-1))
                     try { Directory.Delete(d, true); } catch { }
+            // Up to v0.41.3 the previous version was kept here; now it is next to the installed files.
+            if (Directory.Exists(PreviousVersionFolder)) Task.Run(() => { try { Directory.Delete(PreviousVersionFolder, true); } catch { } });
         }
         catch { }
     }
@@ -220,213 +234,335 @@ public static class UpdateService
         catch (Exception ex) { return "The program in the download couldn't be checked: " + ex.Message; }
     }
 
-    /// <summary>Downloads, checks and stages the update and copies the current version aside, then shuts the
-    /// app down so the helper script can copy the new one in. If the new version doesn't confirm it opened
-    /// (it closes first, ~5 minutes pass, or the copy fails), the helper puts the previous version back and
-    /// reopens it. A small progress window stays up while the program is closed.</summary>
-    /// <param name="status">Told what is happening while the program is still open.</param>
-    public static async Task DownloadAndInstallAsync(UpdateInfo info, Action<string>? status = null)
+    /// <summary>Where the update is (0-100) and what it is doing.</summary>
+    public readonly record struct UpdateProgress(double Percent, string Step);
+
+    /// <summary>An update that is ready to go in: only the restart is left.</summary>
+    public sealed class PreparedUpdate
     {
+        internal string GoFile = "", CancelFile = "";
+        /// <summary>Closes the program; the waiting helper swaps the files and opens it again.</summary>
+        public void Restart()
+        {
+            File.WriteAllText(GoFile, "go");
+            AppLifetime.ShutdownForUpdate();
+        }
+        /// <summary>Leaves the installed version as it is.</summary>
+        public void Cancel() { try { File.WriteAllText(CancelFile, "cancel"); } catch { } }
+    }
+
+    /// <summary>Does everything that can be done while the program is open: downloads and checks the update,
+    /// has the helper script copy it next to the installed files, and test-starts it there. The installed
+    /// version isn't touched until PreparedUpdate.Restart. Throws (with nothing installed) if any step fails.</summary>
+    public static async Task<PreparedUpdate> PrepareAsync(UpdateInfo info, IProgress<UpdateProgress>? progress, CancellationToken cancel)
+    {
+        void Report(double percent, string step) => progress?.Report(new UpdateProgress(percent, step));
+
         if (!IsTrustedDownloadUrl(info.DownloadUrl))
             throw new InvalidOperationException("The update's download address isn't one of this program's GitHub releases, so it wasn't used.");
 
         var installDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
         var exePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule!.FileName!;
-        var pid = Environment.ProcessId;
         var exeName = Path.GetFileName(exePath);
 
         var stagingDir = Path.Combine(Path.GetTempPath(), "HandyPaperForces_Update_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stagingDir);
-        var zipPath = Path.Combine(stagingDir, "update.zip");
-        var extractDir = Path.Combine(stagingDir, "extracted");
-
-        status?.Invoke($"Downloading version {info.Version}...");
-        using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) })
-        {
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("HandyPaperForces-Updater");
-            using var resp = await http.GetAsync(info.DownloadUrl, HttpCompletionOption.ResponseHeadersRead);
-            resp.EnsureSuccessStatusCode();
-            await using var src = await resp.Content.ReadAsStreamAsync();
-            await using var dst = File.Create(zipPath);
-            await src.CopyToAsync(dst);
-        }
-
-        status?.Invoke($"Checking and unpacking version {info.Version}...");
-        // 1. Genuine? (fingerprint and size published by GitHub for this exact release file)
-        if (await Task.Run(() => VerifyDownload(zipPath, info)) is string bad)
-        {
-            try { Directory.Delete(stagingDir, true); } catch { }
-            throw new InvalidOperationException(bad + "\n\nNothing was installed; you're still on v" + CurrentVersion + ".");
-        }
-
-        await Task.Run(() => ZipFile.ExtractToDirectory(zipPath, extractDir)); // refuses entries that would land outside the folder
-
-        // If the zip holds everything inside one top-level folder (e.g. "publish-win\"),
-        // copy from inside that folder so the files land directly over the app.
-        var sourceDir = extractDir;
-        while (!Directory.GetFiles(sourceDir).Any() && Directory.GetDirectories(sourceDir).Length == 1)
-            sourceDir = Directory.GetDirectories(sourceDir)[0];
-        var newExe = Path.Combine(sourceDir, exeName);
-        if (!File.Exists(newExe))
-            throw new InvalidOperationException("The downloaded update doesn't contain " + exeName + ". Nothing was installed.");
-        // 2. Is the program inside really the version being installed?
-        if (VerifyProgram(newExe, info.Version) is string wrong)
-            throw new InvalidOperationException(wrong + " Nothing was installed.");
-
-        // Installed somewhere that needs admin rights (e.g. Program Files)? Then the copy step
-        // runs elevated (Windows asks once), and the program is relaunched as the normal user.
-        var needsAdmin = !CanWrite(installDir);
-        var relaunch = needsAdmin ? $@"explorer.exe ""{exePath}""" : $@"start """" ""{exePath}""";
-
-        // Keep a copy of the current version. Done while the program is still open, so it is closed for less
-        // time, and a failure here just leaves it running.
-        status?.Invoke($"Keeping a copy of version {CurrentVersion}...");
-        var prevDir = PreviousVersionFolder;
-        try { await Task.Run(() => CopyAside(installDir, prevDir)); }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException("A safety copy of the current version couldn't be made first, so nothing was installed: " + ex.Message);
-        }
-        status?.Invoke("Closing to install. The program opens again by itself.");
-
-        var okFile = StartedOkFile;
-        var failFile = FailedFile;
-        var psExe = exePath.Replace("'", "''");
-
-        var batPath = Path.Combine(stagingDir, "apply_update.bat");
-        // Waits for *this* process (by id, so another open copy can't stall it forever) to exit.
-        // chcp 65001: the script is written as UTF-8, so folder names with accents still work.
-        // ping is used as the delay because timeout.exe fails when the window has no console input.
-        // It must have Windows (CRLF) line endings: cmd.exe can fail to find goto labels without them.
-        // Rollback stops only the copy running from this install folder (by its full path).
-        var script = BuildScript(pid, prevDir, installDir, sourceDir, okFile, failFile, exeName, psExe, relaunch, info.Version,
-            exePath, UpdateLogFile, Path.Combine(stagingDir, "status.txt"), Path.Combine(stagingDir, "finished.txt"));
-        File.WriteAllText(batPath, script, new System.Text.UTF8Encoding(false));
-        var progressPath = Path.Combine(stagingDir, "progress.bat");
-        File.WriteAllText(progressPath, BuildProgressScript(info.Version, Path.Combine(stagingDir, "status.txt"), Path.Combine(stagingDir, "finished.txt")),
-            new System.Text.UTF8Encoding(false));
-
+        var files = new HelperFiles(installDir, stagingDir);
+        var prepared = new PreparedUpdate { GoFile = files.Go, CancelFile = files.Cancel };
+        var helperStarted = false;
         try
         {
-            Process.Start(new ProcessStartInfo
+            // 1. Download (0-55%)
+            var zipPath = Path.Combine(stagingDir, "update.zip");
+            Report(0, "Downloading...");
+            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) })
             {
-                FileName = batPath,
-                UseShellExecute = true,
-                WindowStyle = ProcessWindowStyle.Hidden,
-                CreateNoWindow = true,
-                Verb = needsAdmin ? "runas" : "",
-            });
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("HandyPaperForces-Updater");
+                using var resp = await http.GetAsync(info.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancel);
+                resp.EnsureSuccessStatusCode();
+                var total = resp.Content.Headers.ContentLength ?? info.Size;
+                await using var src = await resp.Content.ReadAsStreamAsync(cancel);
+                await using var dst = File.Create(zipPath);
+                var buffer = new byte[256 * 1024];
+                long done = 0;
+                for (int n; (n = await src.ReadAsync(buffer, cancel)) > 0;)
+                {
+                    await dst.WriteAsync(buffer.AsMemory(0, n), cancel);
+                    done += n;
+                    if (total > 0)
+                        Report(55.0 * Math.Min(1, (double)done / total), $"Downloading... {done / 1048576.0:0} of {total / 1048576.0:0} MB");
+                }
+            }
+
+            // 2. Genuine? (fingerprint and size published by GitHub for this exact release file)
+            Report(55, "Checking the download is genuine...");
+            if (await Task.Run(() => VerifyDownload(zipPath, info), cancel) is string bad)
+                throw new InvalidOperationException(bad);
+
+            // 3. Unpack (58-70%)
+            var extractDir = Path.Combine(stagingDir, "extracted");
+            long unpackedSize;
+            using (var zip = ZipFile.OpenRead(zipPath)) unpackedSize = zip.Entries.Sum(x => x.Length);
+            // (ExtractToDirectory refuses entries that would land outside the folder.)
+            await WithFolderProgress(Task.Run(() => ZipFile.ExtractToDirectory(zipPath, extractDir), CancellationToken.None),
+                extractDir, unpackedSize, f => Report(58 + 12 * f, "Unpacking..."), cancel);
+
+            // If the zip holds everything inside one top-level folder (e.g. "publish-win\"),
+            // copy from inside that folder so the files land directly over the app.
+            var sourceDir = extractDir;
+            while (!Directory.GetFiles(sourceDir).Any() && Directory.GetDirectories(sourceDir).Length == 1)
+                sourceDir = Directory.GetDirectories(sourceDir)[0];
+            var newExe = Path.Combine(sourceDir, exeName);
+            if (!File.Exists(newExe))
+                throw new InvalidOperationException("The downloaded update doesn't contain " + exeName + ".");
+            // Is the program inside really the version being installed?
+            if (VerifyProgram(newExe, info.Version) is string wrong)
+                throw new InvalidOperationException(wrong);
+
+            // 4. The helper copies it next to the installed files (70-82%). On the same drive, so that swapping
+            // it in after the program closes only takes renames.
+            // Installed somewhere that needs admin rights (e.g. Program Files)? Then the helper
+            // runs elevated (Windows asks once), and the program is relaunched as the normal user.
+            var needsAdmin = !CanWrite(installDir);
+            Report(70, needsAdmin ? "Copying the new files. Windows may ask for permission..." : "Copying the new files...");
+            var relaunch = needsAdmin ? $@"explorer.exe ""{exePath}""" : $@"start """" /d ""{installDir}"" ""{exePath}""";
+            var batPath = Path.Combine(stagingDir, "apply_update.bat");
+            File.WriteAllText(batPath, BuildScript(Environment.ProcessId, installDir, sourceDir, exeName, relaunch, info.Version, files),
+                new System.Text.UTF8Encoding(false));
+            cancel.ThrowIfCancellationRequested();
+            Process? helper;
+            try
+            {
+                helper = Process.Start(new ProcessStartInfo
+                {
+                    FileName = batPath,
+                    UseShellExecute = true,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    CreateNoWindow = true,
+                    Verb = needsAdmin ? "runas" : "",
+                });
+            }
+            catch (System.ComponentModel.Win32Exception) when (needsAdmin)
+            {
+                throw new InvalidOperationException("The update needs administrator permission to install into " + installDir +
+                    ", and it wasn't given. Try again and choose Yes, or move the program to a folder you own (e.g. Documents).");
+            }
+            helperStarted = true;
+            await WithFolderProgress(WaitForHelper(files, helper, cancel), files.New, FolderSize(sourceDir),
+                f => Report(70 + 12 * f, "Copying the new files..."), cancel);
+
+            // 5. Start the new version once without opening it (82-99%). This proves it runs on this PC, and gets
+            // the virus scan of a program Windows hasn't seen before out of the way while this one is still open.
+            var clock = Stopwatch.StartNew();
+            var check = TestStart(Path.Combine(files.New, exeName), cancel);
+            while (await Task.WhenAny(check, Task.Delay(250, CancellationToken.None)) != check)
+                Report(82 + 17 * (1 - Math.Exp(-clock.Elapsed.TotalSeconds / 20)), "Checking that the new version starts. Windows may scan it first...");
+            await check;
+            cancel.ThrowIfCancellationRequested();
+            return prepared;
         }
-        catch (System.ComponentModel.Win32Exception) when (needsAdmin)
+        catch
         {
-            throw new InvalidOperationException("The update needs administrator permission to install into " + installDir +
-                ". It wasn't given, so nothing was changed. Try again and choose Yes, or move the program to a folder you own (e.g. Documents).");
+            // The helper tidies up what it copied; otherwise the downloaded files go here (or at a later start).
+            if (helperStarted) prepared.Cancel();
+            else try { Directory.Delete(stagingDir, true); } catch { }
+            throw;
         }
-
-        // Only shows progress: if it can't open, or is closed by hand, the update carries on.
-        try { Process.Start(new ProcessStartInfo { FileName = progressPath, UseShellExecute = true }); } catch { }
-
-        AppLifetime.ShutdownForUpdate();
     }
 
-    /// <summary>Copies the installed program into the previous-version folder (replacing what was there).</summary>
-    public static void CopyAside(string installDir, string prevDir)
+    /// <summary>Waits until the helper has copied the new files (it then waits for the program to close).</summary>
+    private static async Task WaitForHelper(HelperFiles files, Process? helper, CancellationToken cancel)
     {
-        if (Directory.Exists(prevDir)) Directory.Delete(prevDir, true);
-        Directory.CreateDirectory(prevDir);
-        foreach (var d in Directory.GetDirectories(installDir, "*", SearchOption.AllDirectories))
-            Directory.CreateDirectory(Path.Combine(prevDir, Path.GetRelativePath(installDir, d)));
-        foreach (var f in Directory.GetFiles(installDir, "*", SearchOption.AllDirectories))
-            File.Copy(f, Path.Combine(prevDir, Path.GetRelativePath(installDir, f)), overwrite: true);
+        var clock = Stopwatch.StartNew();
+        while (!File.Exists(files.Ready))
+        {
+            await Task.Delay(200, cancel);
+            if (File.Exists(files.Failed))
+                throw new InvalidOperationException("The new files couldn't be copied into the program's folder. Is the disk full?");
+            bool gone;
+            try { gone = helper is { HasExited: true }; } catch { gone = false; } // an elevated helper can't be asked
+            if ((gone && !File.Exists(files.Ready) && !File.Exists(files.Failed)) || clock.Elapsed > TimeSpan.FromMinutes(15))
+                throw new InvalidOperationException("The update helper stopped before it was finished.");
+        }
     }
 
-    /// <summary>The small window shown while the program is closed. It only displays what the helper is doing.</summary>
-    public static string BuildProgressScript(string version, string statusFile, string finishedFile) => $@"@echo off
-chcp 65001 > nul
-title Updating Mettle Shop Manager
-mode con cols=64 lines=10 > nul 2>&1
-set /a n=0
-:show
-cls
-echo.
-echo   Updating Mettle Shop Manager to v{version}
-echo.
-if exist ""{statusFile}"" type ""{statusFile}""
-echo.
-echo   The program opens again by itself. This can take a few
-echo   minutes. Please don't open it yourself.
-if exist ""{finishedFile}"" exit
-set /a n+=1
-if %n% geq 600 exit
-ping -n 2 127.0.0.1 > nul
-goto show
-".ReplaceLineEndings("\r\n");
-
-    /// <summary>The helper script that swaps the files once this process has exited (see DownloadAndInstallAsync).</summary>
-    public static string BuildScript(int pid, string prevDir, string installDir, string sourceDir, string okFile, string failFile,
-        string exeName, string psExe, string relaunch, string version, string exePath, string logFile, string statusFile, string finishedFile)
+    /// <summary>Runs the new version with StartCheckArgument; throws if it can't start.</summary>
+    private static async Task TestStart(string exe, CancellationToken cancel)
     {
-        // The unsaved-changes question was asked before this started, so a program that still hasn't closed
-        // after a minute is stuck and is stopped; if even that fails, nothing is installed.
+        Process p;
+        try
+        {
+            p = await Task.Run(() => Process.Start(new ProcessStartInfo(exe, StartCheckArgument)
+                { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(exe)! })!, CancellationToken.None);
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            throw new InvalidOperationException("Windows wouldn't start the new version: " + ex.Message);
+        }
+        using (p)
+        using (var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel))
+        {
+            limit.CancelAfter(TimeSpan.FromMinutes(5));
+            try { await p.WaitForExitAsync(limit.Token); }
+            catch (OperationCanceledException)
+            {
+                try { p.Kill(); p.WaitForExit(5000); } catch { }
+                cancel.ThrowIfCancellationRequested();
+                throw new InvalidOperationException("The new version didn't start within 5 minutes.");
+            }
+            if (p.ExitCode != 0)
+                throw new InvalidOperationException($"The new version doesn't start on this PC (code {p.ExitCode}).");
+        }
+    }
+
+    /// <summary>Reports how much of <paramref name="total"/> has arrived in a folder while something fills it.</summary>
+    private static async Task WithFolderProgress(Task work, string folder, long total, Action<double> report, CancellationToken cancel)
+    {
+        while (await Task.WhenAny(work, Task.Delay(200, CancellationToken.None)) != work)
+            report(total > 0 ? Math.Min(1, (double)FolderSize(folder) / total) : 0);
+        await work;
+        cancel.ThrowIfCancellationRequested();
+        report(1);
+    }
+
+    private static long FolderSize(string folder)
+    {
+        try { return Directory.Exists(folder) ? new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0; }
+        catch { return 0; }
+    }
+
+    /// <summary>GitHub's release notes without the Markdown marks, for showing in a plain text box.</summary>
+    public static string PlainNotes(string notes)
+    {
+        var lines = notes.ReplaceLineEndings("\n").Split('\n')
+            .Select(l => System.Text.RegularExpressions.Regex.Replace(l, @"^\s*#+\s*", ""))
+            .Select(l => System.Text.RegularExpressions.Regex.Replace(l, @"^(\s*)[-*]\s+", "$1\u2022 "))
+            .Select(l => l.Replace("**", "").Replace("`", ""));
+        return string.Join(Environment.NewLine, lines).Trim();
+    }
+
+    /// <summary>The folders and marker files the program and its helper script share.</summary>
+    public sealed class HelperFiles
+    {
+        public HelperFiles(string installDir, string stagingDir)
+            : this(installDir, stagingDir, StartedOkFile, FailedFile, UpdateLogFile) { }
+        public HelperFiles(string installDir, string stagingDir, string startedOk, string undone, string log)
+        {
+            New = Path.Combine(installDir, "update-new"); Old = Path.Combine(installDir, "previous-version");
+            Ready = Path.Combine(stagingDir, "ready.txt"); Failed = Path.Combine(stagingDir, "failed.txt");
+            Go = Path.Combine(stagingDir, "go.txt"); Cancel = Path.Combine(stagingDir, "cancel.txt");
+            StartedOk = startedOk; Undone = undone; Log = log;
+        }
+        public string New, Old, Ready, Failed, Go, Cancel, StartedOk, Undone, Log;
+    }
+
+    /// <summary>The helper script (see PrepareAsync). It must have Windows (CRLF) line endings: cmd.exe can fail
+    /// to find goto labels without them. chcp 65001: it is written as UTF-8, so folder names with accents work.
+    /// It waits for *this* process by id, so another open copy can't stall it. ping is the delay because
+    /// timeout.exe fails when the window has no console input. An undo stops only the copy running from this
+    /// install folder (by its full path).</summary>
+    public static string BuildScript(int pid, string installDir, string sourceDir, string exeName, string relaunch, string version, HelperFiles f)
+    {
+        var exePath = installDir + "\\" + exeName;
+        var psExe = exePath.Replace("'", "''");
         return $@"@echo off
 chcp 65001 > nul
-> ""{logFile}"" echo %date% %time% Update to v{version}: waiting for the program to close
-> ""{statusFile}"" echo   Step 1 of 3: waiting for the program to close...
+> ""{f.Log}"" echo %date% %time% Update to v{version}: copying the new files (the program is still open)
+if exist ""{f.New}"" rmdir /s /q ""{f.New}""
+xcopy ""{sourceDir}\*"" ""{f.New}\"" /E /Y /I /Q > nul
+if errorlevel 1 goto nocopy
+>> ""{f.Log}"" echo %date% %time% Copied. Test-starting the new version
+> ""{f.Ready}"" echo ready
+rem ---- wait for the program to finish its checks and close. Unsaved changes were asked about before
+rem ---- the update started, so a program still open a minute after that is stuck and is stopped ----
 set /a w=0
 :wait
+if exist ""{f.Cancel}"" goto cancelled
 tasklist /fi ""PID eq {pid}"" /fi ""IMAGENAME eq {exeName}"" | find "" {pid} "" > nul
 if errorlevel 1 goto closed
-set /a w+=1
+if exist ""{f.Go}"" set /a w+=1
 if %w% equ 60 (
-    >> ""{logFile}"" echo %date% %time% Still open after a minute: stopping it
+    >> ""{f.Log}"" echo %date% %time% Still open after a minute: stopping it
     taskkill /f /pid {pid} > nul 2>&1
 )
 if %w% geq 90 goto stuck
 ping -n 2 127.0.0.1 > nul
 goto wait
 :closed
-rem ---- install the new version (the current one was copied aside before the program closed) ----
->> ""{logFile}"" echo %date% %time% Closed. Copying the new version in
-> ""{statusFile}"" echo   Step 2 of 3: copying the new version...
-if exist ""{okFile}"" del ""{okFile}""
-xcopy ""{sourceDir}\*"" ""{installDir}\"" /E /Y /I /Q > nul
-if errorlevel 1 goto rollback
->> ""{logFile}"" echo %date% %time% Copied. Opening it
-> ""{statusFile}"" echo   Step 3 of 3: opening the new version...
+if not exist ""{f.Go}"" goto cancelled
+rem ---- swap the files: renames only, the previous version stays in its own folder ----
+>> ""{f.Log}"" echo %date% %time% Closed. Swapping the files
+if exist ""{f.StartedOk}"" del ""{f.StartedOk}""
+if exist ""{f.Old}"" rmdir /s /q ""{f.Old}""
+mkdir ""{f.Old}""
+for %%F in (""{f.New}\*"") do call :swap ""%%~nxF"" || goto rollback
+for /d %%F in (""{f.New}\*"") do call :swap ""%%~nxF"" || goto rollback
+>> ""{f.Log}"" echo %date% %time% Swapped. Opening the new version
 {relaunch}
 rem ---- wait for the new version to say it opened: up to ~5 minutes (the first start after an
-rem ---- update makes a backup). If it isn't running, try once more to open it, then undo ----
+rem ---- update may make a backup). If it isn't running, try once more to open it, then undo ----
 set /a n=0
 :check
-if exist ""{okFile}"" goto done
+if exist ""{f.StartedOk}"" goto done
 set /a n+=1
 if %n% geq 300 goto rollback
 if %n% neq 15 if %n% lss 30 goto pause
 tasklist /fi ""IMAGENAME eq {exeName}"" | find /i ""{exeName}"" > nul
 if not errorlevel 1 goto pause
 if %n% geq 30 goto rollback
->> ""{logFile}"" echo %date% %time% Not running yet. Opening it again
+>> ""{f.Log}"" echo %date% %time% Not running yet. Opening it again
 explorer.exe ""{exePath}""
 :pause
 ping -n 2 127.0.0.1 > nul
 goto check
 :rollback
->> ""{logFile}"" echo %date% %time% The new version didn't install or open. Putting the previous one back
-> ""{statusFile}"" echo   The update didn't work. Putting the previous version back...
+>> ""{f.Log}"" echo %date% %time% The new version didn't install or open. Putting the previous one back
 powershell -NoProfile -NonInteractive -Command ""Get-Process -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq '{psExe}' }} | Stop-Process -Force"" > nul 2>&1
 ping -n 3 127.0.0.1 > nul
-xcopy ""{prevDir}\*"" ""{installDir}\"" /E /Y /I /Q > nul
-> ""{failFile}"" echo {version}
+for %%F in (""{f.Old}\*"") do call :restore ""%%~nxF""
+for /d %%F in (""{f.Old}\*"") do call :restore ""%%~nxF""
+> ""{f.Undone}"" echo {version}
 {relaunch}
->> ""{logFile}"" echo %date% %time% Previous version opened
-goto end
+>> ""{f.Log}"" echo %date% %time% Previous version opened
+goto tidy
+:nocopy
+>> ""{f.Log}"" echo %date% %time% The new files couldn't be copied. Nothing was installed
+> ""{f.Failed}"" echo failed
+goto tidy
+:cancelled
+>> ""{f.Log}"" echo %date% %time% Stopped before the restart. Nothing was installed
+goto tidy
 :stuck
->> ""{logFile}"" echo %date% %time% The program couldn't be closed. Nothing was installed
-goto end
+>> ""{f.Log}"" echo %date% %time% The program couldn't be closed. Nothing was installed
+goto tidy
 :done
->> ""{logFile}"" echo %date% %time% The new version opened
-:end
-> ""{finishedFile}"" echo done
+>> ""{f.Log}"" echo %date% %time% The new version opened
+:tidy
+if exist ""{f.New}"" rmdir /s /q ""{f.New}""
+exit /b 0
+
+rem ---- one file or folder: installed one aside, new one in. A virus scan can hold a file for a moment, so retry ----
+:swap
+set /a t=0
+:swaptry
+if exist ""{installDir}\%~1"" move /y ""{installDir}\%~1"" ""{f.Old}\"" > nul 2>&1
+if not exist ""{installDir}\%~1"" move /y ""{f.New}\%~1"" ""{installDir}\"" > nul 2>&1
+if not exist ""{f.New}\%~1"" exit /b 0
+set /a t+=1
+if %t% geq 15 exit /b 1
+ping -n 2 127.0.0.1 > nul
+goto swaptry
+
+:restore
+set /a t=0
+:restoretry
+if exist ""{installDir}\%~1\"" rmdir /s /q ""{installDir}\%~1""
+move /y ""{f.Old}\%~1"" ""{installDir}\"" > nul 2>&1
+if not exist ""{f.Old}\%~1"" exit /b 0
+set /a t+=1
+if %t% geq 15 exit /b 1
+ping -n 2 127.0.0.1 > nul
+goto restoretry
 ".ReplaceLineEndings("\r\n");
     }
 

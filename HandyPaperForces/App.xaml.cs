@@ -23,6 +23,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // The updater of the installed version starts a new version like this before installing it: load what
+        // every start needs (the window toolkit is loaded by now, the database engine here) and leave.
+        if (e.Args.Contains(UpdateService.StartCheckArgument))
+        {
+            using (var c = new SqliteConnection("Data Source=:memory:")) c.Open();
+            Environment.Exit(0);
+        }
         Services.AppLifetime.Shutdown = () => Current.Shutdown();
         Services.AppLifetime.ShutdownForUpdate = () => { Services.UnsavedChangesGuard.BypassAll(); Current.Shutdown(); };
         Services.KeyboardShortcuts.Register();
@@ -89,6 +96,11 @@ public partial class App : Application
             // Light/dark theme must be applied before any window is created.
             try { ThemeService.Apply(this); } catch { /* fall back to the light palette */ }
             Mark("theme");
+
+            // First start after an update: opening can take longer (backup, database upgrade), so say so.
+            Views.UpdateWindow? finishing = null;
+            if (UpdateService.FinishingUpdate && !UpdateService.UpdateWasUndone)
+                try { finishing = Views.UpdateWindow.ShowFinishing(); } catch { }
 
             // A restore chosen last session is finished here, before anything opens the database.
             var restoreMsg = DataMaintenanceService.ApplyPendingRestore();
@@ -247,6 +259,7 @@ public partial class App : Application
             {
                 var login = new Views.LoginWindow();
                 if (UpdateService.JustUpdated) BringToFrontOnce(login);
+                finishing?.Close();
                 Mark("before login screen");
                 _clock.Stop(); // time spent typing a password isn't start-up time
                 var shown = login.ShowDialog();
@@ -306,6 +319,7 @@ public partial class App : Application
             if (UpdateService.JustUpdated) BringToFrontOnce(mainWindow);
             mainWindow.ContentRendered += (_, _) => { Mark("main window on screen"); WriteStartupTimes(); };
             mainWindow.Show();
+            finishing?.Close();
             foreach (var w in _startupWarnings)
                 MessageBox.Show(mainWindow, w, "Mettle Shop Manager", MessageBoxButton.OK,
                     w.StartsWith("Mettle Shop Manager is also open") ? MessageBoxImage.Information : MessageBoxImage.Warning);
@@ -399,34 +413,6 @@ public partial class App : Application
     {
         SessionPresence.Stop();
         base.OnExit(e);
-    }
-
-    private async System.Threading.Tasks.Task CheckForUpdateOnLaunchAsync()
-    {
-        try
-        {
-            await System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(3));
-            var info = await UpdateService.CheckForUpdateAsync();
-            if (info == null || MainWindow == null) return;
-            var answer = MessageBox.Show(MainWindow,
-                $"Mettle Shop Manager v{info.Version} is available (you have v{UpdateService.CurrentVersion}).\n\n" +
-                "Install it now? The program closes, updates and reopens by itself. Save anything you have open first.",
-                "Update available", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (answer != MessageBoxResult.Yes) return;
-            if (!UnsavedChangesGuard.AskBeforeUpdate(MainWindow)) return;
-            try { await UpdateService.DownloadAndInstallAsync(info); }
-            catch (Exception iex)
-            {
-                // The user asked for this one, so a failure (e.g. a download that isn't genuine) is shown, not just logged.
-                LogError("Update install: " + iex);
-                MessageBox.Show(MainWindow, "The update wasn't installed:\n\n" + iex.Message, "Update", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-        }
-        catch (Exception ex)
-        {
-            // No internet, GitHub busy, etc.: never bother the user at startup, just note it.
-            LogError("Update check on launch: " + ex.Message);
-        }
     }
 
     internal static void LogError(object error) =>

@@ -229,7 +229,7 @@ public class SettingsViewModel : ViewModelBase
         SaveCompanyCommand = new RelayCommand(SaveAll);
 
         CheckForUpdateCommand = new RelayCommand(async _ => await CheckForUpdateAsync(), _ => !IsCheckingForUpdate);
-        InstallUpdateCommand = new RelayCommand(async _ => await InstallUpdateAsync(), _ => IsUpdateAvailable && !IsCheckingForUpdate);
+        InstallUpdateCommand = new RelayCommand(_ => InstallUpdate(), _ => IsUpdateAvailable && !IsCheckingForUpdate);
 
         CreateRecoveryKeyCommand = new RelayCommand(CreateRecoveryKey);
 
@@ -372,20 +372,14 @@ public class SettingsViewModel : ViewModelBase
         }
     }
 
-    private async System.Threading.Tasks.Task InstallUpdateAsync()
+    private void InstallUpdate()
     {
         if (_pendingUpdate == null) return;
-        if (!UnsavedChangesGuard.AskBeforeUpdate(Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive))) return;
-        IsCheckingForUpdate = true;
-        try
-        {
-            await UpdateService.DownloadAndInstallAsync(_pendingUpdate, t => UpdateStatusText = t);
-        }
-        catch (Exception ex)
-        {
-            UpdateStatusText = $"Update failed: {ex.Message}";
-            IsCheckingForUpdate = false;
-        }
+        var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
+        if (!UnsavedChangesGuard.AskBeforeUpdate(owner)) return;
+        var win = new Views.UpdateWindow(_pendingUpdate) { Owner = owner };
+        win.ShowDialog(); // when the update is ready, the window restarts the program
+        UpdateStatusText = win.Outcome;
     }
 
     private void CreateRecoveryKey()

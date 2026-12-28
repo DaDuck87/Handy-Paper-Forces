@@ -4,6 +4,14 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.41.4-beta — 2026-12-28
+
+- **Updates install while the program stays open.** A window shows what's new, what the update is doing and a status bar. At 100% the program restarts.
+- **The restart is short.** Downloading, checking, unpacking, copying and the first test start of the new version all happen before the program closes.
+- **You can cancel an update** any time before 100%. If something goes wrong before then, the window says why and nothing is changed.
+- **The new version is test-started before it's installed,** so one that can't run on this PC is never put in.
+- **After the restart a small window shows the update is finishing** if opening takes longer, for example while the database is backed up and upgraded.
+
 ## v0.41.3-beta — 2026-12-28
 
 - **New Manager box on each user** (Team > Users, when adding or editing someone). It is on top of the person's role.
