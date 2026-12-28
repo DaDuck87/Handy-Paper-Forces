@@ -4,6 +4,14 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.41.3-beta — 2026-12-28
+
+- **The Payroll Register report** shows only for roles with the Payroll Runs page, and the Subcontractors (1099) report only with the 1099 Report page.
+- **Labor rates and labor cost** on the Time Clock, on work orders and in the Labor Hours by Job report show only for roles with the financial Overview or Job Profit page. Hours still show for everyone.
+- **New invoices need the Invoices page, and new estimates the Estimates page.** Documents (all folders) still opens the ones already made.
+- **The "Documents folder" button** on projects and clients shows only for roles with Documents (all folders), because those folders hold invoices.
+- **Settings says what a role really gets there:** theme and auto-lock. Company settings are for Admins.
+
 ## v0.41.2-beta — 2026-12-28
 
 - **Updating shows what it's doing.** Settings names each step, and a small window stays up while the program is closed, until it opens again.

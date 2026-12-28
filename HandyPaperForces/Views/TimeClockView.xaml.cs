@@ -10,6 +10,8 @@ public partial class TimeClockView : UserControl
     public TimeClockView()
     {
         InitializeComponent();
+        if (!Services.PageAccess.CanSeeLaborCost)
+            JobCostColumn.Visibility = LogCostColumn.Visibility = System.Windows.Visibility.Collapsed;
         var vm = new TimeClockViewModel();
         DataContext = vm;
         vm.Reloaded += () => Draw(vm);

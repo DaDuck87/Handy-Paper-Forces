@@ -31,7 +31,7 @@ public partial class ReportsView : UserControl
     private void Load()
     {
         var keep = Current?.Id ?? "pl";
-        try { _reports = ReportService.Build(Year); }
+        try { _reports = ReportService.Build(Year).Where(r => PageAccess.CanSeeReport(r.Id)).ToList(); }
         catch (Exception ex) { MessageBox.Show($"Could not build the reports: {ex.Message}", "Reports"); return; }
         ReportList.ItemsSource = _reports;
         ReportList.SelectedItem = _reports.FirstOrDefault(r => r.Id == keep) ?? _reports.First();

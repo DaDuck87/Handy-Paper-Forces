@@ -137,7 +137,7 @@ public class MainViewModel : ViewModelBase
                 new HubItem("Payroll Runs", "Pay periods, withholding and net pay.", ShowPayrollRunsCommand, Page: "payrollruns"),
                 new HubItem("Mileage", "Business miles and deduction by month.", ShowMileageCommand, Page: "mileage"),
                 new HubItem("Job Profit", "Billed vs. cost for each job.", ShowJobProfitCommand, Page: "jobprofit"),
-                new HubItem("Reports", "Ten business reports with CSV and PDF.", ShowReportsCommand, Page: "reports"),
+                new HubItem("Reports", "Business reports with CSV and PDF.", ShowReportsCommand, Page: "reports"),
                 new HubItem("Accountant Report", "Year-end package for your accountant.", ShowAccountantReportCommand, Page: "accountantreport"),
                 new HubItem("1099 Report", "Contractors paid $600 or more ($2,000 from 2026).", ShowReport1099Command, Page: "report1099"),
             }),
@@ -150,7 +150,7 @@ public class MainViewModel : ViewModelBase
             }),
             "settings" => ("Settings", "Company setup, backups and maintenance.", new[]
             {
-                new HubItem("Settings", "Company info, rates, shop hours, theme, price list, activity log.", ShowSettingsCommand, Page: "settings"),
+                new HubItem("Settings", IsAdmin ? "Company info, rates, shop hours, theme, price list, activity log." : "Theme and auto-lock on this computer.", ShowSettingsCommand, Page: "settings"),
                 new HubItem("Data & Backup", "Back up, restore and trash.", ShowDataSettingsCommand, AdminOnly: true),
                 new HubItem("Generate due recurring", "Create any repeating invoices that are due.", RunRecurringCommand, Page: "invoices"),
                 new HubItem("About", "Version, data folder and backup folder.", new RelayCommand(() => DiagnosticsService.About(Application.Current.MainWindow))),

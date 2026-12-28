@@ -11,6 +11,8 @@ public partial class WorkOrderEditWindow : Window
     public WorkOrderEditWindow(int? id, int? presetProjectId, System.DateTime? presetScheduledDate = null)
     {
         InitializeComponent();
+        if (!Services.PageAccess.CanSeeLaborCost)
+            LaborRatesLine.Visibility = TimeRateColumn.Visibility = TimeCostColumn.Visibility = Visibility.Collapsed;
         _vm = new WorkOrderEditViewModel(id, presetProjectId);
         if (presetScheduledDate != null) _vm.ScheduledDate = presetScheduledDate;
         DataContext = _vm;

@@ -255,6 +255,40 @@ public class SecurityTests : TestDb
         Assert.Equal(money, PageAccess.CanSeeProjectMoney);
     }
 
+    [Theory]
+    [InlineData("reports", "pl")]
+    [InlineData("reports,payrollruns", "pl,pr")]
+    [InlineData("reports,report1099", "pl,sub")]
+    [InlineData("reports,jobprofit", "pl,lab")]
+    public void Reports_about_pay_contractors_and_labor_cost_follow_the_role(string pages, string open)
+    {
+        SignInAs(pages);
+        var may = open.Split(',');
+        Assert.True(PageAccess.CanSeeReport("pl"));
+        foreach (var id in new[] { "pr", "sub", "lab" }) Assert.Equal(may.Contains(id), PageAccess.CanSeeReport(id));
+        // The gated ids are real reports, so a renamed report can't slip past the check.
+        var ids = ReportService.Build(DateTime.Today.Year).Select(r => r.Id).ToList();
+        foreach (var id in new[] { "pr", "sub", "lab" }) Assert.Contains(id, ids);
+    }
+
+    [Fact]
+    public void Documents_opens_invoices_but_doesnt_make_new_ones()
+    {
+        SignInAs("clients,estimates,documents,projects,timeclock");
+        Assert.True(PageAccess.CanOpenRecord("Invoice"));
+        Assert.False(PageAccess.CanCreateInvoices);
+        Assert.True(PageAccess.CanCreateEstimates);
+        Assert.True(PageAccess.CanOpenDocumentFolders);
+        Assert.False(PageAccess.CanSeeLaborCost);
+    }
+
+    [Fact]
+    public void Document_folders_stay_closed_without_the_documents_page()
+    {
+        SignInAs("projects,workorders,timeclock");
+        Assert.False(PageAccess.CanOpenDocumentFolders);
+    }
+
     [Theory] [InlineData(false)] [InlineData(true)]
     public void Upgrading_changes_the_standard_role_only_if_nobody_edited_it(bool edited)
     {

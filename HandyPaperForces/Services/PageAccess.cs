@@ -50,7 +50,7 @@ public static class PageAccess
         new("employees", "Employees", "Team"),
         new("timeclock", "Time Clock", "Team"),
         new("clockedin", "Who's clocked in (list on the Team page)", "Team"),
-        new("settings", "Settings (company, rates, shop hours, theme)", "Settings"),
+        new("settings", "Settings (theme and auto-lock; company settings are Admin only)", "Settings"),
         new("search", "Search (finds records on every page)", "Other"),
     };
 
@@ -104,6 +104,21 @@ public static class PageAccess
     public static bool CanSeeProjectMoney => CanOpen("financeoverview") || CanOpen("jobprofit");
     /// <summary>A project's price (contract value and estimate sheet): also for roles that quote or bill the work.</summary>
     public static bool CanSeeProjectPrice => CanSeeProjectMoney || CanOpenRecord("Estimate") || CanOpenRecord("Invoice");
+    /// <summary>Job labor rates and labor cost, wherever hours are listed: same roles as a project's labor cost.</summary>
+    public static bool CanSeeLaborCost => CanSeeProjectMoney;
+    /// <summary>Making a new invoice or estimate needs that page itself; Documents only lets a role open the ones there are.</summary>
+    public static bool CanCreateInvoices => CanOpen("invoices");
+    public static bool CanCreateEstimates => CanOpen("estimates");
+    /// <summary>The saved-PDF folders in File Explorer hold every kind of document, so they follow Documents (all folders).</summary>
+    public static bool CanOpenDocumentFolders => CanOpen("documents");
+    /// <summary>May the role see this report (ReportDef.Id) on the Reports page? Pay needs Payroll Runs, 1099 needs the 1099 Report.</summary>
+    public static bool CanSeeReport(string id) => id switch
+    {
+        "pr" => CanOpen("payrollruns"),
+        "sub" => CanOpen("report1099"),
+        "lab" => CanSeeLaborCost,
+        _ => true,
+    };
     /// <summary>Subcontractors' tax IDs (SSN or EIN).</summary>
     public static bool CanSeeTaxIds => CanOpen("report1099");
 

@@ -22,6 +22,7 @@ public partial class ProjectEditWindow : Window
         if (!_showMoney)
             FinancialsTab.Visibility = ActualsPanel.Visibility = CrewTotalCostColumn.Visibility = CrewRateColumn.Visibility = CrewCostColumn.Visibility = Visibility.Collapsed;
 
+        if (!HandyPaperForces.Services.PageAccess.CanOpenDocumentFolders) FolderButton.Visibility = Visibility.Collapsed;
         if (!HandyPaperForces.Services.PageAccess.CanSeeProjectPrice)
             EstimateTab.Visibility = ContractPanel.Visibility = Visibility.Collapsed;
 

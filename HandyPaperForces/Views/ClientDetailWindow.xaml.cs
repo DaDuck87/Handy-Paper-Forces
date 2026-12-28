@@ -23,6 +23,9 @@ public partial class ClientDetailWindow : Window
     {
         InitializeComponent();
         _id = clientId;
+        if (!PageAccess.CanOpenDocumentFolders) FolderButton.Visibility = Visibility.Collapsed;
+        if (!PageAccess.CanCreateEstimates) NewEstimateButton.Visibility = Visibility.Collapsed;
+        if (!PageAccess.CanCreateInvoices) NewInvoiceButton.Visibility = Visibility.Collapsed;
         Load();
     }
 

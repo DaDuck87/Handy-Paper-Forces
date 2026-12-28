@@ -162,7 +162,7 @@ public class WorkOrderEditViewModel : ViewModelBase
     private TimeRow? _selectedTime;
     public TimeRow? SelectedTime { get => _selectedTime; set => Set(ref _selectedTime, value); }
     public string TimeSummary => Time.Count == 0 ? "No time recorded yet." :
-        $"Total: {Time.Sum(t => t.Hours):0.##} h by {Time.Select(t => t.Employee).Distinct().Count()} employee(s) · labor cost {Time.Sum(t => t.Cost):C}";
+        $"Total: {Time.Sum(t => t.Hours):0.##} h by {Time.Select(t => t.Employee).Distinct().Count()} employee(s)" + (PageAccess.CanSeeLaborCost ? $" · labor cost {Time.Sum(t => t.Cost):C}" : "");
     public string LaborRatesText { get; private set; } = "";
 
     public RelayCommand AddTaskCommand { get; }
@@ -235,7 +235,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         AddTimeCommand = new RelayCommand(AddTime, () => IsSaved);
         DeleteTimeCommand = new RelayCommand(DeleteTime, () => SelectedTime != null);
         PrintCommand = new RelayCommand(Print);
-        CreateInvoiceCommand = new RelayCommand(CreateInvoice, () => InvoiceNumber == null && PageAccess.CanOpenRecord("Invoice"));
+        CreateInvoiceCommand = new RelayCommand(CreateInvoice, () => InvoiceNumber == null && PageAccess.CanCreateInvoices);
     }
 
     private void LoadTime(AppDbContext db)

@@ -290,8 +290,8 @@ public class ProjectEditViewModel : ViewModelBase
         RefreshAssemblyStats();
         AddSheetLineCommand = new RelayCommand(() => AddSheetItem(new SheetLineItem()));
         RemoveSheetLineCommand = new RelayCommand(o => { if (o is SheetLineItem l) { SheetLines.Remove(l); RecalcSheet(); } });
-        CreateInvoiceCommand = new RelayCommand(CreateInvoice, () => IsSaved && PageAccess.CanOpenRecord("Invoice"));
-        CreateEstimateCommand = new RelayCommand(CreateEstimate, () => IsSaved && PageAccess.CanOpenRecord("Estimate"));
+        CreateInvoiceCommand = new RelayCommand(CreateInvoice, () => IsSaved && PageAccess.CanCreateInvoices);
+        CreateEstimateCommand = new RelayCommand(CreateEstimate, () => IsSaved && PageAccess.CanCreateEstimates);
         SetBaselineCommand = new RelayCommand(SetBaseline, () => Tasks.Count > 0);
         RefreshFinance();
         AddAssemblyCommand = new RelayCommand(AddAssembly, () => PickedAssembly != null);

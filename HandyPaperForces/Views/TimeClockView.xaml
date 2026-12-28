@@ -51,7 +51,7 @@
                                 <DataGridTextColumn Header="PROJECT" Binding="{Binding Project}" Width="1.2*"/>
                                 <DataGridTextColumn Header="EMPLOYEES" Binding="{Binding People}" Width="0.7*"/>
                                 <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, StringFormat={}{0:0.##}}" Width="0.6*"/>
-                                <DataGridTextColumn Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="0.8*"/>
+                                <DataGridTextColumn x:Name="JobCostColumn" Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="0.8*"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -81,7 +81,7 @@
                             <DataGridTextColumn Header="EMPLOYEE" Binding="{Binding Employee}" Width="1.1*"/>
                             <DataGridTextColumn Header="JOB" Binding="{Binding Job}" Width="2*"/>
                             <DataGridTextColumn Header="HOURS" Binding="{Binding HoursText}" Width="1*"/>
-                            <DataGridTextColumn Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="0.8*"/>
+                            <DataGridTextColumn x:Name="LogCostColumn" Header="LABOR COST" Binding="{Binding Cost, StringFormat=C}" Width="0.8*"/>
                             <DataGridTextColumn Header="NOTE" Binding="{Binding Note}" Width="1.2*"/>
                         </DataGrid.Columns>
                     </DataGrid>
