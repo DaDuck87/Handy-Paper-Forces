@@ -243,6 +243,18 @@ public class SecurityTests : TestDb
         Assert.True(PageAccess.CanSeeProjectMoney);
     }
 
+    [Theory]
+    [InlineData("projects,schedule,workorders,parts", false, false)]
+    [InlineData("projects,estimates", true, false)]
+    [InlineData("projects,invoices", true, false)]
+    [InlineData("projects,jobprofit", true, true)]
+    public void A_projects_price_and_money_follow_the_role(string pages, bool price, bool money)
+    {
+        SignInAs(pages);
+        Assert.Equal(price, PageAccess.CanSeeProjectPrice);
+        Assert.Equal(money, PageAccess.CanSeeProjectMoney);
+    }
+
     [Theory] [InlineData(false)] [InlineData(true)]
     public void Upgrading_changes_the_standard_role_only_if_nobody_edited_it(bool edited)
     {

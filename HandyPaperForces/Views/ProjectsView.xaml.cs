@@ -16,6 +16,9 @@ public partial class ProjectsView : UserControl
         if (!vm.ShowMoney)
             foreach (var c in Grid.Columns.Where(c => c.Header is "Billed" or "Received" or "Spent" or "Profit to date").ToList())
                 c.Visibility = System.Windows.Visibility.Collapsed;
+        if (!Services.PageAccess.CanSeeProjectPrice)
+            foreach (var c in Grid.Columns.Where(c => c.Header is "Contract / estimate"))
+                c.Visibility = System.Windows.Visibility.Collapsed;
     }
 
     private void Grid_DoubleClick(object sender, MouseButtonEventArgs e)

@@ -86,6 +86,13 @@ public static class UnsavedChangesGuard
         if (sender is not Window w || w is MainWindow) return;
         var st = States.GetOrCreateValue(w);
         if (DateTime.Now < st.ReadyAt || !w.IsActive) return;
+        if (e.RoutedEvent == Selector.SelectionChangedEvent)
+        {
+            // Switching tabs isn't a change, and neither are the values the newly opened tab fills in.
+            if (e.OriginalSource is TabControl) { st.ReadyAt = DateTime.Now.AddMilliseconds(400); return; }
+            // Nor is selecting a row in a table.
+            if (e.OriginalSource is DataGrid) return;
+        }
         // Only count what the user did: the control (or something in it) has the keyboard focus or the mouse.
         if (e.OriginalSource is UIElement u && (u.IsKeyboardFocusWithin || u.IsMouseOver || IsInFocusedCell(u)))
         {

@@ -102,6 +102,8 @@ public static class PageAccess
     public static bool CanSeeReceivables => CanOpenRecord("Invoice") || CanOpen("araging");
     /// <summary>A project's money in and out, and its labor cost.</summary>
     public static bool CanSeeProjectMoney => CanOpen("financeoverview") || CanOpen("jobprofit");
+    /// <summary>A project's price (contract value and estimate sheet): also for roles that quote or bill the work.</summary>
+    public static bool CanSeeProjectPrice => CanSeeProjectMoney || CanOpenRecord("Estimate") || CanOpenRecord("Invoice");
     /// <summary>Subcontractors' tax IDs (SSN or EIN).</summary>
     public static bool CanSeeTaxIds => CanOpen("report1099");
 

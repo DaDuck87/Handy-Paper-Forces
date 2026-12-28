@@ -63,7 +63,7 @@
                                 <Label Content="Status"/>
                                 <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding Status}"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                            <StackPanel x:Name="ContractPanel" Grid.Column="1" Margin="8,0,0,0">
                                 <Label Content="Contract value"/>
                                 <TextBox Text="{Binding ContractValue, StringFormat={}{0:0.00}}"/>
                             </StackPanel>
@@ -273,7 +273,7 @@
         </ScrollViewer>
         </TabItem>
 
-        <TabItem Header="Estimate sheet">
+        <TabItem x:Name="EstimateTab" Header="Estimate sheet">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,8,8,0">
                     <WrapPanel>
@@ -322,6 +322,7 @@
                         <Button Content="Create customer estimate" Command="{Binding CreateEstimateCommand}"/>
                     </WrapPanel>
 
+                    <StackPanel x:Name="ActualsPanel">
                     <TextBlock Text="Estimate vs. actual by category" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
                     <TextBlock Text="Save the project once to compare against actual spending." FontStyle="Italic" Foreground="{StaticResource MutedBrush}"
                                Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"/>
@@ -361,6 +362,7 @@
                         <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding ForecastCost, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="Forecast final cost" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
                         <Border Style="{StaticResource MetricCard}"><StackPanel><TextBlock Text="{Binding ForecastProfit, StringFormat=C}" Style="{StaticResource MetricNum}"/><TextBlock Text="Forecast profit" Style="{StaticResource MetricLbl}"/></StackPanel></Border>
                     </WrapPanel>
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>

@@ -4,6 +4,12 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.41.1-beta — 2026-12-28
+
+- **A project's contract value and estimate sheet** show only for roles that have estimates, invoices or the financial pages. What was billed, owed and spent shows only with the financial Overview or Job Profit page.
+- **Invoices and estimates can be created** from a project, work order or estimate only by roles that can open them.
+- **"You have changes that haven't been saved" no longer appears** after only switching tabs or selecting a row.
+
 ## v0.41.0-beta — 2026-12-28
 
 Security release. **On shared data, update every PC:** the first PC to open this version upgrades the database, and older versions then ask to be updated. Everyone signs in once after updating.

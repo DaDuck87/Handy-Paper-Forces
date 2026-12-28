@@ -235,7 +235,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         AddTimeCommand = new RelayCommand(AddTime, () => IsSaved);
         DeleteTimeCommand = new RelayCommand(DeleteTime, () => SelectedTime != null);
         PrintCommand = new RelayCommand(Print);
-        CreateInvoiceCommand = new RelayCommand(CreateInvoice, () => InvoiceNumber == null);
+        CreateInvoiceCommand = new RelayCommand(CreateInvoice, () => InvoiceNumber == null && PageAccess.CanOpenRecord("Invoice"));
     }
 
     private void LoadTime(AppDbContext db)

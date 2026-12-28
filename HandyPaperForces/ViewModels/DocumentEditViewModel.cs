@@ -424,7 +424,7 @@ public class DocumentEditViewModel : ViewModelBase
 
         PrintCommand = new RelayCommand(PrintPdf, () => IsSaved);
         SavePdfAndEmailCommand = new RelayCommand(SavePdfAndEmail, () => IsSaved);
-        ConvertToInvoiceCommand = new RelayCommand(() => Convert("invoice"), () => IsSaved && Type == DocType.Estimate);
+        ConvertToInvoiceCommand = new RelayCommand(() => Convert("invoice"), () => IsSaved && Type == DocType.Estimate && PageAccess.CanOpenRecord("Invoice"));
         ConvertToWorkOrderCommand = new RelayCommand(() => Convert("workorder"), () => IsSaved && Type == DocType.Estimate);
         TimeEstimateCommand = new RelayCommand(OpenTimeEstimate, () => Type == DocType.Estimate);
         ConvertToProjectCommand = new RelayCommand(() => Convert("project"), () => IsSaved && Type == DocType.Estimate);

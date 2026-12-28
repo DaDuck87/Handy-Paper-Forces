@@ -20,7 +20,10 @@ public partial class ProjectEditWindow : Window
         DataContext = _vm;
         UpdateTitle();
         if (!_showMoney)
-            FinancialsTab.Visibility = CrewTotalCostColumn.Visibility = CrewRateColumn.Visibility = CrewCostColumn.Visibility = Visibility.Collapsed;
+            FinancialsTab.Visibility = ActualsPanel.Visibility = CrewTotalCostColumn.Visibility = CrewRateColumn.Visibility = CrewCostColumn.Visibility = Visibility.Collapsed;
+
+        if (!HandyPaperForces.Services.PageAccess.CanSeeProjectPrice)
+            EstimateTab.Visibility = ContractPanel.Visibility = Visibility.Collapsed;
 
         _vm.TasksChanged += () => { Gantt.Render(_vm.Tasks); Summarize(); };
         Gantt.AllowEditing = true;
