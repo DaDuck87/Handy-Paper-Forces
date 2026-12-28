@@ -375,11 +375,11 @@ public class SettingsViewModel : ViewModelBase
     private async System.Threading.Tasks.Task InstallUpdateAsync()
     {
         if (_pendingUpdate == null) return;
+        if (!UnsavedChangesGuard.AskBeforeUpdate(Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive))) return;
         IsCheckingForUpdate = true;
-        UpdateStatusText = $"Downloading version {_pendingUpdate.Version}... the app will restart when it's done.";
         try
         {
-            await UpdateService.DownloadAndInstallAsync(_pendingUpdate);
+            await UpdateService.DownloadAndInstallAsync(_pendingUpdate, t => UpdateStatusText = t);
         }
         catch (Exception ex)
         {

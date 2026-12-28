@@ -4,6 +4,14 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.41.2-beta — 2026-12-28
+
+- **Updating shows what it's doing.** Settings names each step, and a small window stays up while the program is closed, until it opens again.
+- **The program is closed for less time during an update.** The safety copy of the current version is made before it closes.
+- **After an update the program opens in front** of other windows instead of behind them.
+- **An update no longer waits forever** if the program doesn't close. Unsaved changes are asked about before the update starts, and if the new version doesn't open the first time, it is tried once more before the update is undone.
+- **Each update keeps a log**, which is included in Help > Export diagnostics.
+
 ## v0.41.1-beta — 2026-12-28
 
 - **A project's contract value and estimate sheet** show only for roles that have estimates, invoices or the financial pages. What was billed, owed and spent shows only with the financial Overview or Job Profit page.

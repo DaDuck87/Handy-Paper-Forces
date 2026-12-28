@@ -46,6 +46,9 @@ public static class DiagnosticsService
         }
         catch (Exception ex) { sb.AppendLine("  (could not open the database: " + ex.Message + ")"); }
         sb.AppendLine();
+        sb.AppendLine("Last update:");
+        try { sb.AppendLine(File.Exists(UpdateService.UpdateLogFile) ? File.ReadAllText(UpdateService.UpdateLogFile) : "(no update log yet)"); }
+        catch { sb.AppendLine("(update log unreadable)"); }
         sb.AppendLine("Recent log:");
         try
         {

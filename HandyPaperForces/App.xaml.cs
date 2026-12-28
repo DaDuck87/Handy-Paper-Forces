@@ -24,6 +24,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         Services.AppLifetime.Shutdown = () => Current.Shutdown();
+        Services.AppLifetime.ShutdownForUpdate = () => { Services.UnsavedChangesGuard.BypassAll(); Current.Shutdown(); };
         Services.KeyboardShortcuts.Register();
         Services.UnsavedChangesGuard.Register();
         Services.DoubleClickGuard.Register();
@@ -245,6 +246,7 @@ public partial class App : Application
             else
             {
                 var login = new Views.LoginWindow();
+                if (UpdateService.JustUpdated) BringToFrontOnce(login);
                 Mark("before login screen");
                 _clock.Stop(); // time spent typing a password isn't start-up time
                 var shown = login.ShowDialog();
@@ -301,6 +303,7 @@ public partial class App : Application
             var mainWindow = new MainWindow();
             Mark("main window built");
             MainWindow = mainWindow;
+            if (UpdateService.JustUpdated) BringToFrontOnce(mainWindow);
             mainWindow.ContentRendered += (_, _) => { Mark("main window on screen"); WriteStartupTimes(); };
             mainWindow.Show();
             foreach (var w in _startupWarnings)
@@ -328,6 +331,14 @@ public partial class App : Application
     }
 
     private readonly System.Collections.Generic.List<string> _startupWarnings = new();
+
+    /// <summary>After an update the program is opened by the helper, and Windows then tends to put it behind
+    /// whatever is on screen. Being topmost for a moment puts the window where it can be seen.</summary>
+    private static void BringToFrontOnce(Window w)
+    {
+        w.Topmost = true;
+        w.ContentRendered += (_, _) => { w.Activate(); w.Topmost = false; };
+    }
 
     /// <summary>After an undone update whose new version had already upgraded the database: offer the
     /// backup taken just before that upgrade. True when a restore was started (the app restarts).</summary>
@@ -402,6 +413,7 @@ public partial class App : Application
                 "Install it now? The program closes, updates and reopens by itself. Save anything you have open first.",
                 "Update available", MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (answer != MessageBoxResult.Yes) return;
+            if (!UnsavedChangesGuard.AskBeforeUpdate(MainWindow)) return;
             try { await UpdateService.DownloadAndInstallAsync(info); }
             catch (Exception iex)
             {

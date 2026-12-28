@@ -40,6 +40,26 @@ public static class UnsavedChangesGuard
     /// <summary>Lets a window close without asking (e.g. after it saved itself).</summary>
     public static void MarkSaved(Window w) => States.GetOrCreateValue(w).Dirty = false;
 
+    /// <summary>Before an update: asks once about every window with unsaved changes. False = don't go on.</summary>
+    public static bool AskBeforeUpdate(Window? owner)
+    {
+        var dirty = Application.Current.Windows.OfType<Window>()
+            .Where(x => x.IsVisible && States.TryGetValue(x, out var xs) && xs.Dirty && !xs.Bypass && IsEditor(x)).ToList();
+        if (dirty.Count == 0) return true;
+        var text = "The program closes to install the update. These windows have changes that haven't been saved:\n\n" +
+            string.Join("\n", dirty.Select(x => "  - " + x.Title)) + "\n\nUpdate anyway and lose those changes?";
+        var r = owner != null
+            ? MessageBox.Show(owner, text, "Unsaved changes", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+            : MessageBox.Show(text, "Unsaved changes", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        return r == MessageBoxResult.Yes;
+    }
+
+    /// <summary>Lets every window close without asking.</summary>
+    public static void BypassAll()
+    {
+        foreach (var w in Application.Current.Windows.OfType<Window>()) States.GetOrCreateValue(w).Bypass = true;
+    }
+
     private static bool IsEditor(Window w) => w is not MainWindow && w.GetType().Name != "LoginWindow" &&
         KeyboardShortcuts.Find<Button>(w).Any(b => b.Content is string s && s.Trim().StartsWith("Save", StringComparison.OrdinalIgnoreCase));
 

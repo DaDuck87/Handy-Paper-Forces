@@ -7,4 +7,6 @@ namespace HandyPaperForces.Services;
 public static class AppLifetime
 {
     public static Action Shutdown { get; set; } = () => { };
+    /// <summary>Closes for an update without asking about unsaved changes (that was asked before the update started).</summary>
+    public static Action ShutdownForUpdate { get; set; } = () => { };
 }
