@@ -54,7 +54,7 @@ public partial class RfqEditWindow : Window
                 HandyPaperForces.Services.RfqRfiPdfBuilder.Email(to, $"{co?.Name} Request for Quotation RFQ:{_vm.Number}",
                     $"Hello,\n\nAttached is Request for Quotation RFQ:{_vm.Number}{(string.IsNullOrWhiteSpace(proj) ? "" : $" for {proj}")}.\n\nThank you,\n{co?.Name}\n{co?.Phone}", path);
             }
-            else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            else HandyPaperForces.Services.Shell.Open(path);
         }
         catch (System.Exception ex) { MessageBox.Show(this, "Couldn't make the PDF: " + ex.Message, "RFQ PDF", MessageBoxButton.OK, MessageBoxImage.Warning); }
         DialogResult = true;

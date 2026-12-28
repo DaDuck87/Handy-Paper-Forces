@@ -28,7 +28,7 @@ public partial class PurchaseOrderEditWindow : Window
         {
             if (!_vm.Save()) return;
             var path = PurchaseOrderPdfBuilder.Generate(_vm.SavedId!.Value);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex) { MessageBox.Show("Could not create the PDF: " + ex.Message, "Purchase order"); }
     }
@@ -44,8 +44,8 @@ public partial class PurchaseOrderEditWindow : Window
             var body = $"Hello,\n\nPlease see purchase order PO:{_vm.Number}" + (_vm.SelectedProject != null ? $" for {_vm.SelectedProject.Name}" : "") +
                        $". The PDF is saved at:\n{path}\n(attach it to this email).\n\nThank you,\n{co.Name}\n{co.Phone}";
             var url = $"mailto:{Uri.EscapeDataString(_vm.SelectedVendor?.Email ?? "")}?subject={Uri.EscapeDataString($"{co.Name} Purchase Order PO:{_vm.Number}")}&body={Uri.EscapeDataString(body)}";
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(url);
+            HandyPaperForces.Services.Shell.Open("explorer.exe", $"/select,\"{path}\"");
         }
         catch (Exception ex) { MessageBox.Show("Could not open your email program: " + ex.Message, "Email purchase order"); }
     }

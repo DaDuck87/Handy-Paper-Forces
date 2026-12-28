@@ -70,7 +70,7 @@ public partial class ReportsView : UserControl
         {
             using var db = new AppDbContext();
             var path = ReportService.ExportPdf(Current, Year, db.Companies.Find(1) ?? new Models.Company());
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex)
         {

@@ -228,7 +228,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         OpenPhotoCommand = new RelayCommand(() =>
         {
             if (SelectedPhoto != null && File.Exists(SelectedPhoto.FullPath))
-                Process.Start(new ProcessStartInfo(SelectedPhoto.FullPath) { UseShellExecute = true });
+                HandyPaperForces.Services.Shell.Open(SelectedPhoto.FullPath);
         }, () => SelectedPhoto != null);
         SignCommand = new RelayCommand(Sign);
         ClearSignatureCommand = new RelayCommand(() => { Signature = null; SignedOn = null; }, () => HasSignature);
@@ -428,7 +428,7 @@ public class WorkOrderEditViewModel : ViewModelBase
         try
         {
             var path = WorkOrderPdfBuilder.Generate(_id!.Value);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex)
         {

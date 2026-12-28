@@ -307,12 +307,12 @@ public partial class AllProjectsGanttView : UserControl
         }
     }
 
-    private void Pdf_Click(object sender, RoutedEventArgs e)
+    private async void Pdf_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var path = Gantt.ExportPdf("All projects schedule", $"As of {DateTime.Today:MM/dd/yyyy}");
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            var path = await Gantt.ExportPdf("All projects schedule", $"As of {DateTime.Today:MM/dd/yyyy}");
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex)
         {

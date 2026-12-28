@@ -49,7 +49,7 @@ public partial class RfiEditWindow : Window
                 HandyPaperForces.Services.RfqRfiPdfBuilder.Email(_vm.Model.ToEmail, $"{co?.Name} Request for Information RFI:{_vm.Model.Number}",
                     $"Hello,\n\nAttached is Request for Information RFI:{_vm.Model.Number}{(string.IsNullOrWhiteSpace(proj) ? "" : $" for {proj}")}.\n\nThank you,\n{co?.Name}\n{co?.Phone}", path);
             }
-            else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            else HandyPaperForces.Services.Shell.Open(path);
         }
         catch (System.Exception ex) { MessageBox.Show(this, "Couldn't make the PDF: " + ex.Message, "RFI PDF", MessageBoxButton.OK, MessageBoxImage.Warning); }
         DialogResult = true;

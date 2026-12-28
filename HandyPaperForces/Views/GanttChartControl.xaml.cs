@@ -662,12 +662,15 @@ public partial class GanttChartControl : UserControl
     }
 
     /// <summary>Saves the chart as a PDF drawn like the old app's printed Gantt sheet (Services/GanttPdfSheet) and returns its path.</summary>
-    public string ExportPdf(string title, string subtitle)
+    /// <summary>Makes the Gantt PDF off the program's thread (a long schedule can take a while), so the
+    /// window doesn't freeze. The rows and scale are taken now, on the program's thread.</summary>
+    public System.Threading.Tasks.Task<string> ExportPdf(string title, string subtitle)
     {
         var safe = string.Concat(title.Select(c => char.IsLetterOrDigit(c) ? c : '-'));
         var path = System.IO.Path.Combine(AppDbContext.PdfFolder, $"Gantt-{safe}-{DateTime.Now:yyyyMMddHHmmss}.pdf");
-        HandyPaperForces.Services.GanttPdfSheet.Generate(path, title, _lastRows, PrintScale());
-        return path;
+        var rows = _lastRows.ToList();
+        var scale = PrintScale();
+        return HandyPaperForces.Services.UiBusy.Run(() => { HandyPaperForces.Services.GanttPdfSheet.Generate(path, title, rows, scale); return path; });
     }
 
     /// <summary>The scale picked under "Print scale" ("Same as chart" follows the chart scale box).</summary>
@@ -682,12 +685,12 @@ public partial class GanttChartControl : UserControl
     }
 
     /// <summary>Print: opens the printable Gantt sheet (same layout as the old app's printed Gantt) so it can be printed from the PDF viewer.</summary>
-    public void Print(string title)
+    public async void Print(string title)
     {
         try
         {
-            var path = ExportPdf(title, "");
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            var path = await ExportPdf(title, "");
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex) { MessageBox.Show("Couldn't make the printable Gantt: " + ex.Message, "Print Gantt", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }

@@ -94,14 +94,14 @@ public partial class ClientDetailWindow : Window
         try
         {
             var path = StatementPdfBuilder.Generate(_client, OpenInvoices(), db.Companies.Find(1) ?? new Company());
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex) { MessageBox.Show($"Could not create the statement: {ex.Message}", "Statement"); }
     }
 
     private void Folder_Click(object sender, RoutedEventArgs e)
     {
-        try { Process.Start(new ProcessStartInfo(AppDbContext.JobFolder(_client.Name, null)) { UseShellExecute = true }); }
+        try { HandyPaperForces.Services.Shell.Open(AppDbContext.JobFolder(_client.Name, null)); }
         catch (Exception ex) { MessageBox.Show("Could not open the folder: " + ex.Message, "Documents folder"); }
     }
 
@@ -111,7 +111,7 @@ public partial class ClientDetailWindow : Window
         var co = db.Companies.Find(1) ?? new Company();
         var body = StatementPdfBuilder.Text(_client, OpenInvoices(), co);
         var url = $"mailto:{Uri.EscapeDataString(_client.Email)}?subject={Uri.EscapeDataString($"Statement from {co.Name}")}&body={Uri.EscapeDataString(body)}";
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        try { HandyPaperForces.Services.Shell.Open(url); }
         catch (Exception ex) { MessageBox.Show($"Could not open your email program: {ex.Message}", "Email statement"); }
     }
 

@@ -869,7 +869,7 @@ public class DocumentEditViewModel : ViewModelBase
         ClearSignatureCommand.RaiseCanExecuteChanged();
     }
 
-    private void SavePdfAndEmail()
+    private async void SavePdfAndEmail()
     {
         if (_id is not int docId) return;
         if (!Save()) return;
@@ -878,15 +878,15 @@ public class DocumentEditViewModel : ViewModelBase
         var company = db.Companies.Find(1) ?? new Company();
         try
         {
-            var path = DocumentPdfBuilder.Generate(doc, company);
+            var path = await UiBusy.Run(() => DocumentPdfBuilder.Generate(doc, company));
             // Show the PDF in its folder so it can be dragged into the email, then open the email.
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open("explorer.exe", $"/select,\"{path}\"");
             var subject = $"{company.Name} {HandyPaperForces.Data.DocNumbers.Title(doc.Type, doc.Number)}";
             var body = $"Hello {doc.CustomerName},\n\nAttached is {HandyPaperForces.Data.DocNumbers.Title(doc.Type, doc.Number)} for {doc.Total:C}" +
                        (doc.Type == DocType.Invoice ? $" (balance due {doc.Balance:C})" : "") +
                        $".\n\nThank you,\n{company.Name}\n{company.Phone}";
             var mailto = $"mailto:{Uri.EscapeDataString(doc.CustomerEmail ?? "")}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
-            Process.Start(new ProcessStartInfo(mailto) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(mailto);
         }
         catch (Exception ex)
         {
@@ -895,7 +895,7 @@ public class DocumentEditViewModel : ViewModelBase
         }
     }
 
-    private void PrintPdf()
+    private async void PrintPdf()
     {
         if (_id is not int docId) return;
 
@@ -909,8 +909,8 @@ public class DocumentEditViewModel : ViewModelBase
 
         try
         {
-            var path = DocumentPdfBuilder.Generate(doc, company);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            var path = await UiBusy.Run(() => DocumentPdfBuilder.Generate(doc, company));
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex)
         {

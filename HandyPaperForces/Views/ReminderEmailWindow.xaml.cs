@@ -28,7 +28,7 @@ public partial class ReminderEmailWindow : Window
         var mailto = $"mailto:{System.Uri.EscapeDataString((_vm.ToAddress ?? "").Trim())}?subject={subject}&body={body}";
         try
         {
-            Process.Start(new ProcessStartInfo(mailto) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(mailto);
         }
         catch (System.Exception ex)
         {

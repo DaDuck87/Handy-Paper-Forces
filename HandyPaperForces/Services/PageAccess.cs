@@ -103,7 +103,7 @@ public static class PageAccess
         if (string.IsNullOrEmpty(key) || key == "dashboard") return true;
         if (CurrentSession.IsAdmin) return true;
         if (AdminOnly.Contains(key)) return false;
-        var role = CurrentSession.CurrentUser?.Role ?? "";
+        var role = CurrentSession.EffectiveRole;
         if (role == "") return false;
         return PagesFor(role).Contains(key);
     }

@@ -312,7 +312,7 @@ public static class DataMaintenanceService
         SqliteConnection.ClearAllPools();
         var exe = Environment.ProcessPath;
         if (!string.IsNullOrEmpty(exe))
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(exe);
         AppLifetime.Shutdown();
     }
 }

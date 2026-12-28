@@ -4,6 +4,18 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 ---
 
+## v0.40.0-beta — 2026-12-27
+
+### View as another role
+- **Admins can see the program the way another role sees it** (for example Bookkeeper, Production or Sales) with the new "View as" picker in the top bar. The sidebar, pages, dashboard and buttons follow that role, and an orange strip shows which role you're viewing as, with a "Back to my view" button. Signing out also ends it.
+
+### Printing and PDFs no longer freeze the program
+- **PDFs, folders, emails and links now open in the background.** If the PDF viewer (or the printer it talks to) is stuck, the program stays usable.
+- **Gantt PDFs and estimate/invoice PDFs are made in the background** with a wait cursor, instead of locking the window.
+
+### Installer
+- **Setup puts the program's icon file next to the program and uses it for the Start menu and desktop shortcuts**, so Windows can't keep showing an old icon after an update.
+
 ## v0.39.0-beta — 2026-12-24
 
 ### New name: Mettle Shop Manager

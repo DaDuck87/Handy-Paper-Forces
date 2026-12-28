@@ -145,13 +145,13 @@ public partial class ProjectEditWindow : Window
             WorkOrdersHost.Content = new WorkOrdersView(_vm.SavedProjectId);
     }
 
-    private void GanttPdf_Click(object sender, RoutedEventArgs e)
+    private async void GanttPdf_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var path = Gantt.ExportPdf(string.IsNullOrWhiteSpace(_vm.Name) ? "Project schedule" : $"PRJ:{_vm.Number} {_vm.Name}",
+            var path = await Gantt.ExportPdf(string.IsNullOrWhiteSpace(_vm.Name) ? "Project schedule" : $"PRJ:{_vm.Number} {_vm.Name}",
                 $"Schedule as of {DateTime.Today:MM/dd/yyyy}" + (_vm.SelectedClient != null ? $" · {_vm.SelectedClient.Name}" : ""));
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex)
         {
@@ -166,7 +166,7 @@ public partial class ProjectEditWindow : Window
             if (_vm.SavedProjectId is not int pid) { MessageBox.Show(this, "Save the project first.", "Documents folder"); return; }
             var folder = Data.AppDbContext.ProjectFolder(pid, null);
             foreach (var k in Data.AppDbContext.ProjectFileKinds) System.IO.Directory.CreateDirectory(System.IO.Path.Combine(folder, k));
-            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(folder);
         }
         catch (Exception ex) { MessageBox.Show("Could not open the folder: " + ex.Message, "Documents folder"); }
     }

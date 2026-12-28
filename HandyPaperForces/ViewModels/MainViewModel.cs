@@ -213,6 +213,26 @@ public class MainViewModel : ViewModelBase
     }
 
     public bool IsAdmin => CurrentSession.IsAdmin;
+
+    // Admin: "View as" another role, to see the program the way that role does.
+    public bool CanViewAs => CurrentSession.RealIsAdmin;
+    public System.Collections.Generic.List<string> ViewAsRoles { get; } = new();
+    public string SelectedViewAs
+    {
+        get => CurrentSession.ViewAsRole ?? "Admin (my view)";
+        set
+        {
+            var role = value == "Admin (my view)" ? null : value;
+            if (role == CurrentSession.ViewAsRole) return;
+            CurrentSession.SetViewAs(role);
+            _history.Clear(); _forward.Clear();
+            OnPropertyChanged(string.Empty);   // sidebar, buttons and banner follow the role
+            ShowDashboard();
+        }
+    }
+    public bool IsViewingAs => CurrentSession.ViewAsRole != null;
+    public string ViewingAsText => CurrentSession.ViewAsRole is string r ? $"Viewing the program as {r}. Pages, the sidebar, the dashboard and buttons are what {r} sees." : "";
+    public RelayCommand StopViewAsCommand => new(() => SelectedViewAs = "Admin (my view)");
     // Sidebar sections show only when the role can open at least one page in them.
     public bool CanSales => PageAccess.CanSeeSection("sales");
     public bool CanJobs => PageAccess.CanSeeSection("jobs");
@@ -363,6 +383,11 @@ public class MainViewModel : ViewModelBase
         NewProjectCommand = new RelayCommand(() => { if (Gate("projects")) OpenAndRefresh(new ProjectEditWindow(null)); });
         NewClientCommand = new RelayCommand(() => { if (Gate("clients")) OpenAndRefresh(new ClientEditWindow(new Client())); });
         NewEmployeeCommand = new RelayCommand(() => { if (Gate("employees")) OpenAndRefresh(new EmployeeEditWindow(new Employee())); });
+        if (CurrentSession.RealIsAdmin)
+        {
+            ViewAsRoles.Add("Admin (my view)");
+            foreach (var r in PageAccess.RoleNames()) if (r != "Admin") ViewAsRoles.Add(r);
+        }
         ShowDashboard();
     }
 

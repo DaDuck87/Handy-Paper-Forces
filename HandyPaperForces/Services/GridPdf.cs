@@ -45,7 +45,7 @@ public static class GridPdf
                     }
                 });
             })).GeneratePdfSafely(path);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex)
         {

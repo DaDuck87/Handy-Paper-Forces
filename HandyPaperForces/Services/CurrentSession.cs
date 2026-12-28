@@ -9,8 +9,22 @@ namespace HandyPaperForces.Services;
 public static class CurrentSession
 {
     private static User? _currentUser;
-    public static User? CurrentUser { get => _currentUser; set { _currentUser = value; PageAccess.Reset(); } }
-    public static bool IsAdmin => CurrentUser?.Role == "Admin";
+    public static User? CurrentUser { get => _currentUser; set { _currentUser = value; ViewAsRole = null; PageAccess.Reset(); } }
+
+    /// <summary>An admin previewing the program as another role (Bookkeeper, Production, Sales...):
+    /// pages, sidebar, dashboard and buttons follow that role until switched back. Null = their own view.</summary>
+    public static string? ViewAsRole { get; private set; }
+    public static void SetViewAs(string? role)
+    {
+        ViewAsRole = RealIsAdmin && !string.IsNullOrWhiteSpace(role) && role != "Admin" ? role : null;
+        PageAccess.Reset();
+    }
+
+    /// <summary>The role the program is showing (the view-as role while previewing).</summary>
+    public static string EffectiveRole => ViewAsRole ?? CurrentUser?.Role ?? "";
+    public static bool IsAdmin => EffectiveRole == "Admin";
+    /// <summary>The signed-in person really is an Admin (even while viewing as another role).</summary>
+    public static bool RealIsAdmin => CurrentUser?.Role == "Admin";
 
     /// <summary>Checks, against the database (not just the cached login), that the signed-in
     /// person is still an active Admin before an Admin-only action runs. Hidden buttons are not

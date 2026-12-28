@@ -271,6 +271,7 @@ public partial class App : Application
             var others = SessionPresence.Others();
             SessionPresence.Start(AppDbContext.CurrentUserName);
             RecordPresence.Install();
+            Shell.ShowError = msg => Dispatcher.BeginInvoke(() => MessageBox.Show(msg, "Open", MessageBoxButton.OK, MessageBoxImage.Warning));
             if (others.Count > 0)
             {
                 var cloud = SessionPresence.CloudSyncName(AppDbContext.DataFolder);

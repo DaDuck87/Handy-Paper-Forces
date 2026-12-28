@@ -50,7 +50,7 @@ public partial class TimeEstimateEditWindow : Window
                 : null;
             var path = HandyPaperForces.Services.TimeEstimatePdfBuilder.Generate(_vm.Name, _vm.Date, c.Enabled ? c.SelectedSystem?.Name : null, inputs, lines,
                 c.Enabled ? c.ShopHours : 8, c.Enabled ? c.Workers : _vm.CrewSize, _vm.TotalCost);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (System.Exception ex) { MessageBox.Show(this, "Couldn't make the PDF: " + ex.Message, "Time estimate", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }

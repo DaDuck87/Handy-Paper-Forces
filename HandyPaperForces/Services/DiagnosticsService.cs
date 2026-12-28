@@ -69,8 +69,8 @@ public static class DiagnosticsService
     {
         var dir = AppDbContext.DataFolder;
         Directory.CreateDirectory(dir);
-        if (File.Exists(LogFile)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{LogFile}\"") { UseShellExecute = true });
-        else Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
+        if (File.Exists(LogFile)) HandyPaperForces.Services.Shell.Open("explorer.exe", $"/select,\"{LogFile}\"");
+        else HandyPaperForces.Services.Shell.Open(dir);
     }
 
     public static void About(Window? owner)

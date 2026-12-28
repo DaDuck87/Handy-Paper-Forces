@@ -272,7 +272,7 @@ public class DataSettingsViewModel : ViewModelBase
 
     private void OpenBackupsFolder()
     {
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(BackupService.BackupsFolder) { UseShellExecute = true });
+        HandyPaperForces.Services.Shell.Open(BackupService.BackupsFolder);
     }
 
     private static void CopyDirectory(string sourceDir, string destDir)

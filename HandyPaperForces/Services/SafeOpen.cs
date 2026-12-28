@@ -39,6 +39,6 @@ public static class SafeOpen
                             "Only run it if you know where it came from. Run it?", "Run this file?",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
-        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        HandyPaperForces.Services.Shell.Open(path);
     }
 }

@@ -101,7 +101,7 @@ public static class RfqRfiPdfBuilder
     public static void Email(string to, string subject, string body, string pdfPath)
     {
         var url = $"mailto:{Uri.EscapeDataString(to)}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
-        try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{pdfPath}\"") { UseShellExecute = true }); } catch { }
+        try { HandyPaperForces.Services.Shell.Open(url); } catch { }
+        try { HandyPaperForces.Services.Shell.Open("explorer.exe", $"/select,\"{pdfPath}\""); } catch { }
     }
 }

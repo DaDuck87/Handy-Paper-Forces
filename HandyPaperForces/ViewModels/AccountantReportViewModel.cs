@@ -83,7 +83,7 @@ public class AccountantReportViewModel : ViewModelBase
         try
         {
             var path = AccountantReportPdfBuilder.Generate(DateFrom, DateTo, TotalRevenue, TotalExpenses, ExpensesByCategory);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            HandyPaperForces.Services.Shell.Open(path);
         }
         catch (Exception ex)
         {
