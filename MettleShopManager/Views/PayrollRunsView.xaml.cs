@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using MettleShopManager.Controls;
+using MettleShopManager.Services;
 using MettleShopManager.ViewModels;
 
 namespace MettleShopManager.Views;
@@ -15,8 +16,29 @@ public partial class PayrollRunsView : UserControl
     {
         InitializeComponent();
         DataContext = _vm;
+        PayWeekBox.ItemsSource = Enum.GetValues<DayOfWeek>();
+        ShowPayWeek();
         _vm.Runs.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(new Action(Summarize));
         Loaded += (_, _) => Summarize();
+    }
+
+    private bool _showingPayWeek;
+
+    private void ShowPayWeek()
+    {
+        _showingPayWeek = true;
+        PayWeekBox.SelectedItem = PayrollHours.WeekStart();
+        _showingPayWeek = false;
+    }
+
+    private void PayWeek_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_showingPayWeek || PayWeekBox.SelectedItem is not DayOfWeek day || day == PayrollHours.WeekStart()) return;
+        if (MessageBox.Show($"Count overtime by pay weeks that run {PayrollHours.WeekText(day)}?\n\nSaved payroll runs don't change. A draft uses the new week when you generate it again.",
+                "Pay week", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes
+            && !PayrollHours.SetWeekStart(day))
+            MessageBox.Show("Only Admins and roles with the Payroll Runs page can change the pay week.", "Pay week", MessageBoxButton.OK, MessageBoxImage.Information);
+        ShowPayWeek();
     }
 
     /// <summary>Old Payroll tab: gross / withheld / net this month, 6-month trend and gross by employee (pay date = run date).</summary>

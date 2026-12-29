@@ -470,6 +470,9 @@ namespace MettleShopManager.Data.Migrations
                     b.Property<byte[]>("PayQrImage")
                         .HasColumnType("BLOB");
 
+                    b.Property<int>("PayWeekStart")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("PaymentInstructions")
                         .IsRequired()
                         .HasColumnType("TEXT");

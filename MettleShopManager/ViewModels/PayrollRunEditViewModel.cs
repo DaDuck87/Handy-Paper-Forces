@@ -43,6 +43,9 @@ public class PayrollRunEditViewModel : ViewModelBase
     public decimal TotalNetPay => Items.Sum(i => i.NetPay);
     public string TotalsText => $"Gross {TotalGrossPay:C} · withheld {Items.Sum(i => i.Withheld):C} · net {TotalNetPay:C}";
 
+    /// <summary>How overtime is counted, with the pay week the financial team picked.</summary>
+    public string OvertimeText { get; } = $"Overtime is anything over 40 hours in a pay week ({Services.PayrollHours.WeekText(Services.PayrollHours.WeekStart())}).";
+
     public RelayCommand GenerateCommand { get; }
     public RelayCommand FinalizeCommand { get; }
 
@@ -93,7 +96,7 @@ public class PayrollRunEditViewModel : ViewModelBase
 
     /// <summary>
     /// Pulls hours from the Time Clock and reimbursement from Mileage for every active employee
-    /// within the period and (re)builds the line items. Overtime is counted per workweek (see
+    /// within the period and (re)builds the line items. Overtime is counted per pay week (see
     /// Services.PayrollHours). Runs already saved keep their hours until generated again.
     /// </summary>
     private void GenerateFromTimeClock()
@@ -104,16 +107,18 @@ public class PayrollRunEditViewModel : ViewModelBase
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         var employees = db.Employees.Where(e => e.Active).OrderBy(e => e.Name).ToList();
 
+        // From the start of the pay week the period begins in: hours before the period count toward that week's 40.
+        var payWeek = Services.PayrollHours.WeekStart();
+        var weekStart = Services.PayrollHours.WeekOf(PeriodStart, payWeek);
+
         Items.Clear();
         foreach (var emp in employees)
         {
-            // From the start of the workweek the period begins in: hours before the period count toward that week's 40.
-            var weekStart = Services.PayrollHours.WeekOf(PeriodStart);
             var time = db.TimeClockEntries
                 .Where(t => t.EmployeeId == emp.Id && (t.ClockOut != null || t.ManualHours != null)
                             && t.ClockIn.Date >= weekStart && t.ClockIn.Date <= PeriodEnd.Date)
                 .ToList();
-            var (regular, overtime) = Services.PayrollHours.Split(time, PeriodStart, PeriodEnd);
+            var (regular, overtime) = Services.PayrollHours.Split(time, PeriodStart, PeriodEnd, payWeek);
 
             var mileage = db.MileageEntries
                 .Where(m => m.EmployeeId == emp.Id && m.Date >= PeriodStart.Date && m.Date <= PeriodEnd.Date)

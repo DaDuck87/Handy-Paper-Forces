@@ -37,6 +37,9 @@ public class Company
     public string ShopClose { get; set; } = "15:30";
     public string WorkingDays { get; set; } = "0111110";   // Sun..Sat, '1' = working day
 
+    /// <summary>First day of the pay week overtime is counted in (0 = Sunday). Set on the Payroll Runs page.</summary>
+    public System.DayOfWeek PayWeekStart { get; set; }
+
     // Owner recovery key (PBKDF2 hash, same format as passwords). Empty = none set.
     public string RecoveryKeyHash { get; set; } = "";
     // Wrong recovery keys in a row and the lockout they caused.

@@ -21,6 +21,9 @@
             <Button Content="+ New" Command="{Binding NewCommand}"/>
             <Button Content="Edit" Command="{Binding EditCommand}"/>
             <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
+            <TextBlock Text="Pay week starts on" VerticalAlignment="Center" Margin="16,0,8,8"/>
+            <ComboBox x:Name="PayWeekBox" Width="130" Margin="0,0,8,8" SelectionChanged="PayWeek_Changed"
+                      ToolTip="Overtime is anything over 40 hours in a pay week. Saved payroll runs don't change."/>
         </WrapPanel>
 
         <DataGrid Grid.Row="3" ItemsSource="{Binding Runs}" SelectedItem="{Binding Selected}"

@@ -42,7 +42,7 @@
             </Grid.RowDefinitions>
             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,8,0,8">
                 <Button Content="Generate from Time Clock &amp; Mileage" Command="{Binding GenerateCommand}" Style="{StaticResource AccentButton}"
-                        ToolTip="Overtime is anything over 40 hours in a workweek, Sunday through Saturday"/>
+                        ToolTip="{Binding OvertimeText}"/>
                 <TextBlock Text="Status:" VerticalAlignment="Center" Margin="16,0,6,0"/>
                 <TextBlock Text="{Binding Status}" VerticalAlignment="Center" FontWeight="Bold"/>
                 <TextBlock Text="  &#x1F512; locked (an Admin can reopen it)" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
