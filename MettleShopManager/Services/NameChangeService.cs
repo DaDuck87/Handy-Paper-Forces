@@ -28,6 +28,23 @@ public static class NameChangeService
     /// <summary>Where the updater keeps its notes: the helper that is waiting for this start looks in the folder it knows.</summary>
     public static string UpdaterHome => Path.Combine(LocalAppData, StartedUnderPreviousName ? PreviousName.Id : PreviousName.NewId);
 
+    /// <summary>Makes a backup before any data is renamed (once a day at most, should renaming have to wait).
+    /// False: it failed, so nothing may be renamed now.</summary>
+    public static bool BackUpFirst()
+    {
+        const string label = "before-rename";
+        try
+        {
+            if (!PreviousName.Pending(AppData, AppDbContext.DataFolder)) return true;
+            var folder = BackupService.PreUpgradeFolder;
+            if (Directory.Exists(folder) && Directory.GetFiles(folder, $"backup-*-{label}*").Any(f => File.GetLastWriteTime(f) > DateTime.Now.AddDays(-1))) return true;
+            UpdateService.Note("Backup made: " + Path.GetFileName(BackupService.BackupNow(label, folder)));
+            return true;
+        }
+        catch (Exception ex) { UpdateService.Note("No backup could be made, so nothing is renamed yet: " + ex.Message); return false; }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); }
+    }
+
     /// <summary>Opens the program under its new name; the caller then closes this copy. False: carry on under this one.</summary>
     public static bool ReopenUnderNewName()
     {
@@ -64,6 +81,8 @@ public static class NameChangeService
         }
         catch { }
 
+        // After ReopenUnderNewName the backup has just been made.
+        if (at < 0 && !BackUpFirst()) return false;
         PreviousName.MoveHome(AppData, UpdateService.Note);
         PreviousName.RenameDatabase(AppDbContext.DataFolder, UpdateService.Note);
         return at >= 0;

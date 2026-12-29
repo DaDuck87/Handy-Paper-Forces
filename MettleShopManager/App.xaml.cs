@@ -203,8 +203,11 @@ public partial class App : Application
             UpdateService.ConfirmStarted(); // tells a waiting update helper this version opened fine
             if (NameChangeService.StartedUnderPreviousName)
             {
-                SqliteConnection.ClearAllPools(); // let go of the database, which is renamed next
-                if (NameChangeService.ReopenUnderNewName()) { finishing?.Close(); Shutdown(); return; }
+                // (The backup also lets go of the database, which is renamed next.)
+                if (!NameChangeService.BackUpFirst())
+                    _startupWarnings.Add("The program's folders get a new name in this version, but not without a backup, and that couldn't be made. " +
+                        "Your data is fine and works as before. Check the backup folder in Settings > Data & backups; the program tries again at the next start.");
+                else if (NameChangeService.ReopenUnderNewName()) { finishing?.Close(); Shutdown(); return; }
             }
             else
             {

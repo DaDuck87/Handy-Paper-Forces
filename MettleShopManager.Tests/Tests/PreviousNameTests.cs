@@ -40,10 +40,12 @@ public class PreviousNameTests : TestDb
         Assert.Equal(Old, PreviousName.HomeFolder(AppData)); // used where it is until it has been renamed
         Assert.Equal(Path.Combine(Old, PreviousName.Database), PreviousName.DatabaseIn(Old));
         Directory.CreateDirectory(Now); // empty and in the way
+        Assert.True(PreviousName.Pending(AppData, Old)); // so a backup is made first
 
         Assert.True(PreviousName.MoveHome(AppData, _log.Add));
         Assert.True(PreviousName.RenameDatabase(Now, _log.Add));
 
+        Assert.False(PreviousName.Pending(AppData, Now));
         Assert.False(Directory.Exists(Old));
         Assert.Equal(Now, PreviousName.HomeFolder(AppData));
         Assert.Equal(1, Clients(Path.Combine(Now, AppDbContext.DatabaseName)));

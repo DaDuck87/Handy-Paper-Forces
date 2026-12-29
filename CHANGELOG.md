@@ -7,13 +7,10 @@ All notable changes to Mettle Shop Manager. Newest first. This program is still 
 ## v0.43.0-beta — 2026-12-29
 
 - **Everything is named Mettle Shop Manager now:** the program file, its folders, the database, exports and the code. The program and the folders used an older name until now.
-- **Your data comes along.** On the first start the data folder and database are renamed where they are; nothing is copied or deleted. If Windows won't allow it at that moment, the program keeps using them as they are and tries again at the next start.
+- **Your data comes along.** On the first start the data folder and database are renamed where they are, after a backup is made. If Windows won't allow it at that moment, the program keeps using them as they are and tries again at the next start.
 - **Shortcuts are updated** on the desktop, in the Start menu and on the taskbar. Right after the update the program opens twice, the second time under its new name.
 - **Older backups can still be restored.**
 - **No company name is filled in for you.** New invoices, reminders and the dashboard use the name in Settings, or none if it is empty.
-
-## v0.42.2-beta — 2026-12-28
-
 - **Updates no longer go through every file.** Only the few that changed are touched. Before, all 268 were set up one by one before the update could be installed, even though only 4 were new.
 - **Shorter restart.** The new files are put in place and checked while the program is still open, so after it closes it only has to open again. If anything goes wrong, the previous files are put back.
 - **Overtime is counted per week in payroll.** It's now anything over 40 hours in a workweek, Sunday through Saturday. Before, it was anything over 40 hours in the whole pay period, so two-week runs showed too much overtime. If a week started in the last pay period, its earlier hours count toward the 40.

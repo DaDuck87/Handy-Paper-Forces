@@ -38,6 +38,10 @@ public static class PreviousName
         return !File.Exists(now) && File.Exists(old) ? old : now;
     }
 
+    /// <summary>There is still data to rename.</summary>
+    public static bool Pending(string appData, string dataFolder) =>
+        HomeFolder(appData) == Path.Combine(appData, Id) || Path.GetFileName(DatabaseIn(dataFolder)) == Database;
+
     /// <summary>Renames the user's folder. Before anything has the database open. False: it couldn't be done, and nothing has changed.</summary>
     public static bool MoveHome(string appData, Action<string> log)
     {
