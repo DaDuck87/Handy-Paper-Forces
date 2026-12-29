@@ -4,6 +4,21 @@ All notable changes to Mettle Shop Manager. Newest first. This program is still 
 
 ---
 
+## v0.44.0-beta — 2026-12-29
+
+- **Change orders.** Price extra or dropped work on a project from your cost and markup, or type the price. Each project numbers its own: CO-1, CO-2 and so on. They are on the project's new Contract & billing tab and on a Change Orders page under Sales & Clients.
+- **The customer's approval is recorded on the change order:** who, when, how, and their PO number. They can also sign on the screen. The printout has the old and new contract totals and lines to sign; your costs aren't printed.
+- **An approved change order is added to the contract** and to the project's cost forecast. It is locked from then on. The approval can be undone until it has been invoiced.
+- **Bill a job in stages.** Split the contract into stages such as deposit, fabrication and installation. For each bill, type how far along a stage is or an amount, and the invoice is made for you. Approved change orders get their own line.
+- **See what's left.** The Contract & billing tab shows the contract, what is billed and what is left, in total and per stage. Invoices already on a project count toward what's billed.
+- **Retainage is optional.** Set a percentage to hold back from each bill, then add it to a later bill.
+- **Stage invoices print a contract summary** with each stage's value, what was billed before, this bill and what's left.
+- **The finance team picks the pay week.** "Pay week starts on" on the Payroll Runs page sets the day the week starts for counting overtime over 40 hours. It stays Sunday until someone changes it. Admins and roles with the Payroll Runs page can change it.
+- **Saved payroll runs don't change** when the pay week does. A draft uses the new week when you generate it again.
+- **Roles with the Estimates page get the Change Orders page.** Change it under Team > Roles.
+- **No more "Leave without saving?"** on a project right after making an invoice or estimate from it, which had already saved it.
+- **The first start upgrades the database,** after making a backup. Older versions can't open it afterwards.
+
 ## v0.43.0-beta — 2026-12-29
 
 - **Everything is named Mettle Shop Manager now:** the program file, its folders, the database, exports and the code. The program and the folders used an older name until now.

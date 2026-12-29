@@ -21,6 +21,7 @@ public static class DatabaseHealth
         ("UX_PurchaseOrders_Number", "PurchaseOrders", "\"Number\"", "purchase order"),
         ("UX_Rfqs_Number", "Rfqs", "\"Number\"", "RFQ"),
         ("UX_Rfis_Number", "Rfis", "\"Number\"", "RFI"),
+        ("UX_ChangeOrders_Project_Number", "ChangeOrders", "\"ProjectId\", \"Number\"", "change order"),
     };
 
     /// <summary>

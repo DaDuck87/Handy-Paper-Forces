@@ -39,6 +39,7 @@ public class GlobalSearchViewModel : ViewModelBase
                 PurchaseOrder o => () => new PurchaseOrderEditWindow(o.Id).ShowRecord(),
                 Rfq q => () => new RfqEditWindow(q.Id).ShowRecord(),
                 Rfi r => () => new RfiEditWindow(r).ShowRecord(),
+                ChangeOrder c => () => new ChangeOrderEditWindow(c.Id).ShowRecord(),
                 Part pt => () => new PartEditWindow(pt.Id).ShowRecord(),
                 HousePart hp => () => new HousePartEditWindow(hp.Id).ShowRecord(),
                 Employee e => () => new EmployeeEditWindow(e).ShowRecord(),

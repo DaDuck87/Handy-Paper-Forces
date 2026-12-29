@@ -65,7 +65,7 @@ public class ProjectsViewModel : ViewModelBase
         Projects.Clear();
         using var db = new AppDbContext();
         var q = (Search ?? "").Trim().ToLowerInvariant();
-        foreach (var p in db.Projects.Include(p => p.Client).Include(p => p.SheetLines).OrderByDescending(p => p.StartDate).ToList())
+        foreach (var p in db.Projects.Include(p => p.Client).Include(p => p.SheetLines).Include(p => p.ChangeOrders).ThenInclude(c => c.Items).AsSplitQuery().OrderByDescending(p => p.StartDate).ToList())
         {
             if (StatusFilter == "Open (not done)" && (p.Status == "Completed" || p.Status == "Cancelled")) continue;
             if (StatusFilter != "All statuses" && StatusFilter != "Open (not done)" && p.Status != StatusFilter) continue;
@@ -80,7 +80,8 @@ public class ProjectsViewModel : ViewModelBase
             Projects.Add(new ProjectListRow
             {
                 Project = p, Billed = billed, Received = received, Spent = spent,
-                ContractOrEstimate = p.ContractValue > 0 ? p.ContractValue : System.Math.Round(sheetPrice, 2, System.MidpointRounding.AwayFromZero),
+                ContractOrEstimate = (p.ContractValue > 0 ? p.ContractValue : System.Math.Round(sheetPrice, 2, System.MidpointRounding.AwayFromZero))
+                    + p.ChangeOrders.Where(c => c.IsApproved).Sum(c => c.Price),
             });
         }
     }

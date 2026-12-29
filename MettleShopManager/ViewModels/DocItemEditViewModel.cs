@@ -3,6 +3,10 @@ namespace MettleShopManager.ViewModels;
 public class DocItemEditViewModel : ViewModelBase
 {
     public int Id { get; set; }
+    // Kept as they are: what part of the project's contract the line bills (see ProjectBilling).
+    public int? BillingLineId { get; set; }
+    public int? ChangeOrderId { get; set; }
+    public bool IsRetainage { get; set; }
 
     private string _category = "";
     public string Category { get => _category; set => Set(ref _category, value); }

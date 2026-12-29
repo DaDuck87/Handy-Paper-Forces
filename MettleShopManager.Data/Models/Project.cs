@@ -30,7 +30,13 @@ public class Project : IVersioned
     public int Workers { get; set; } = 1;
     public static readonly string[] Statuses = { "Bidding", "Planning", "Active", "On Hold", "Completed", "Cancelled" };
     public string Notes { get; set; } = "";
+    /// <summary>The original contract, before sales tax. Approved change orders are added on top (see ProjectBilling).</summary>
     public decimal ContractValue { get; set; }
+    public List<ChangeOrder> ChangeOrders { get; set; } = new();
+    /// <summary>Stages the original contract is billed in.</summary>
+    public List<ProjectBillingLine> BillingLines { get; set; } = new();
+    /// <summary>Held back from each stage bill until the end, in percent.</summary>
+    public decimal RetainagePct { get; set; }
 
     // Estimate sheet (old app's SheetTab)
     public decimal SheetContingency { get; set; } = 5m;

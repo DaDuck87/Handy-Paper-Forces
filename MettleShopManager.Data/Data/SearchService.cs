@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.EntityFrameworkCore;
 using MettleShopManager.Models;
 
 namespace MettleShopManager.Data;
@@ -67,6 +68,9 @@ public static class SearchService
         foreach (var r in db.Rfis.ToList())
             if (M(r.Subject) || N(r.Number, DocNumbers.Label("RFI", r.Number)))
                 hits.Add(new("RFI", r.Id, $"{DocNumbers.Label("RFI", r.Number)} - {r.Subject}", "", r));
+        foreach (var c in db.ChangeOrders.Include(c => c.Project).ToList())
+            if (M(c.Title) || M(c.Description) || M(c.Project?.Name) || compact.Equals(c.NumberLabel, StringComparison.OrdinalIgnoreCase) || compact.Equals("CO" + c.Number, StringComparison.OrdinalIgnoreCase))
+                hits.Add(new("Change Order", c.Id, $"{c.NumberLabel} - {c.Title}", c.Project?.Name ?? "", c));
         foreach (var p in db.Parts.ToList())
             if (M(p.PartNumber) || M(p.Name) || M(p.Description))
                 hits.Add(new("Part", p.Id, p.ToString(), p.Description, p));

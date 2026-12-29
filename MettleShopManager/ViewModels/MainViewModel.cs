@@ -80,7 +80,7 @@ public class MainViewModel : ViewModelBase
     /// <summary>Every page belongs to one sidebar section; the sidebar only shows sections.</summary>
     private static readonly System.Collections.Generic.Dictionary<string, string> SectionOf = new()
     {
-        ["clients"] = "sales", ["estimates"] = "sales", ["invoices"] = "sales", ["documents"] = "sales", ["recurring"] = "sales", ["rfqs"] = "sales", ["rfis"] = "sales",
+        ["clients"] = "sales", ["estimates"] = "sales", ["invoices"] = "sales", ["documents"] = "sales", ["recurring"] = "sales", ["changeorders"] = "sales", ["rfqs"] = "sales", ["rfis"] = "sales",
         ["projects"] = "jobs", ["schedule"] = "jobs", ["workorders"] = "jobs", ["calendar"] = "jobs",
         ["vendors"] = "purchasing", ["purchaseorders"] = "purchasing", ["parts"] = "purchasing", ["houseparts"] = "purchasing",
         ["stock"] = "purchasing", ["reservations"] = "purchasing",
@@ -104,12 +104,13 @@ public class MainViewModel : ViewModelBase
                 new HubItem("Invoices", "Bill customers, record payments, overdue reminders.", ShowInvoicesCommand, Page: "invoices"),
                 new HubItem("Documents (all folders)", PageAccess.CanOpenRecord("Invoice") ? "Every invoice, estimate, project form and work order, filed by client and project." : "Every estimate, project form and work order, filed by client and project.", ShowDocumentsFolderCommand, Page: "documents"),
                 new HubItem("Recurring invoices", "Invoices that repeat: how often, next date, stop or restart.", ShowRecurringCommand, Page: "recurring"),
+                new HubItem("Change Orders", "Extra work on a project: price it, record the customer's approval, add it to the contract.", ShowChangeOrdersCommand, Page: "changeorders"),
                 new HubItem("RFQs", "Requests for quotes sent to vendors.", ShowRfqsCommand, Page: "rfqs"),
                 new HubItem("RFIs", "Requests for information and their answers.", ShowRfisCommand, Page: "rfis"),
             }),
             "jobs" => ("Projects & Work", "Jobs, schedules and field work.", new[]
             {
-                new HubItem("Projects", "Estimate sheet, tasks, Gantt, financials and crew time.", ShowProjectsCommand, Page: "projects"),
+                new HubItem("Projects", "Estimate sheet, contract and stage billing, tasks, Gantt, financials and crew time.", ShowProjectsCommand, Page: "projects"),
                 new HubItem("Schedule (all projects)", "Every project's tasks on one Gantt chart.", ShowScheduleCommand, Page: "schedule"),
                 new HubItem("Work Orders", "Field and shop work orders with tasks, photos and signatures.", ShowWorkOrdersCommand, Page: "workorders"),
                 new HubItem("Calendar", "Scheduled work orders, tasks and due dates by month.", ShowCalendarCommand, Page: "calendar"),
@@ -297,6 +298,7 @@ public class MainViewModel : ViewModelBase
     public RelayCommand ShowSystemTypesCommand { get; }
     public RelayCommand ShowRfqsCommand { get; }
     public RelayCommand ShowRfisCommand { get; }
+    public RelayCommand ShowChangeOrdersCommand { get; }
     public RelayCommand ShowReservationsCommand { get; }
     public RelayCommand ShowDocumentsFolderCommand { get; }
     public RelayCommand ShowRecurringCommand { get; }
@@ -384,6 +386,7 @@ public class MainViewModel : ViewModelBase
         ShowScheduleCommand = new RelayCommand(() => { ActiveNav = "schedule"; CurrentView = new AllProjectsGanttView(); });
         ShowCalendarCommand = new RelayCommand(() => { ActiveNav = "calendar"; CurrentView = new CalendarView(); });
         ShowRfqsCommand = new RelayCommand(() => { ActiveNav = "rfqs"; CurrentView = new RfqsView(); });
+        ShowChangeOrdersCommand = new RelayCommand(() => { ActiveNav = "changeorders"; CurrentView = new ChangeOrdersView(); });
         ShowRfisCommand = new RelayCommand(() => { ActiveNav = "rfis"; CurrentView = new RfisView(); });
         ShowReservationsCommand = new RelayCommand(() => { ActiveNav = "reservations"; CurrentView = new ReservationsView(); });
         ShowDocumentsFolderCommand = new RelayCommand(() => { ActiveNav = "documents"; CurrentView = new DocumentsFolderView(); });

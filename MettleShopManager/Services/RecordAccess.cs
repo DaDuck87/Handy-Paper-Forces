@@ -20,6 +20,7 @@ public static class RecordAccess
         PurchaseOrderEditWindow => "Purchase Order",
         RfqEditWindow => "RFQ",
         RfiEditWindow => "RFI",
+        ChangeOrderEditWindow => "Change Order",
         PartEditWindow => "Part",
         HousePartEditWindow => "House Part",
         EmployeeEditWindow or EmployeeDetailWindow => "Employee",

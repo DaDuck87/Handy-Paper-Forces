@@ -40,6 +40,9 @@ public class Document : IVersioned
     public WorkOrder? WorkOrder { get; set; }
     public int? SourceEstimateId { get; set; }     // invoice/work order made from an estimate
 
+    /// <summary>Invoices that bill a stage: the contract as it stood when the invoice was made (see BillingSnapshot), printed with it.</summary>
+    public string BillingSnapshot { get; set; } = "";
+
     // Sales tax (old app's tax options)
     public string TaxOption { get; set; } = "No Tax";
     public decimal TaxRate { get; set; }           // percent, e.g. 8.75

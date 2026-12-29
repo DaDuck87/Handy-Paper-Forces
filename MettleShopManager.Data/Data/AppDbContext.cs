@@ -57,6 +57,8 @@ public class AppDbContext : DbContext
     public DbSet<RfqItem> RfqItems => Set<RfqItem>();
     public DbSet<RfqVendor> RfqVendors => Set<RfqVendor>();
     public DbSet<Rfi> Rfis => Set<Rfi>();
+    public DbSet<ChangeOrder> ChangeOrders => Set<ChangeOrder>();
+    public DbSet<ProjectBillingLine> ProjectBillingLines => Set<ProjectBillingLine>();
     public DbSet<PartReservation> PartReservations => Set<PartReservation>();
     public DbSet<Backorder> Backorders => Set<Backorder>();
     public DbSet<Assembly> Assemblies => Set<Assembly>();
@@ -103,7 +105,7 @@ public class AppDbContext : DbContext
     public static readonly string[] ProjectFileKinds =
     {
         "Drawings", "Field Reports", "Site Visit Reports", "Hardware Lists", "RFQs", "RFIs",
-        "Estimates", "Invoices", "Work Orders", "Purchase Orders", "Photos", "Other",
+        "Estimates", "Invoices", "Work Orders", "Change Orders", "Purchase Orders", "Photos", "Other",
     };
 
     /// <summary>Folder for one kind of document of one project:
@@ -259,7 +261,15 @@ public class AppDbContext : DbContext
         return set;
     }
 
-    private IEnumerable<int> TrashedNumbers(string kind, DocType? type)
+    /// <summary>Change order numbers in use on one project (live + trash).</summary>
+    public HashSet<int> UsedChangeOrderNumbers(int projectId)
+    {
+        var set = ChangeOrders.Where(c => c.ProjectId == projectId).Select(c => c.Number).ToList().ToHashSet();
+        foreach (var n in TrashedNumbers("ChangeOrder", null, projectId)) set.Add(n);
+        return set;
+    }
+
+    private IEnumerable<int> TrashedNumbers(string kind, DocType? type, int? projectId = null)
     {
         var list = new List<int>();
         List<string> jsons;
@@ -272,6 +282,7 @@ public class AppDbContext : DbContext
                 using var doc = JsonDocument.Parse(j);
                 var root = doc.RootElement;
                 if (!root.TryGetProperty("Number", out var num) || !num.TryGetInt32(out var n)) continue;
+                if (projectId is int pid && (!root.TryGetProperty("ProjectId", out var pr) || !pr.TryGetInt32(out var p) || p != pid)) continue;
                 if (type is DocType want)
                 {
                     if (!root.TryGetProperty("Type", out var t)) continue;
@@ -514,6 +525,13 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Expense>().HasOne(e => e.Project).WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<Expense>().HasOne<PurchaseOrder>().WithMany().HasForeignKey(e => e.PurchaseOrderId).OnDelete(DeleteBehavior.SetNull);
 
+        // ---- Change orders and progress billing ----
+        modelBuilder.Entity<Project>().HasMany(p => p.ChangeOrders).WithOne(c => c.Project!).HasForeignKey(c => c.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ChangeOrder>().HasMany(c => c.Items).WithOne(i => i.ChangeOrder!).HasForeignKey(i => i.ChangeOrderId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Project>().HasMany(p => p.BillingLines).WithOne(l => l.Project!).HasForeignKey(l => l.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<DocItem>().HasOne<ProjectBillingLine>().WithMany().HasForeignKey(i => i.BillingLineId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<DocItem>().HasOne<ChangeOrder>().WithMany().HasForeignKey(i => i.ChangeOrderId).OnDelete(DeleteBehavior.SetNull);
+
         // ---- System types ----
         modelBuilder.Entity<FabricationComponent>().HasOne(c => c.SystemType).WithMany().HasForeignKey(c => c.SystemTypeId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<FabricationComponent>().HasMany(c => c.Operations).WithOne(o => o.Component!).HasForeignKey(o => o.ComponentId).OnDelete(DeleteBehavior.Cascade);
@@ -568,6 +586,7 @@ public class AppDbContext : DbContext
         [typeof(HousePart)] = "House part",
         [typeof(Rfq)] = "RFQ",
         [typeof(Rfi)] = "RFI",
+        [typeof(ChangeOrder)] = "Change order",
         [typeof(TimeEstimate)] = "Time estimate",
         [typeof(Assembly)] = "Assembly",
     };
@@ -609,6 +628,7 @@ public class AppDbContext : DbContext
         HousePart hp => string.IsNullOrWhiteSpace(hp.PartNumber) ? hp.Name : $"{hp.PartNumber} - {hp.Name}",
         Rfq r => $"RFQ #{r.Number}" + (string.IsNullOrWhiteSpace(r.Subject) ? "" : $" ({r.Subject})"),
         Rfi r => $"RFI #{r.Number}" + (string.IsNullOrWhiteSpace(r.Subject) ? "" : $" ({r.Subject})"),
+        ChangeOrder c => c.NumberLabel + (string.IsNullOrWhiteSpace(c.Title) ? "" : $" ({c.Title})"),
         TimeEstimate t => t.Name,
         Assembly asm => asm.Name,
         SystemType st => st.Name,
@@ -741,6 +761,8 @@ public class AppDbContext : DbContext
         if (entity == null) return null;
         foreach (var nav in ctx.Entry(entity).Collections)
             nav.Load();
+        if (entity is Project project)   // change orders come back with their lines
+            foreach (var c in project.ChangeOrders) ctx.Entry(c).Collection(x => x.Items).Load();
         return JsonSerializer.Serialize(entity, type, TrashJson);
     }
 
@@ -826,6 +848,7 @@ public class AppDbContext : DbContext
                 PurchaseOrder => db.PurchaseOrders.Select(x => x.Number).ToList().ToHashSet(),
                 Rfq => db.Rfqs.Select(x => x.Number).ToList().ToHashSet(),
                 Rfi => db.Rfis.Select(x => x.Number).ToList().ToHashSet(),
+                ChangeOrder c => db.ChangeOrders.Where(x => x.ProjectId == c.ProjectId).Select(x => x.Number).ToList().ToHashSet(),
                 _ => null,
             };
             if (used != null && used.Contains(num))

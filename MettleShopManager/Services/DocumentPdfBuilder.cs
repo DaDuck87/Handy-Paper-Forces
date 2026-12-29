@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using MettleShopManager.Data;
@@ -178,6 +179,8 @@ public static class DocumentPdfBuilder
                         Paper.Totals(row.ConstantItem(191), tot);
                     });
 
+                    if (isInv && BillingSnapshot.Read(doc.BillingSnapshot) is BillingSnapshot bill) ContractSummary(col, doc, bill);
+
                     // Receipts appendix: each image on its own page, the first headed "Receipts:".
                     for (int i = 0; i < receiptImages.Count; i++)
                     {
@@ -197,6 +200,33 @@ public static class DocumentPdfBuilder
         }).GeneratePdfSafely(path);
 
         return path;
+    }
+
+    /// <summary>Under a stage invoice: the contract line by line, with what was billed before, on this invoice, and what's left.
+    /// "This invoice" is read from the invoice's own lines, so it follows edits made to them.</summary>
+    private static void ContractSummary(ColumnDescriptor col, MettleShopManager.Models.Document doc, BillingSnapshot bill)
+    {
+        var known = bill.Rows.Select(r => r.Key).ToHashSet();
+        string KeyOf(DocItem i) => ProjectBilling.KeyOf(i) is var k && known.Contains(k) ? k : ProjectBilling.RestKey;
+        var now = doc.Items.Where(i => !i.IsRetainage).GroupBy(KeyOf).ToDictionary(g => g.Key, g => g.Sum(i => i.Amount));
+        var rows = bill.Rows.ToList();
+        if (now.ContainsKey(ProjectBilling.RestKey) && !known.Contains(ProjectBilling.RestKey)) rows.Add(new BillingRow { Label = "Other work" });
+        var held = bill.HeldBefore - doc.Items.Where(i => i.IsRetainage).Sum(i => i.Amount);
+
+        col.Item().PaddingTop(20).ShowEntire().Column(c =>
+        {
+            Paper.Heading(c, "Contract summary (before sales tax)", 0);
+            Paper.Para(c, $"Original contract {bill.Original:C}" + (bill.Changes != 0 ? $" · approved change orders {bill.Changes:C} · contract now {bill.Original + bill.Changes:C}" : ""));
+            decimal Now(BillingRow r) => now.GetValueOrDefault(r.Key);
+            string[] Line(string label, decimal value, decimal before, decimal amount) => new[]
+            {
+                label, value.ToString("C"), before.ToString("C"), amount.ToString("C"), value == 0 ? "" : $"{(before + amount) / value * 100:0.#}%", (value - before - amount).ToString("C"),
+            };
+            Paper.ReportTable(c, new[] { "Item", "Value", "Billed before", "This invoice", "Billed", "Left" },
+                rows.Select(r => Line(r.Label, r.Value, r.Billed, Now(r))), Line("Total", rows.Sum(r => r.Value), rows.Sum(r => r.Billed), rows.Sum(Now)),
+                new[] { false, true, true, true, true, true }, new[] { 2.6f, 1.3f, 1.3f, 1.3f, 0.8f, 1.3f });
+            if (held != 0 || bill.HeldBefore != 0) c.Item().PaddingTop(6).Text($"Retainage held back after this invoice: {held:C}").FontSize(Paper.Small);
+        });
     }
 
     private static byte[] BuildQrPng(string content)

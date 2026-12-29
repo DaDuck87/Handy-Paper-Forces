@@ -18,6 +18,7 @@ public partial class ProjectEditWindow : Window
         InitializeComponent();
         _vm = new ProjectEditViewModel(id);
         DataContext = _vm;
+        BillingPanel.Show(_vm);
         UpdateTitle();
         if (!_showMoney)
             FinancialsTab.Visibility = ActualsPanel.Visibility = CrewTotalCostColumn.Visibility = CrewRateColumn.Visibility = CrewCostColumn.Visibility = Visibility.Collapsed;
@@ -25,7 +26,7 @@ public partial class ProjectEditWindow : Window
         if (!MettleShopManager.Services.PageAccess.CanManageTime) CrewTab.Visibility = Visibility.Collapsed;
         if (!MettleShopManager.Services.PageAccess.CanOpenDocumentFolders) FolderButton.Visibility = Visibility.Collapsed;
         if (!MettleShopManager.Services.PageAccess.CanSeeProjectPrice)
-            EstimateTab.Visibility = ContractPanel.Visibility = Visibility.Collapsed;
+            EstimateTab.Visibility = BillingTab.Visibility = ContractPanel.Visibility = Visibility.Collapsed;
 
         _vm.TasksChanged += () => { Gantt.Render(_vm.Tasks); Summarize(); };
         Gantt.AllowEditing = true;
@@ -38,6 +39,7 @@ public partial class ProjectEditWindow : Window
                 if (Math.Abs(Gantt.Width - w) > 1 || double.IsNaN(Gantt.Width)) { Gantt.Width = w; TaskGrid.Width = w; }
             };
         _vm.UserEdited += () => MettleShopManager.Services.UnsavedChangesGuard.MarkDirty(this);
+        _vm.Saved += () => MettleShopManager.Services.UnsavedChangesGuard.MarkSaved(this);
         Gantt.TasksEdited += () => _vm.AfterGanttEdit();
         // Click a bar: open that task's details.
         Gantt.BarClicked += row =>

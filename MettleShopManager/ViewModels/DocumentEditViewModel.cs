@@ -324,6 +324,7 @@ public class DocumentEditViewModel : ViewModelBase
                 Items.Add(new DocItemEditViewModel
                 {
                     Id = it.Id,
+                    BillingLineId = it.BillingLineId, ChangeOrderId = it.ChangeOrderId, IsRetainage = it.IsRetainage,
                     Category = it.Category,
                     Description = it.Description,
                     Qty = it.Qty,
@@ -679,6 +680,7 @@ public class DocumentEditViewModel : ViewModelBase
         foreach (var it in Items)
             entity.Items.Add(new DocItem
             {
+                BillingLineId = it.BillingLineId, ChangeOrderId = it.ChangeOrderId, IsRetainage = it.IsRetainage,
                 Category = it.Category.Trim(),
                 Description = it.Description.Trim(),
                 Qty = it.Qty,

@@ -28,6 +28,7 @@ public partial class DocumentsFolderView : UserControl
     private List<PurchaseOrder> _pos = new();
     private List<Rfq> _rfqs = new();
     private List<Rfi> _rfis = new();
+    private List<ChangeOrder> _changes = new();
 
     public DocumentsFolderView()
     {
@@ -46,6 +47,7 @@ public partial class DocumentsFolderView : UserControl
         _pos = db.PurchaseOrders.Include(p => p.Items).Include(p => p.Vendor).AsNoTracking().ToList();
         _rfqs = db.Rfqs.AsNoTracking().ToList();
         _rfis = db.Rfis.AsNoTracking().ToList();
+        if (PageAccess.CanOpenRecord("Change Order")) _changes = db.ChangeOrders.Include(c => c.Items).AsNoTracking().ToList();
     }
 
     private static string Cust(Document d) => d.Client?.Name is { Length: > 0 } n ? n : string.IsNullOrWhiteSpace(d.CustomerName) ? "(No client)" : d.CustomerName.Trim();
@@ -158,6 +160,9 @@ public partial class DocumentsFolderView : UserControl
                     if (fresh != null) new RfiEditWindow(fresh) { Owner = Owner }.ShowRecord();
                     Reload();
                 })));
+        foreach (var c in _changes.Where(c => c.ProjectId == p.Id))
+            list.Add((c.Date, new Leaf($"Change Order {c.NumberLabel}  ·  {c.Date:MM/dd/yyyy}  ·  {c.Status}  ·  {c.Title}  ·  {c.Price:C}", $"{c.NumberLabel} change order {c.Title}".ToLowerInvariant(),
+                () => { new ChangeOrderEditWindow(c.Id) { Owner = Owner }.ShowRecord(); Reload(); })));
         foreach (var a in p.Attachments)
             list.Add((a.AddedAt, new Leaf($"{Path.GetExtension(a.FileName).TrimStart('.').ToUpperInvariant()} file  ·  {a.FileName}  ·  added {a.AddedAt:MM/dd/yyyy}",
                 $"{a.FileName} file".ToLowerInvariant(), () => OpenFile(a.RelativePath))));

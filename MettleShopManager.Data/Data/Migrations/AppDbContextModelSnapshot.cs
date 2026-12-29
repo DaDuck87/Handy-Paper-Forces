@@ -339,6 +339,123 @@ namespace MettleShopManager.Data.Migrations
                     b.ToTable("BomRevisions");
                 });
 
+            modelBuilder.Entity("MettleShopManager.Models.ChangeOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApprovalMethod")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ApprovalReference")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ApprovedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ChangedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ChangedSession")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExtraDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("MarkupPct")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("SignatureImage")
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ChangeOrders");
+                });
+
+            modelBuilder.Entity("MettleShopManager.Models.ChangeOrderItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ChangeOrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Qty")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangeOrderId");
+
+                    b.ToTable("ChangeOrderItem");
+                });
+
             modelBuilder.Entity("MettleShopManager.Models.Client", b =>
                 {
                     b.Property<int>("Id")
@@ -560,15 +677,24 @@ namespace MettleShopManager.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("BillingLineId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("ChangeOrderId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int>("DocumentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsRetainage")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Qty")
@@ -578,6 +704,10 @@ namespace MettleShopManager.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BillingLineId");
+
+                    b.HasIndex("ChangeOrderId");
 
                     b.HasIndex("DocumentId");
 
@@ -589,6 +719,10 @@ namespace MettleShopManager.Data.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("BillingSnapshot")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("ChangedAt")
                         .HasColumnType("TEXT");
@@ -1460,6 +1594,9 @@ namespace MettleShopManager.Data.Migrations
                     b.Property<int>("Number")
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal>("RetainagePct")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("SheetContingency")
                         .HasColumnType("TEXT");
 
@@ -1547,6 +1684,32 @@ namespace MettleShopManager.Data.Migrations
                     b.HasIndex("ProjectId");
 
                     b.ToTable("ProjectAttachments");
+                });
+
+            modelBuilder.Entity("MettleShopManager.Models.ProjectBillingLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectBillingLines");
                 });
 
             modelBuilder.Entity("MettleShopManager.Models.ProjectComponent", b =>
@@ -2994,6 +3157,28 @@ namespace MettleShopManager.Data.Migrations
                     b.Navigation("HousePart");
                 });
 
+            modelBuilder.Entity("MettleShopManager.Models.ChangeOrder", b =>
+                {
+                    b.HasOne("MettleShopManager.Models.Project", "Project")
+                        .WithMany("ChangeOrders")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("MettleShopManager.Models.ChangeOrderItem", b =>
+                {
+                    b.HasOne("MettleShopManager.Models.ChangeOrder", "ChangeOrder")
+                        .WithMany("Items")
+                        .HasForeignKey("ChangeOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangeOrder");
+                });
+
             modelBuilder.Entity("MettleShopManager.Models.ComponentOperation", b =>
                 {
                     b.HasOne("MettleShopManager.Models.FabricationComponent", "Component")
@@ -3007,6 +3192,16 @@ namespace MettleShopManager.Data.Migrations
 
             modelBuilder.Entity("MettleShopManager.Models.DocItem", b =>
                 {
+                    b.HasOne("MettleShopManager.Models.ProjectBillingLine", null)
+                        .WithMany()
+                        .HasForeignKey("BillingLineId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MettleShopManager.Models.ChangeOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ChangeOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MettleShopManager.Models.Document", "Document")
                         .WithMany("Items")
                         .HasForeignKey("DocumentId")
@@ -3233,6 +3428,17 @@ namespace MettleShopManager.Data.Migrations
                 {
                     b.HasOne("MettleShopManager.Models.Project", "Project")
                         .WithMany("Attachments")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("MettleShopManager.Models.ProjectBillingLine", b =>
+                {
+                    b.HasOne("MettleShopManager.Models.Project", "Project")
+                        .WithMany("BillingLines")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -3559,6 +3765,11 @@ namespace MettleShopManager.Data.Migrations
                     b.Navigation("Tasks");
                 });
 
+            modelBuilder.Entity("MettleShopManager.Models.ChangeOrder", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("MettleShopManager.Models.Document", b =>
                 {
                     b.Navigation("Attachments");
@@ -3588,6 +3799,10 @@ namespace MettleShopManager.Data.Migrations
                     b.Navigation("Assemblies");
 
                     b.Navigation("Attachments");
+
+                    b.Navigation("BillingLines");
+
+                    b.Navigation("ChangeOrders");
 
                     b.Navigation("Components");
 

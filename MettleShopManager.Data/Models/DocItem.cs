@@ -11,5 +11,11 @@ public class DocItem
     public decimal Qty { get; set; } = 1;
     public decimal Rate { get; set; } = 0;
 
+    // Progress billing: what part of the project's contract this line bills (neither = the rest of the contract).
+    public int? BillingLineId { get; set; }
+    public int? ChangeOrderId { get; set; }
+    /// <summary>Money held back until the end (negative), or billed again later (positive).</summary>
+    public bool IsRetainage { get; set; }
+
     public decimal Amount => Qty * Rate;
 }

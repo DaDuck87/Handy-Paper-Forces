@@ -20,6 +20,7 @@ public static class DocNumbers
         "PurchaseOrder" or "PO" => "PO:" + number,
         "Rfq" or "RFQ" => "RFQ:" + number,
         "Rfi" or "RFI" => "RFI:" + number,
+        "ChangeOrder" or "CO" => "CO-" + number,
         _ => number.ToString(),
     };
 

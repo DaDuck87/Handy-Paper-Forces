@@ -98,6 +98,7 @@ public class ProjectFinance
     public List<PoCommitment> Pos { get; } = new();
     public List<Document> Invoices { get; } = new();
     public List<CrewTimeRow> Crew { get; } = new();
+    public List<ChangeOrder> ApprovedChanges { get; } = new();
 
     public static ProjectFinance Build(int projectId)
     {
@@ -110,6 +111,7 @@ public class ProjectFinance
         f.Invoices.AddRange(invoices.OrderBy(d => d.Date));
         var invIds = invoices.Select(d => d.Id).ToHashSet();
 
+        f.ApprovedChanges.AddRange(db.ChangeOrders.AsNoTracking().Include(c => c.Items).Where(c => c.ProjectId == projectId && c.Status == ChangeOrder.Approved).ToList());
         var pos = db.PurchaseOrders.Include(o => o.Items).Include(o => o.Vendor)
             .Where(o => o.ProjectId == projectId && o.Status != "Cancelled").ToList();
         var poIds = pos.Select(o => o.Id).ToHashSet();
@@ -185,11 +187,12 @@ public class ProjectFinance
         return f;
     }
 
-    /// <summary>Estimate vs. actual by sheet category, with open-PO money as committed.</summary>
+    /// <summary>Estimate (sheet lines plus the cost of approved change orders) vs. actual by sheet category, with open-PO money as committed.</summary>
     public List<SheetCompareRow> Compare(IEnumerable<ProjectSheetLine> lines)
     {
         var rows = ProjectSheetLine.Categories.Select(c => new SheetCompareRow { Category = c }).ToDictionary(r => r.Category);
         foreach (var l in lines) rows[ProjectSheetLine.Categories.Contains(l.Category) ? l.Category : "Other"].Estimated += l.Amount;
+        foreach (var i in ApprovedChanges.SelectMany(c => c.Items)) rows[ProjectSheetLine.Categories.Contains(i.Category) ? i.Category : "Other"].Estimated += i.Cost;
         foreach (var o in Outs) rows[o.Category].Actual += o.Out;
         rows["Labor"].Actual += LaborCost;
         foreach (var po in Pos)

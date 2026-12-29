@@ -41,7 +41,9 @@ public class ProjectEditViewModel : ViewModelBase
     public DateTime? EndDate { get => _endDate; set => Set(ref _endDate, value); }
 
     private decimal _contractValue;
-    public decimal ContractValue { get => _contractValue; set { Set(ref _contractValue, value); RecalcSheet(); } }
+    public decimal ContractValue { get => _contractValue; set { Set(ref _contractValue, value); RecalcSheet(); Billing?.Recalc(); } }
+    /// <summary>Contract, change orders and stage billing (the Contract &amp; billing tab).</summary>
+    public ProjectBillingViewModel Billing { get; private set; }
     /// <summary>People on this project (1 = the shop's shared worker; extra ones work only this project).</summary>
     public int Workers { get => _workers; set => Set(ref _workers, Math.Clamp(value, 1, 20)); }
     private int _workers = 1;
@@ -61,8 +63,9 @@ public class ProjectEditViewModel : ViewModelBase
     public decimal SheetCost => SheetDirect + SheetContAmount;
     public decimal SheetMarkupAmount => SheetCost * SheetMarkup / 100m;
     public decimal SheetPrice => SheetCost + SheetMarkupAmount;
-    public decimal PriceForForecast => SheetPrice > 0 ? SheetPrice : ContractValue;
-    public string SheetPriceLabel => SheetPrice > 0 ? "Estimated price to customer" : "Contract value";
+    public decimal PriceForForecast => (SheetPrice > 0 ? SheetPrice : ContractValue) + ApprovedChanges;
+    private decimal ApprovedChanges => Finance?.ApprovedChanges.Sum(c => c.Price) ?? 0;
+    public string SheetPriceLabel => (SheetPrice > 0 ? "Estimated price to customer" : "Contract value") + (ApprovedChanges != 0 ? " + change orders" : "");
     public RelayCommand AddSheetLineCommand { get; }
     public RelayCommand RemoveSheetLineCommand { get; }
 
@@ -79,6 +82,7 @@ public class ProjectEditViewModel : ViewModelBase
 
     public void RefreshFinance()
     {
+        Billing.Refresh(_id);
         if (_id is not int pid) { Finance = null; Compare.Clear(); RecalcSheet(); return; }
         try { Finance = ProjectFinance.Build(pid); } catch { Finance = null; }
         RecalcSheet();
@@ -115,6 +119,8 @@ public class ProjectEditViewModel : ViewModelBase
     public event Action? TasksChanged;
     /// <summary>The user changed tasks from a dialog (for the "unsaved changes" check).</summary>
     public event Action? UserEdited;
+    /// <summary>Everything in the window was just saved, also when making an invoice or estimate did it.</summary>
+    public event Action? Saved;
 
     /// <summary>Adds tasks copied in from a template (old "Use as template...").</summary>
     public void AppendTasks(System.Collections.Generic.IEnumerable<ProjectTaskViewModel> tasks)
@@ -287,6 +293,7 @@ public class ProjectEditViewModel : ViewModelBase
         if (id == null)
             Number = DocNumbers.Next(db.UsedNumbers("Project"));
 
+        Billing = new ProjectBillingViewModel(_id, () => ContractValue);
         RefreshAssemblyStats();
         AddSheetLineCommand = new RelayCommand(() => AddSheetItem(new SheetLineItem()));
         RemoveSheetLineCommand = new RelayCommand(o => { if (o is SheetLineItem l) { SheetLines.Remove(l); RecalcSheet(); } });
@@ -684,14 +691,49 @@ public class ProjectEditViewModel : ViewModelBase
         _ => "Expense",
     };
 
+    /// <summary>Invoice for the amounts typed on the Contract &amp; billing tab.</summary>
+    public void CreateBill()
+    {
+        const string title = "Create invoice";
+        void Say(string text) => MessageBox.Show(text, title, MessageBoxButton.OK, MessageBoxImage.Information);
+        if (Billing.Warning != "") { Say(Billing.Warning); return; }
+        if (Billing.BillWork == 0 && Billing.Amounts().Count == 0 && !Billing.Release)
+        {
+            Say("Type how much to bill first: in \"Bill up to %\" or \"Bill now\", or use \"Bill everything left\".");
+            return;
+        }
+        var over = Billing.Rows.Where(r => r.Over).Select(r => $"  - {r.Label}: {Math.Abs(r.LeftAfter):C} more than its value").ToList();
+        if (over.Count > 0 && MessageBox.Show("This bills more than the contract has for:\n\n" + string.Join("\n", over) + "\n\nCreate the invoice anyway?", title,
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (!Save()) return;
+        using var db = new AppDbContext();
+        var inv = NewDoc(db, DocType.Invoice);
+        ProjectBilling.CopyTax(db, inv);
+        ProjectBilling.Build(db, _id!.Value).Fill(inv, Billing.Amounts(), Billing.RetainagePct, Billing.Release);
+        db.Documents.Add(inv);
+        db.SaveChanges();
+        Billing.ClearBill();
+        new Views.DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
+        RefreshFinance();
+    }
+
     /// <summary>Old app's projectToInvoice: first invoice bills the priced sheet lines (with contingency and markup);
-    /// after that it bills whatever is left of the contract value.</summary>
+    /// after that it bills whatever is left of the contract value. With stages, change orders or retainage, it bills what's left of each.</summary>
     private void CreateInvoice()
     {
         if (!Save()) return;
         using var db = new AppDbContext();
+        var contract = ProjectBilling.Build(db, _id!.Value);
+        var sheetFirst = contract.Billed == 0 && SheetLines.Any(l => !string.IsNullOrWhiteSpace(l.Description) && l.UnitCost > 0);
+        if (contract.HasStages || contract.Held != 0 || Billing.RetainagePct > 0 || (contract.Changes != 0 && !sheetFirst))
+        {
+            Billing.BillEverything();
+            if (Billing.Amounts().Count == 0 && !Billing.Release) { MessageBox.Show("The whole contract is billed already.", "Create invoice", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+            CreateBill();
+            return;
+        }
         var inv = NewDoc(db, DocType.Invoice);
-        var billed = db.Documents.Include(d => d.Items).Where(d => d.Type == DocType.Invoice && d.ProjectId == _id).ToList().Sum(d => d.Subtotal);
+        var billed = contract.Billed;
         var factor = (1 + SheetContingency / 100m) * (1 + SheetMarkup / 100m);
         var priced = SheetLines.Where(l => !string.IsNullOrWhiteSpace(l.Description) && l.UnitCost > 0).ToList();
         if (billed == 0 && priced.Count > 0)
@@ -699,6 +741,8 @@ public class ProjectEditViewModel : ViewModelBase
                 inv.Items.Add(new DocItem { Category = DocCategory(l.Category), Description = l.Description, Qty = l.Qty, Rate = Math.Round(l.UnitCost * factor, 2, System.MidpointRounding.AwayFromZero) });
         else if (ContractValue - billed > 0.005m)
             inv.Items.Add(new DocItem { Category = "Labor / Service", Description = billed > 0 ? $"Balance of contract: {Name}" : $"Contract: {Name}", Qty = 1, Rate = ContractValue - billed });
+        if (contract.Changes != 0)   // the sheet's lines, then each approved change order on its own line
+            contract.Fill(inv, contract.EverythingLeft().Where(x => x.Key[0] == 'C').ToDictionary(x => x.Key, x => x.Value), 0, false);
         db.Documents.Add(inv);
         db.SaveChanges();
         new Views.DocumentEditWindow(DocType.Invoice, inv.Id) { Owner = Application.Current.MainWindow }.ShowRecord();
@@ -741,7 +785,7 @@ public class ProjectEditViewModel : ViewModelBase
     {
         using var db = new AppDbContext();
         Project entity = _id is int id
-            ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).Include(p => p.Hardware).Include(p => p.SheetLines).First(p => p.Id == id)
+            ? db.Projects.Include(p => p.Tasks).Include(p => p.Assemblies).Include(p => p.Components).Include(p => p.Hardware).Include(p => p.SheetLines).Include(p => p.BillingLines).First(p => p.Id == id)
             : new Project();
         if (!VersionOk(db, entity, "project")) return false;
         if (_id == null) Number = NumberGuard.Free(Number, db.UsedNumbers("Project"), "Project");
@@ -761,6 +805,7 @@ public class ProjectEditViewModel : ViewModelBase
         entity.Number = Number;
         entity.EndDate = EndDate;
         entity.ContractValue = ContractValue;
+        var stagesSaved = Billing.SaveTo(entity);
         entity.Workers = Math.Max(1, Workers);
         entity.SheetContingency = SheetContingency;
         entity.SheetMarkup = SheetMarkup;
@@ -833,6 +878,7 @@ public class ProjectEditViewModel : ViewModelBase
         bool wasNew = _id == null;
         if (wasNew) db.Projects.Add(entity);
         db.SaveChanges(); // assigns Ids to new task entities
+        stagesSaved();
 
         // Second pass: resolve predecessor Ids now that everything has a real Id.
         foreach (var t in Tasks)
@@ -881,6 +927,7 @@ public class ProjectEditViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsSaved));
         TasksChanged?.Invoke();
         VersionSaved(entity);
+        Saved?.Invoke();
         return true;
     }
 

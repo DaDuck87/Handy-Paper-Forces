@@ -64,7 +64,7 @@
                                 <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding Status}"/>
                             </StackPanel>
                             <StackPanel x:Name="ContractPanel" Grid.Column="1" Margin="8,0,0,0">
-                                <Label Content="Contract value"/>
+                                <Label Content="Contract value" ToolTip="The original contract, before sales tax. Approved change orders are added on the Contract &amp; billing tab."/>
                                 <TextBox Text="{Binding ContractValue, StringFormat={}{0:0.00}}"/>
                             </StackPanel>
                         </Grid>
@@ -367,6 +367,10 @@
             </ScrollViewer>
         </TabItem>
 
+        <TabItem x:Name="BillingTab" Header="Contract &amp; billing">
+            <local:ProjectBillingView x:Name="BillingPanel"/>
+        </TabItem>
+
         <TabItem x:Name="FinancialsTab" Header="Financials">
             <Grid>
                 <TextBlock Text="Save the project once to see its money in, money out and cash flow." FontStyle="Italic" Margin="8"
@@ -414,7 +418,7 @@
 
         <WrapPanel Grid.Row="2"  HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button x:Name="FolderButton" Content="Documents folder" Click="Folder_Click" ToolTip="Saved PDFs for this project (invoices, estimates, work orders, POs are filed by client and project)"/>
-            <Button Content="Create invoice" Command="{Binding CreateInvoiceCommand}" ToolTip="Bills the estimate sheet lines, or what's left of the contract value"/>
+            <Button Content="Create invoice" Command="{Binding CreateInvoiceCommand}" ToolTip="Bills the estimate sheet lines, or everything left of the contract and approved change orders. To bill part of it, use Contract &amp; billing."/>
             <Button Content="Close" Click="Close_Click"/>
             <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
         </WrapPanel>

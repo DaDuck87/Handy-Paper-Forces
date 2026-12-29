@@ -400,7 +400,7 @@ public class SecurityTests : TestDb
         var before = steps[steps.FindIndex(m => m.EndsWith("SignInAndBackupSafety")) - 1];
         using var db = Db();
         db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().Migrate(before);
-        var pages = edited ? "employees,clients" : string.Join(",", PageAccess.All.Select(p => p.Key).Where(k => k != "timeapprovals"));   // a page added later
+        var pages = edited ? "employees,clients" : string.Join(",", PageAccess.All.Select(p => p.Key).Where(k => k is not ("timeapprovals" or "changeorders")));   // a page added later
         db.Database.ExecuteSqlRaw("UPDATE AppRoles SET Pages = {0} WHERE Name = 'Standard'", pages);
         db.Database.Migrate();
         var now = PageAccess.Split(db.AppRoles.AsNoTracking().Single(r => r.Name == "Standard").Pages);

@@ -12,6 +12,7 @@ This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 - Company settings: logo, address, payment instructions, and an optional "Pay now" link + QR code shown on invoices
 - Work Orders — list, create, edit, delete, optionally linked to a Client and/or Project
 - Projects — list, create, edit, delete, with file attachments, a task schedule, and the Work Orders tied to that project shown right in the project editor
+- Contract & billing on each project — change orders with the customer's approval, billing in stages, optional retainage, and what is left to bill
 - Project scheduling — tasks with day-based duration and an optional "depends on" predecessor; dependent tasks automatically reschedule to start the day after their predecessor finishes, visualized as a Gantt-style bar chart
 - Vendors — list, create, edit, delete
 - Parts (purchased/raw stock) and House Parts (built in-house) — each with a reorder point/quantity, a bill of materials for House Parts (made of Parts and/or other House Parts), and a stock transaction log

@@ -22,6 +22,7 @@ public static class PageAccess
         new("invoices", "Invoices", "Sales & Clients"),
         new("documents", "Documents (all folders)", "Sales & Clients"),
         new("recurring", "Recurring invoices", "Sales & Clients"),
+        new("changeorders", "Change Orders", "Sales & Clients"),
         new("rfqs", "RFQs", "Sales & Clients"),
         new("rfis", "RFIs", "Sales & Clients"),
         new("projects", "Projects", "Projects & Work"),
@@ -57,7 +58,7 @@ public static class PageAccess
     /// <summary>Sidebar section key -> its pages.</summary>
     public static readonly Dictionary<string, string[]> SectionPages = new()
     {
-        ["sales"] = new[] { "clients", "estimates", "invoices", "documents", "recurring", "rfqs", "rfis" },
+        ["sales"] = new[] { "clients", "estimates", "invoices", "documents", "recurring", "changeorders", "rfqs", "rfis" },
         ["jobs"] = new[] { "projects", "schedule", "workorders", "calendar" },
         ["purchasing"] = new[] { "vendors", "purchaseorders", "parts", "houseparts", "stock", "reservations" },
         ["manufacturing"] = new[] { "components", "assemblies", "systemtypes", "timeestimates" },
@@ -82,6 +83,7 @@ public static class PageAccess
         ["Purchase Order"] = new[] { "purchaseorders", "documents" },
         ["RFQ"] = new[] { "rfqs", "documents" },
         ["RFI"] = new[] { "rfis", "documents" },
+        ["Change Order"] = new[] { "changeorders" },
         ["Part"] = new[] { "parts", "stock" },
         ["House Part"] = new[] { "houseparts", "stock" },
         ["Employee"] = new[] { "employees" },
@@ -102,7 +104,7 @@ public static class PageAccess
     /// <summary>A project's money in and out, and its labor cost.</summary>
     public static bool CanSeeProjectMoney => CanOpen("financeoverview") || CanOpen("jobprofit");
     /// <summary>A project's price (contract value and estimate sheet): also for roles that quote or bill the work.</summary>
-    public static bool CanSeeProjectPrice => CanSeeProjectMoney || CanOpenRecord("Estimate") || CanOpenRecord("Invoice");
+    public static bool CanSeeProjectPrice => CanSeeProjectMoney || CanOpenRecord("Estimate") || CanOpenRecord("Invoice") || CanOpenRecord("Change Order");
     /// <summary>Job labor rates and labor cost, wherever hours are listed: same roles as a project's labor cost.</summary>
     public static bool CanSeeLaborCost => CanSeeProjectMoney;
     /// <summary>See, add, edit and delete other people's hours: Admin, and users ticked as Manager under Team &gt; Users
