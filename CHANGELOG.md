@@ -8,6 +8,8 @@ All notable changes to Handy Paper Forces. Newest first. This program is still i
 
 - **Updates no longer go through every file.** Only the few that changed are touched. Before, all 268 were set up one by one before the update could be installed, even though only 4 were new.
 - **Shorter restart.** The new files are put in place and checked while the program is still open, so after it closes it only has to open again. If anything goes wrong, the previous files are put back.
+- **Overtime is counted per week in payroll.** It's now anything over 40 hours in a workweek, Sunday through Saturday. Before, it was anything over 40 hours in the whole pay period, so two-week runs showed too much overtime. If a week started in the last pay period, its earlier hours count toward the 40.
+- **Saved payroll runs don't change.** A draft gets the new count when you generate it again.
 
 ## v0.42.1-beta — 2026-12-28
 

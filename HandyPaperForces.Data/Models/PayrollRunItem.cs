@@ -18,9 +18,7 @@ public class PayrollRunItem
     public decimal OvertimeHours { get; set; }
     public decimal MileageReimbursement { get; set; }
 
-    // Simplification: overtime is whatever's over 40 hours for the whole pay period, not
-    // computed per individual week -- fine for a one- or two-week period, which covers the
-    // common cases (weekly/biweekly payroll).
+    // Overtime is counted per workweek when a run is generated (PayrollHours in the program).
     public decimal FlatPay { get; set; }                 // salary for the period (salaried employees)
     public decimal WithholdingPct { get; set; }          // withholding / deductions you enter (not calculated)
 

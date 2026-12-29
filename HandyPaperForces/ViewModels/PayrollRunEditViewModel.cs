@@ -93,9 +93,8 @@ public class PayrollRunEditViewModel : ViewModelBase
 
     /// <summary>
     /// Pulls hours from the Time Clock and reimbursement from Mileage for every active employee
-    /// within the period and (re)builds the line items. Simplification: overtime is whatever's
-    /// over 40 hours for the WHOLE period, not computed per individual week -- reasonable for a
-    /// weekly or biweekly pay period, which covers the common cases.
+    /// within the period and (re)builds the line items. Overtime is counted per workweek (see
+    /// Services.PayrollHours). Runs already saved keep their hours until generated again.
     /// </summary>
     private void GenerateFromTimeClock()
     {
@@ -108,11 +107,13 @@ public class PayrollRunEditViewModel : ViewModelBase
         Items.Clear();
         foreach (var emp in employees)
         {
-            var hours = db.TimeClockEntries
+            // From the start of the workweek the period begins in: hours before the period count toward that week's 40.
+            var weekStart = Services.PayrollHours.WeekOf(PeriodStart);
+            var time = db.TimeClockEntries
                 .Where(t => t.EmployeeId == emp.Id && (t.ClockOut != null || t.ManualHours != null)
-                            && t.ClockIn.Date >= PeriodStart.Date && t.ClockIn.Date <= PeriodEnd.Date)
-                .AsEnumerable()
-                .Sum(t => t.Hours);
+                            && t.ClockIn.Date >= weekStart && t.ClockIn.Date <= PeriodEnd.Date)
+                .ToList();
+            var (regular, overtime) = Services.PayrollHours.Split(time, PeriodStart, PeriodEnd);
 
             var mileage = db.MileageEntries
                 .Where(m => m.EmployeeId == emp.Id && m.Date >= PeriodStart.Date && m.Date <= PeriodEnd.Date)
@@ -120,10 +121,7 @@ public class PayrollRunEditViewModel : ViewModelBase
                 .Sum(m => m.Reimbursement);
 
             var salaried = emp.PayType == "Salary" && emp.SalaryPerPeriod > 0;
-            if (hours == 0 && mileage == 0 && !salaried) continue;
-
-            decimal regular = Math.Min(hours, 40m);
-            decimal overtime = Math.Max(hours - 40m, 0m);
+            if (regular + overtime == 0 && mileage == 0 && !salaried) continue;
 
             var item = new PayrollRunItemEditViewModel
             {
