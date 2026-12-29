@@ -14,8 +14,8 @@ public static class AppConfig
     /// throwaway folder instead of the user's AppData. Never set by the program itself.</summary>
     public static string? TestRoot { get; set; }
 
-    private static string ConfigDir => TestRoot ??
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MettleShopManager");
+    /// <summary>This Windows user's folder for the program: these settings, and the data unless it was moved elsewhere.</summary>
+    internal static string ConfigDir => TestRoot ?? PreviousName.HomeFolder(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
 
     private static string ConfigFile => Path.Combine(ConfigDir, "datalocation.txt");
     private static string RememberedUserFile => Path.Combine(ConfigDir, "remembered-user.txt");

@@ -201,7 +201,7 @@ public static class BackupService
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create))
         {
             if (snapshot != null)
-                zip.CreateEntryFromFile(snapshot, "mettleshopmanager.db");
+                zip.CreateEntryFromFile(snapshot, AppDbContext.DatabaseName);
 
             if (Directory.Exists(AppDbContext.FilesFolder))
                 foreach (var file in Directory.GetFiles(AppDbContext.FilesFolder, "*", SearchOption.AllDirectories))

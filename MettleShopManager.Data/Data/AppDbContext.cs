@@ -77,9 +77,7 @@ public class AppDbContext : DbContext
     /// (used by "Delete database" and by restoring from the trash).</summary>
     public bool SuppressTracking { get; set; }
 
-    public static string DefaultDataFolder => AppConfig.TestRoot ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "MettleShopManager");
+    public static string DefaultDataFolder => AppConfig.ConfigDir;
 
     public static string DataFolder
     {
@@ -145,7 +143,11 @@ public class AppDbContext : DbContext
         }
     }
 
-    public static string DbPath => Path.Combine(DataFolder, "mettleshopmanager.db");
+    public const string DatabaseName = "mettleshopmanager.db";
+    public static string DbPath => DatabaseIn(DataFolder);
+    /// <summary>The database file in a data folder (whether or not it exists yet).</summary>
+    public static string DatabaseIn(string folder) => PreviousName.DatabaseIn(folder);
+    public static bool HasDatabase(string folder) => File.Exists(DatabaseIn(folder));
 
     // ---- All-or-nothing batches ----
     // Inside AppDbContext.Batch(...), every "new AppDbContext()" (in any class) shares one

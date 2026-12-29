@@ -355,7 +355,7 @@ public class DocumentEditViewModel : ViewModelBase
             Number = DocNumbers.Next(db.UsedNumbers(type));
             if (presetClientId is int pc) SelectedClient = Clients.FirstOrDefault(c => c.Id == pc);
             var co = db.Companies.Find(1);
-            Notes = $"Thank you for choosing {(string.IsNullOrWhiteSpace(co?.Name) ? "Handy Force LLC" : co!.Name)}.";
+            Notes = string.IsNullOrWhiteSpace(co?.Name) ? "Thank you for your business." : $"Thank you for choosing {co!.Name}.";
         }
 
         AddItemCommand = new RelayCommand(() => Items.Add(new DocItemEditViewModel { Qty = 1 }));

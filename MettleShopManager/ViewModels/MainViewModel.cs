@@ -253,7 +253,7 @@ public class MainViewModel : ViewModelBase
     public bool CanTimeClock => PageAccess.CanOpen("timeclock");
     public string LoggedInAs => CurrentSession.CurrentUser == null ? "" : $"Logged in as {CurrentSession.CurrentUser.Username}";
 
-    private string _companyName = "Handy Force LLC";
+    private string _companyName = "";
     public string CompanyName { get => _companyName; set => Set(ref _companyName, value); }
 
     public RelayCommand SignOutCommand { get; }

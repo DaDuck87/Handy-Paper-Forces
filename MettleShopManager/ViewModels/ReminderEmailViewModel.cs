@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace MettleShopManager.ViewModels;
 
 public class ReminderEmailViewModel : ViewModelBase
@@ -19,6 +21,9 @@ public class ReminderEmailViewModel : ViewModelBase
         string dueText = row.Due.HasValue ? row.Due.Value.ToString("MM/dd/yyyy") : "on receipt";
         string overdueText = row.DaysOverdue > 0 ? $" It is now {row.DaysOverdue} day(s) past due." : "";
 
+        string company = "";
+        try { using var db = new MettleShopManager.Data.AppDbContext(); company = db.Companies.FirstOrDefault()?.Name ?? ""; } catch { }
+
         Body =
 $@"Hi {row.CustomerName},
 
@@ -27,6 +32,6 @@ This is a friendly reminder that Invoice {row.Number} for {row.Balance:C} was du
 Please let us know if you have any questions, or if a payment is already on its way.
 
 Thank you,
-Handy Force LLC";
+{company}";
     }
 }

@@ -59,7 +59,7 @@ public static class DataMaintenanceService
             if (BackupCrypto.IsEncrypted(backupPath)) BackupCrypto.Decrypt(backupPath, ready, BackupService.SavedKey, password);
             else File.Copy(backupPath, ready, overwrite: true);
             using (var z = ZipFile.OpenRead(ready))
-                if (!z.Entries.Any(e => e.FullName.Equals("mettleshopmanager.db", StringComparison.OrdinalIgnoreCase)))
+                if (DatabaseEntry(z.Entries.Select(e => e.FullName)) == null)
                     throw new InvalidOperationException("That file doesn't contain a Mettle Shop Manager database.");
             beforeStaging?.Invoke();
             File.Move(ready, PendingRestorePath, overwrite: true);
@@ -86,6 +86,13 @@ public static class DataMaintenanceService
         }
     }
 
+    /// <summary>The database in a backup: the only .db file that isn't in a folder. (Its name has changed over the versions.)</summary>
+    public static string? DatabaseEntry(IEnumerable<string> names)
+    {
+        var found = names.Where(n => n.IndexOfAny(new[] { '/', '\\' }) < 0 && n.EndsWith(".db", StringComparison.OrdinalIgnoreCase)).ToList();
+        return found.FirstOrDefault(n => n.Equals(AppDbContext.DatabaseName, StringComparison.OrdinalIgnoreCase)) ?? (found.Count == 1 ? found[0] : null);
+    }
+
     private static void ApplyRestore(string zipPath)
     {
         // 1. Remember current user accounts (bring this database up to date first, so reading
@@ -109,9 +116,8 @@ public static class DataMaintenanceService
         try
         {
             ZipFile.ExtractToDirectory(zipPath, temp);
-            var dbFile = Path.Combine(temp, "mettleshopmanager.db");
-            if (!File.Exists(dbFile))
-                throw new InvalidOperationException("That file doesn't contain a Mettle Shop Manager database.");
+            var dbFile = Path.Combine(temp, DatabaseEntry(Directory.GetFiles(temp).Select(f => Path.GetFileName(f)))
+                ?? throw new InvalidOperationException("That file doesn't contain a Mettle Shop Manager database."));
 
             // 3. Close pooled connections (the last close checkpoints the WAL into the .db file)
             //    and set the current database and files aside, so a failure below can put them back.
@@ -211,7 +217,7 @@ public static class DataMaintenanceService
         {
             var zip = Path.Combine(temp, "wrapped.zip");
             using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
-                z.CreateEntryFromFile(dbPath, "mettleshopmanager.db");
+                z.CreateEntryFromFile(dbPath, AppDbContext.DatabaseName);
             RestoreBackup(zip);
         }
         finally { try { Directory.Delete(temp, true); } catch { } }
@@ -224,7 +230,7 @@ public static class DataMaintenanceService
     public static LegacyJsonImporter RestoreLegacyJson(string jsonPath)
     {
         if (!LegacyJsonImporter.LooksLikeLegacy(jsonPath))
-            throw new InvalidOperationException("That file isn't a Mettle Shop Manager backup from the earlier version.");
+            throw new InvalidOperationException("That file isn't a backup from the earlier version.");
         DeleteDatabase();   // takes a backup first, keeps users and company info
         using (var db = new AppDbContext { SuppressTracking = true })
         {
@@ -236,18 +242,6 @@ public static class DataMaintenanceService
         // (and the backup taken just above holds the data from before).
         AppDbContext.Batch(() => imp.Import(jsonPath, AppDbContext.FilesFolder));
         return imp;
-    }
-
-    /// <summary>Where the earlier version kept its automatic backups on this computer, if it's there.</summary>
-    public static string? LegacyBackupsFolder()
-    {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        foreach (var name in new[] { "Mettle Shop Manager", "mettle-shop-manager", "Electron" })
-        {
-            var b = Path.Combine(appData, name, "backups");
-            if (Directory.Exists(b)) return b;
-        }
-        return null;
     }
 
     /// <summary>Deletes every business record (invoices, clients, expenses, payroll, projects,

@@ -6,7 +6,7 @@ public class Company
 {
     public int Id { get; set; } = 1;
 
-    public string Name { get; set; } = "Handy Force LLC";
+    public string Name { get; set; } = "";
     public string Address { get; set; } = "";
     public string Phone { get; set; } = "";
     public string Email { get; set; } = "";

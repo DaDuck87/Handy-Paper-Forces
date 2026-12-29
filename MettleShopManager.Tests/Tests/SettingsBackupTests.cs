@@ -17,14 +17,14 @@ public class SettingsBackupTests : TestDb
         using (var db = Db())
         {
             var c = db.Companies.Find(1)!;
-            c.Name = "Handy Force LLC"; c.Address = "1 Main St, Springfield"; c.Phone = "631-555-0100"; c.Email = "office@shop.example";
+            c.Name = "Test Shop LLC"; c.Address = "1 Main St, Springfield"; c.Phone = "631-555-0100"; c.Email = "office@shop.example";
             c.PaymentInstructions = "Pay by check"; c.TaxSetAsidePct = 25; c.WorkingDays = "0111110"; c.ShopHoursEnabled = true; c.ShopOpen = "07:00"; c.ShopClose = "15:30";
             db.SaveChanges();
         }
         using (var db = Db())
         {
             var c = db.Companies.Find(1)!;
-            Assert.Equal("Handy Force LLC", c.Name);
+            Assert.Equal("Test Shop LLC", c.Name);
             ShopCalendar.Load(c);
             Assert.Equal(new TimeSpan(7, 0, 0), ShopCalendar.Open);
             Assert.Equal(8.5m, ShopCalendar.HoursPerDay);
@@ -36,7 +36,7 @@ public class SettingsBackupTests : TestDb
             var d = db.Documents.Include(x => x.Items).Include(x => x.Payments).Single();
             using var pdf = UglyToad.PdfPig.PdfDocument.Open(DocumentPdfBuilder.Generate(d, db.Companies.Find(1)!));
             var text = string.Join(" ", pdf.GetPages().SelectMany(p => p.GetWords()).Select(w => w.Text));
-            Assert.Contains("Handy", text); Assert.Contains("631-555-0100", text);
+            Assert.Contains("Test Shop", text); Assert.Contains("631-555-0100", text);
         }
     }
 
@@ -188,6 +188,9 @@ public class SettingsBackupTests : TestDb
         Assert.Null(UpdateService.ParseRelease("{}", "0.24.0"));
         Assert.Null(UpdateService.ParseRelease("[]", "0.24.0"));
         Assert.ThrowsAny<Exception>(() => UpdateService.ParseRelease("<html>offline captive portal</html>", "0.24.0"));
+        Assert.True(UpdateService.IsTrustedDownloadUrl("https://github.com/DaDuck87/Any-Name/releases/download/v1/x.zip")); // also after the repository is renamed
+        foreach (var bad in new[] { "someone/DaDuck87/releases/download/v1/x.zip", "DaDuck87/x/raw/main/x.zip", "DaDuck87/x/releases/download/v1/../../../../../someone/x/releases/download/v1/x.zip", "DaDuck87//releases/download/v1/x.zip" })
+            Assert.False(UpdateService.IsTrustedDownloadUrl("https://github.com/" + bad));
         Assert.False(UpdateService.IsTrustedDownloadUrl("https://evil.example/DaDuck87/Mettle-Shop-Manager/releases/download/v1/x.zip"));
         var zip = Path.Combine(Root, "u.zip"); File.WriteAllBytes(zip, new byte[] { 1, 2, 3 });
         var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(new byte[] { 1, 2, 3 })).ToLowerInvariant();

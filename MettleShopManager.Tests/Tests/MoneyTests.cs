@@ -382,7 +382,7 @@ public class MoneyTests : TestDb
             db.SaveChanges();
         }
         var big = ReportService.Build(2026);
-        var path = ReportService.ExportPdf(big[0], 2026, new Company { Name = "Handy Force LLC" });
+        var path = ReportService.ExportPdf(big[0], 2026, new Company { Name = "Test Shop LLC" });
         Assert.True(new FileInfo(path).Length > 1000);
         Assert.Equal(20000m, FinanceData.Load().Invoices.Sum(d => d.Total));
     }

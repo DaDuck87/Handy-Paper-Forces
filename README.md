@@ -1,8 +1,6 @@
 # Mettle Shop Manager (C# / WPF)
 
-**Now named Mettle Shop Manager** (formerly Mettle Shop Manager).
-
-Invoices, estimates, and client management for Handy Force LLC — rewritten from the earlier Electron/React version into a native Windows app using C# and WPF, with a local SQLite database.
+Invoices, estimates, and client management for a fabrication shop: a native Windows app using C# and WPF, with a local SQLite database.
 
 This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 - Clients, Invoices, and Estimates — list, create, edit, delete

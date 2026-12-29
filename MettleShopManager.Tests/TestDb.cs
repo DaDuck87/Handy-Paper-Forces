@@ -35,7 +35,7 @@ public abstract class TestDb : IDisposable
         using (var db = new AppDbContext()) db.Database.Migrate();
         DatabaseHealth.UseRollbackJournal(AppDbContext.DbPath);
         using (var db = new AppDbContext())
-            if (!db.Companies.Any()) { db.Companies.Add(new Company { Id = 1, Name = "Handy Force LLC" }); db.SaveChanges(); }
+            if (!db.Companies.Any()) { db.Companies.Add(new Company { Id = 1, Name = "Test Shop LLC" }); db.SaveChanges(); }
         Paper.Setup();
     }
 

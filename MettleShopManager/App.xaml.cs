@@ -32,6 +32,9 @@ public partial class App : Application
             System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(typeof(AppDbContext).Module.ModuleHandle);
             Environment.Exit(0);
         }
+        UpdateService.UpdaterHome = () => NameChangeService.UpdaterHome;
+        var renamed = false;
+        try { renamed = NameChangeService.CarryOver(e.Args); } catch (Exception ex) { LogError("Name change: " + ex); }
         Services.AppLifetime.Shutdown = () => Current.Shutdown();
         Services.AppLifetime.ShutdownForUpdate = () => { Services.UnsavedChangesGuard.BypassAll(); Current.Shutdown(); };
         Services.KeyboardShortcuts.Register();
@@ -198,6 +201,16 @@ public partial class App : Application
             }
             catch (Exception hex) { LogError("Database check failed: " + hex.Message); }
             UpdateService.ConfirmStarted(); // tells a waiting update helper this version opened fine
+            if (NameChangeService.StartedUnderPreviousName)
+            {
+                SqliteConnection.ClearAllPools(); // let go of the database, which is renamed next
+                if (NameChangeService.ReopenUnderNewName()) { finishing?.Close(); Shutdown(); return; }
+            }
+            else
+            {
+                if (renamed) UpdateService.SetJustUpdated();
+                System.Threading.Tasks.Task.Run(NameChangeService.TidyUp);
+            }
             UpdateService.CleanupOldDownloads();
             if (failedUpdate is { } fail)
             {

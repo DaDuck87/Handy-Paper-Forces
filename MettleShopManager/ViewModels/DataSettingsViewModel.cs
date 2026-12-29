@@ -186,7 +186,7 @@ public class DataSettingsViewModel : ViewModelBase
         // A folder that already holds Mettle Shop Manager data (e.g. a shared folder another
         // computer uses) must not be overwritten silently.
         bool copy = true;
-        if (File.Exists(Path.Combine(newFolder, "mettleshopmanager.db")))
+        if (AppDbContext.HasDatabase(newFolder))
         {
             var ans = MessageBox.Show(
                 "That folder already has Mettle Shop Manager data in it.\n\n" +
@@ -208,9 +208,9 @@ public class DataSettingsViewModel : ViewModelBase
                 var snap = BackupService.SnapshotDatabase();
                 try
                 {
-                    File.Copy(snap, Path.Combine(newFolder, "mettleshopmanager.db"), overwrite: true);
+                    File.Copy(snap, AppDbContext.DatabaseIn(newFolder), overwrite: true);
                     foreach (var ext in new[] { "-wal", "-shm" })
-                        File.Delete(Path.Combine(newFolder, "mettleshopmanager.db" + ext));
+                        File.Delete(AppDbContext.DatabaseIn(newFolder) + ext);
                 }
                 finally { try { File.Delete(snap); } catch { } }
             }
@@ -283,7 +283,6 @@ public class DataSettingsViewModel : ViewModelBase
             Title = "Restore backup file",
             Filter = "All backups (*.zip;*.msmbackup;*.json;*.db;*.sqlite)|*.zip;*.msmbackup;*.json;*.db;*.sqlite|This version's backup (*.zip;*.msmbackup)|*.zip;*.msmbackup|Earlier version's backup (*.json)|*.json|Database file (*.db;*.sqlite)|*.db;*.sqlite",
         };
-        if (DataMaintenanceService.LegacyBackupsFolder() is string old) dlg.InitialDirectory = old;
         if (dlg.ShowDialog() != true) return;
 
         var ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
@@ -350,7 +349,7 @@ public class DataSettingsViewModel : ViewModelBase
         {
             var name = Path.GetFileName(file);
             // The live database (and its WAL/SHM side files) is copied separately from a snapshot.
-            if (name.StartsWith("mettleshopmanager.db", StringComparison.OrdinalIgnoreCase)) continue;
+            if (name.StartsWith(Path.GetFileName(AppDbContext.DbPath), StringComparison.OrdinalIgnoreCase)) continue;
             File.Copy(file, Path.Combine(destDir, name), overwrite: true);
         }
         foreach (var dir in Directory.GetDirectories(sourceDir))

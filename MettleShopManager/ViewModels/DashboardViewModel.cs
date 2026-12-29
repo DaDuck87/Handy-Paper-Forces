@@ -162,7 +162,7 @@ public class DashboardViewModel : ViewModelBase
         PaidThisMonth = allInvoices.SelectMany(d => d.Payments).Where(p => p.Date.Year == today.Year && p.Date.Month == today.Month).Sum(p => p.Amount);
         ExpensesThisMonth = db.Expenses.Where(e => e.Date.Year == today.Year && e.Date.Month == today.Month).AsEnumerable().Sum(e => e.Amount);
         var company = db.Companies.Find(1);
-        CompanyNameUpper = (string.IsNullOrWhiteSpace(company?.BannerLabel) ? company?.Name ?? "Handy Force LLC" : company!.BannerLabel).ToUpperInvariant();
+        CompanyNameUpper = (string.IsNullOrWhiteSpace(company?.BannerLabel) ? company?.Name ?? "" : company!.BannerLabel).ToUpperInvariant();
         static string Or(string? v, string d) => string.IsNullOrWhiteSpace(v) ? d : v.Trim();
         BannerLine1 = Or(company?.BannerLine1, DefaultLine1);
         BannerLine2 = company != null && company.BannerLine2 == "-" ? "" : Or(company?.BannerLine2, DefaultLine2);

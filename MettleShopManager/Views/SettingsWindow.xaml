@@ -230,7 +230,7 @@
                             <StackPanel>
                                 <TextBlock Text="Import a database or backup" Style="{StaticResource H2}"/>
                                 <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
-                                           Text="Load your data from a file: a backup .zip from this program, a database file (.db / .sqlite), or a .json backup from the earlier version of Mettle Shop Manager (for example mettle-shop-manager-2026-12-02.json or mettle-shop-manager-data.json). Your current data is backed up first and user accounts are kept."/>
+                                           Text="Load your data from a file: a backup .zip from this program, a database file (.db / .sqlite), or a .json backup from the earlier version. Your current data is backed up first and user accounts are kept."/>
                                 <WrapPanel >
                                     <Button Content="Import database / backup file..." Style="{StaticResource AccentButton}" Command="{Binding ImportDataCommand}"/>
                                     <Button Content="Export everything to a file..." Command="{Binding ExportDataCommand}"/>

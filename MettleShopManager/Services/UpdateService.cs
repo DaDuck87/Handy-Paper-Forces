@@ -21,9 +21,8 @@ namespace MettleShopManager.Services;
 public static class UpdateService
 {
     private const string Owner = "DaDuck87";
-    private const string Repo = "Mettle-Shop-Manager";
-    private const string LatestReleaseApiUrl = "https://api.github.com/repos/" + Owner + "/" + Repo + "/releases/latest";
-    private const string FileListUrl = "https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/";
+    // By the repository's number, which stays the same if the repository is renamed.
+    private const string LatestReleaseApiUrl = "https://api.github.com/repositories/1503303518/releases/latest";
 
     public class UpdateInfo
     {
@@ -48,16 +47,18 @@ public static class UpdateService
     }
 
     // ---- Updater state, kept per Windows user (not in the shared data folder) ----
-    /// <summary>%LOCALAPPDATA%\MettleShopManager\updater: the previous version's copy and the start-up markers.</summary>
+    /// <summary>%LOCALAPPDATA%\MettleShopManager\updater: the update log and the start-up markers.</summary>
     public static string StateFolder
     {
         get
         {
-            var f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MettleShopManager", "updater");
+            var f = Path.Combine(UpdaterHome(), "updater");
             Directory.CreateDirectory(f);
             return f;
         }
     }
+    /// <summary>Set by the program at start-up (see NameChangeService).</summary>
+    public static Func<string> UpdaterHome { get; set; } = () => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MettleShopManager");
     public static string PreviousVersionFolder => Path.Combine(StateFolder, "previous-version");
     private static string StartedOkFile => Path.Combine(StateFolder, "started-ok.txt");
     private static string FailedFile => Path.Combine(StateFolder, "update-failed.txt");
@@ -92,6 +93,15 @@ public static class UpdateService
         }
         catch { }
     }
+
+    /// <summary>Opened by the copy of the program that finished the update, so there is nothing left to finish.</summary>
+    public static void MarkOpened() { try { File.WriteAllText(StartedOkFile, CurrentVersion); } catch { } }
+
+    /// <summary>For the windows to come to the front, as after any update.</summary>
+    public static void SetJustUpdated() => JustUpdated = true;
+
+    /// <summary>Adds a line to the update log.</summary>
+    public static void Note(string text) => Log(text);
 
     /// <summary>If the last update was undone, the version that failed and whether it never got as far as
     /// installing (the safety copy of the current version couldn't be made). Clears the note.</summary>
@@ -130,7 +140,8 @@ public static class UpdateService
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return false;
         return u.Scheme == Uri.UriSchemeHttps
                && u.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
-               && u.AbsolutePath.StartsWith($"/{Owner}/{Repo}/releases/download/", StringComparison.OrdinalIgnoreCase)
+               && u.AbsolutePath.Split('/') is ["", var owner, not "", "releases", "download", _, _]
+               && owner.Equals(Owner, StringComparison.OrdinalIgnoreCase)
                && u.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -551,7 +562,7 @@ public static class UpdateService
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("MettleShopManager-Updater");
-        return ParseFileList(await http.GetStringAsync(FileListUrl + Uri.EscapeDataString(info.Tag) + "/release-files.txt", cancel), info.Sha256);
+        return ParseFileList(await http.GetStringAsync($"https://raw.githubusercontent.com/{Owner}/{new Uri(info.DownloadUrl).AbsolutePath.Split('/')[2]}/" + Uri.EscapeDataString(info.Tag) + "/release-files.txt", cancel), info.Sha256);
     }
 
     /// <summary>Reads release-files.txt (made by installer/make_release.py): a line "SHA-256, two spaces, name" for the

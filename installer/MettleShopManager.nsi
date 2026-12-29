@@ -18,7 +18,6 @@ Unicode true
 !endif
 
 !define APPNAME "Mettle Shop Manager"
-!define OLDNAME "Mettle Shop Manager"   ; the program's earlier name (old shortcuts are replaced)
 !define EXE "MettleShopManager.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MettleShopManager"
 
@@ -79,8 +78,6 @@ Section "${APPNAME}" SecMain
   !ifdef ICON
     File "/oname=${APPNAME}.ico" "${ICON}"
   !endif
-  Delete "$SMPROGRAMS\${OLDNAME}.lnk"
-  Delete "$DESKTOP\${OLDNAME}.lnk"
   CreateShortCut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${APPNAME}.ico" 0
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
@@ -100,8 +97,6 @@ Section "Uninstall"
   !insertmacro CloseApp
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
   Delete "$DESKTOP\${APPNAME}.lnk"
-  Delete "$SMPROGRAMS\${OLDNAME}.lnk"
-  Delete "$DESKTOP\${OLDNAME}.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
   MessageBox MB_OK "${APPNAME} was removed. Your data (database, files and backups) was kept."

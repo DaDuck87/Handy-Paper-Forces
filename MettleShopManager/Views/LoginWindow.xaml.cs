@@ -41,7 +41,7 @@ public partial class LoginWindow : Window
         var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Pick your company's shared Mettle Shop Manager data folder" };
         if (dlg.ShowDialog(this) != true) return;
         var folder = dlg.FolderName;
-        if (!System.IO.File.Exists(System.IO.Path.Combine(folder, "mettleshopmanager.db")))
+        if (!AppDbContext.HasDatabase(folder))
         {
             MessageBox.Show(this, "That folder doesn't have Mettle Shop Manager data in it (no mettleshopmanager.db).\n\n" +
                 "On the PC that already uses the program, the folder is shown under Settings > Data & backups.",

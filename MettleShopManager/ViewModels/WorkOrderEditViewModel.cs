@@ -456,7 +456,7 @@ public class WorkOrderEditViewModel : ViewModelBase
             CustomerName = client?.Name ?? "", CustomerCompany = client?.Company ?? "", CustomerContact = client?.Contact ?? "",
             CustomerAddress = client?.Address ?? "", CustomerPhone = client?.Phone ?? "", CustomerEmail = client?.Email ?? "",
             Job = Job, ProjectId = SelectedProject?.Id, WorkOrderId = _id,
-            Notes = $"Thank you for choosing {(string.IsNullOrWhiteSpace(co.Name) ? "Handy Force LLC" : co.Name)}.",
+            Notes = string.IsNullOrWhiteSpace(co.Name) ? "Thank you for your business." : $"Thank you for choosing {co.Name}.",
         };
         inv.Items.Add(new DocItem { Category = "Labor / Service", Description = string.IsNullOrWhiteSpace(Description) ? "Work performed" : Description, Qty = 1, Rate = 0 });
         db.Documents.Add(inv);
