@@ -1,0 +1,26 @@
+<Window x:Class="MettleShopManager.Views.UpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Update Mettle Shop Manager" Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource BgBrush}">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="Heading" FontSize="18" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" TextWrapping="Wrap"/>
+        <TextBlock x:Name="SubHeading" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,14"/>
+        <StackPanel x:Name="NotesPanel" Margin="0,0,0,14">
+            <TextBlock Text="What's new" FontWeight="SemiBold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,6"/>
+            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6">
+                <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" Padding="12,10">
+                    <TextBlock x:Name="NotesText" TextWrapping="Wrap" Foreground="{StaticResource DarkBrush}"/>
+                </ScrollViewer>
+            </Border>
+        </StackPanel>
+        <ProgressBar x:Name="Bar" Height="16" Minimum="0" Maximum="100" Foreground="{StaticResource AccentBrush}"
+                     Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"/>
+        <DockPanel Margin="0,8,0,0">
+            <TextBlock x:Name="PercentText" DockPanel.Dock="Right" FontWeight="SemiBold" Foreground="{StaticResource DarkBrush}" Margin="12,0,0,0"/>
+            <TextBlock x:Name="StepText" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+        </DockPanel>
+        <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" HorizontalAlignment="Right" Margin="0,16,0,0"/>
+    </StackPanel>
+</Window>

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Handy Paper Forces. Newest first. This program is still in **beta**.
+All notable changes to Mettle Shop Manager. Newest first. This program is still in **beta**.
 
 ---
 
@@ -140,7 +140,7 @@ Security release. **On shared data, update every PC:** the first PC to open this
 ## v0.37.0-beta — 2026-12-24
 
 ### Installer
-- **New Setup.exe** (HandyPaperForces-Setup-vX.Y.Z.exe on each release). It installs for the current Windows user with no admin rights, adds Start menu and desktop shortcuts, and lists the program under Windows Settings > Apps so it can be uninstalled. Running a newer Setup.exe updates the program, and Setup asks you to close the program first if it's open. Installing, updating and uninstalling never touch the data.
+- **New Setup.exe** (MettleShopManager-Setup-vX.Y.Z.exe on each release). It installs for the current Windows user with no admin rights, adds Start menu and desktop shortcuts, and lists the program under Windows Settings > Apps so it can be uninstalled. Running a newer Setup.exe updates the program, and Setup asks you to close the program first if it's open. Installing, updating and uninstalling never touch the data.
 - **Updates are manual only.** The program no longer checks for updates when it starts. Use Settings > Check for updates, or run a new Setup.exe.
 
 ### Shared company data (several PCs)
@@ -491,7 +491,7 @@ Scheduling and readability fixes.
 Automated tests (Phase 6 of the debug checklist), plus the bugs they found.
 
 **Automated tests**
-- New test project in the repo (HandyPaperForces.Tests): 154 tests covering 91 rows of the debug checklist. One command runs them all before each release (`dotnet test HandyPaperForces.Tests`). Every test uses its own throwaway data folder.
+- New test project in the repo (MettleShopManager.Tests): 154 tests covering 91 rows of the debug checklist. One command runs them all before each release (`dotnet test MettleShopManager.Tests`). Every test uses its own throwaway data folder.
 - **What's covered:**
   - Database: upgrading every older database version with its records intact, an upgrade interrupted half-way, a power cut in the middle of a save, integrity checks, large data, the trash and the activity log.
   - Sign-in, users, lockout, the recovery key, and Admin-only actions.
@@ -518,14 +518,14 @@ Safe updates (Phase 5 of the debug checklist).
 
 **Only genuine updates are installed**
 - The download is checked against the SHA-256 fingerprint and size that GitHub publishes for that exact release file. A damaged, cut-off or tampered download is refused, and nothing is installed.
-- The download address must be one of this program's own GitHub releases (https, github.com, DaDuck87/Handy-Paper-Forces). Anything else is refused.
+- The download address must be one of this program's own GitHub releases (https, github.com, DaDuck87/Mettle-Shop-Manager). Anything else is refused.
 - The program inside the download must carry the same version number as the release.
 - Pre-releases and drafts are never offered, and a version that can't be read is never treated as newer.
 - If you click Yes on the launch update prompt and the install is refused, you're now told why (before, it was only written to the log).
 - Nothing changes when you publish: GitHub adds the fingerprint to every release file automatically.
 
 **A failed update is undone automatically**
-- Before installing, the current version is copied to %LOCALAPPDATA%\HandyPaperForces\updater\previous-version.
+- Before installing, the current version is copied to %LOCALAPPDATA%\MettleShopManager\updater\previous-version.
 - The new version has to report that it opened its database. If it closes without reporting, doesn't report within about 5 minutes, or the files can't be copied in, the previous version is put back and reopened, and you're told the update was undone.
 - If the failed version had already upgraded the database, the restored version offers the backup taken just before that upgrade.
 - If the safety copy can't be made, the update isn't installed at all and you're told why.

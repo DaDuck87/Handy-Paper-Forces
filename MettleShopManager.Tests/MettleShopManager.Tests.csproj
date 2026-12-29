@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Automated tests for Mettle Shop Manager. Run before every release:  dotnet test MettleShopManager.Tests
+    Each test is tagged [Trait("MSM", "MSM-0xx")] with the row of the debug checklist it covers.
+    The program's window-free code is compiled in directly (linked below); the few window-only
+    pieces it touches are replaced by small stand-ins in Stubs/. Every test uses its own
+    throwaway data folder; nothing touches real data.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>MettleShopManager.Tests</RootNamespace>
+    <NoWarn>CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MettleShopManager.Data\MettleShopManager.Data.csproj" />
+  </ItemGroup>
+
+  <!-- The program's window-free code, compiled into the tests. -->
+  <ItemGroup>
+    <Compile Include="..\MettleShopManager\Services\AccountantReportPdfBuilder.cs;..\MettleShopManager\Services\AttachmentFileService.cs;..\MettleShopManager\Services\BackupService.cs;..\MettleShopManager\Services\CreditService.cs;..\MettleShopManager\Services\CsvService.cs;..\MettleShopManager\Services\DocumentPdfBuilder.cs;..\MettleShopManager\Services\FinanceService.cs;..\MettleShopManager\Services\InventoryTransactionService.cs;..\MettleShopManager\Services\JobCostService.cs;..\MettleShopManager\Services\LaborCostService.cs;..\MettleShopManager\Services\Paper.cs;..\MettleShopManager\Services\ProjectFinanceService.cs;..\MettleShopManager\Services\PurchaseOrderPdfBuilder.cs;..\MettleShopManager\Services\PurchaseOrderService.cs;..\MettleShopManager\Services\RecurringInvoiceService.cs;..\MettleShopManager\Services\ReportService.cs;..\MettleShopManager\Services\RfqRfiPdfBuilder.cs;..\MettleShopManager\Services\SafeFile.cs;..\MettleShopManager\Services\ScheduleCascadeService.cs;..\MettleShopManager\Services\SessionPresence.cs;..\MettleShopManager\Services\StatementPdfBuilder.cs;..\MettleShopManager\Services\TaskTemplateService.cs;..\MettleShopManager\Services\TimeEstimatePdfBuilder.cs;..\MettleShopManager\Services\WorkOrderPdfBuilder.cs;..\MettleShopManager\Services\DataMaintenanceService.cs;..\MettleShopManager\Services\UpdateService.cs;..\MettleShopManager\Services\AppLifetime.cs;..\MettleShopManager\Services\GanttPdfSheet.cs;..\MettleShopManager\Services\ShopScheduler.cs;..\MettleShopManager\Services\ARAgingService.cs;..\MettleShopManager\Services\Shell.cs;..\MettleShopManager\Services\PageAccess.cs;..\MettleShopManager\Services\TimeChangeService.cs;..\MettleShopManager\Services\PayrollHours.cs" LinkBase="App\Services" />
+    <Compile Include="..\MettleShopManager\ViewModels\ViewModelBase.cs;..\MettleShopManager\ViewModels\LoginViewModel.cs;..\MettleShopManager\ViewModels\UserEditViewModel.cs;..\MettleShopManager\ViewModels\ClientEditViewModel.cs;..\MettleShopManager\ViewModels\VendorEditViewModel.cs;..\MettleShopManager\ViewModels\EmployeeEditViewModel.cs;..\MettleShopManager\ViewModels\ARAgingBucket.cs;..\MettleShopManager\ViewModels\AROverdueRow.cs;..\MettleShopManager\ViewModels\Report1099ViewModel.cs;..\MettleShopManager\ViewModels\Report1099Row.cs;..\MettleShopManager\ViewModels\JobProfitViewModel.cs;..\MettleShopManager\ViewModels\JobProfitRow.cs;..\MettleShopManager\ViewModels\AccountantCategoryRow.cs;..\MettleShopManager\ViewModels\PayrollRunItemEditViewModel.cs;..\MettleShopManager\ViewModels\TimeEstimateItemEditViewModel.cs;..\MettleShopManager\ViewModels\TimeEstimateSummaryRow.cs;..\MettleShopManager\ViewModels\MileageEditViewModel.cs;..\MettleShopManager\ViewModels\DocItemEditViewModel.cs;..\MettleShopManager\ViewModels\PaymentEditViewModel.cs;..\MettleShopManager\ViewModels\JobOption.cs;..\MettleShopManager\ViewModels\FabricationComponentEditViewModel.cs;..\MettleShopManager\ViewModels\ProjectTaskViewModel.cs;..\MettleShopManager\ViewModels\ProjectAssemblyItems.cs;..\MettleShopManager\ViewModels\ScheduleMath.cs" LinkBase="App\ViewModels" />
+  </ItemGroup>
+</Project>

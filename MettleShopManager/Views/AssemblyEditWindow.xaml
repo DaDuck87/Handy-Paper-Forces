@@ -1,0 +1,113 @@
+<Window x:Class="MettleShopManager.Views.AssemblyEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Assembly" Height="800" Width="980" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <Label Content="Assembly name"/>
+                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Label Content="Description"/>
+                        <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <Label Content="Notes"/>
+                        <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="76" TextWrapping="Wrap" AcceptsReturn="True"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="Components" FontSize="16" FontWeight="Bold" Margin="0,14,0,6"/>
+                <WrapPanel Margin="0,0,0,6">
+                    <ComboBox ItemsSource="{Binding Library}" SelectedItem="{Binding PickedComponent}" Width="300" IsTextSearchEnabled="True"/>
+                    <TextBlock Text="Qty" VerticalAlignment="Center" Margin="10,0,6,8"/>
+                    <TextBox Text="{Binding PickedQuantity, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                    <Button Content="Add component" Style="{StaticResource AccentButton}" Command="{Binding AddComponentCommand}" Margin="8,0,8,8"/>
+                    <Button Content="Remove" Command="{Binding RemoveComponentCommand}" Margin="0,0,8,8"/>
+                </WrapPanel>
+                <DataGrid x:Name="ComponentsGrid" ItemsSource="{Binding Components}" SelectedItem="{Binding SelectedComponent}" AutoGenerateColumns="False"
+                          CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="COMPONENT" Binding="{Binding Name}" IsReadOnly="True" Width="2*"/>
+                        <DataGridTextColumn Header="GROUP" Binding="{Binding Group}" IsReadOnly="True" Width="1*"/>
+                        <DataGridTextColumn Header="OPERATION" Binding="{Binding Style}" IsReadOnly="True" Width="0.9*"/>
+                        <DataGridTextColumn Header="MIN / UNIT" Binding="{Binding MinutesPerUnit, StringFormat={}{0:0.##}}" IsReadOnly="True" Width="0.8*"/>
+                        <DataGridTextColumn Header="QTY PER ASSEMBLY" Binding="{Binding Quantity, UpdateSourceTrigger=LostFocus}" Width="1*"/>
+                        <DataGridTextColumn Header="TOTAL MIN" Binding="{Binding TotalMinutes, StringFormat={}{0:0.##}}" IsReadOnly="True" Width="0.8*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"
+                           Text="{Binding TotalComponentHours, StringFormat=Component time for one assembly: {0:0.##} hours}"/>
+
+                <TextBlock Text="Hardware (from inventory)" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Text="Bought parts used in one of these (nutserts, screws, adhesive...), picked from Purchasing &amp; Inventory &gt; Parts. Adding this to a project lists them on the project and reserves them from stock; anything short shows up in the reorder suggestions."/>
+                <WrapPanel Margin="0,0,0,6">
+                    <ComboBox ItemsSource="{Binding InventoryParts}" SelectedItem="{Binding PickedPart}" Width="300"/>
+                    <TextBlock Text="Qty" VerticalAlignment="Center" Margin="10,0,6,8"/>
+                    <TextBox Text="{Binding PickedPartQuantity, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                    <Button Content="Add hardware" Style="{StaticResource AccentButton}" Command="{Binding AddHardwareCommand}" Margin="8,0,8,8"/>
+                    <Button Content="Remove" Command="{Binding RemoveHardwareCommand}" Margin="0,0,8,8"/>
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding Hardware}" SelectedItem="{Binding SelectedHardware}" AutoGenerateColumns="False"
+                          CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="PART" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="2*"/>
+                        <DataGridTextColumn Header="QTY PER ASSEMBLY" Binding="{Binding Quantity, UpdateSourceTrigger=LostFocus}" Width="1*"/>
+                        <DataGridTextColumn Header="UNIT" Binding="{Binding Unit, Mode=OneWay}" IsReadOnly="True" Width="0.6*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Assemblies inside this one" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Text="For example a Unit made of 2 Panels. Their parts and work come along (quantities multiplied) wherever this assembly is used."/>
+                <WrapPanel Margin="0,0,0,6">
+                    <ComboBox ItemsSource="{Binding OtherAssemblies}" SelectedItem="{Binding PickedSub}" DisplayMemberPath="Name" Width="300"/>
+                    <TextBlock Text="Qty" VerticalAlignment="Center" Margin="10,0,6,8"/>
+                    <TextBox Text="{Binding PickedSubQuantity, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                    <Button Content="Add assembly" Style="{StaticResource AccentButton}" Command="{Binding AddSubCommand}" Margin="8,0,8,8"/>
+                    <Button Content="Remove" Command="{Binding RemoveSubCommand}" Margin="0,0,8,8"/>
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding Subs}" SelectedItem="{Binding SelectedSub}" AutoGenerateColumns="False"
+                          CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="ASSEMBLY" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="2*"/>
+                        <DataGridTextColumn Header="QTY PER ASSEMBLY" Binding="{Binding Quantity, UpdateSourceTrigger=LostFocus}" Width="1*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Assembly work (after its parts and inner assemblies are done)" FontSize="16" FontWeight="Bold" Margin="0,16,0,6"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Text="Only the work of putting this assembly together (assemble, weld up, wrap...). Each part's own steps are made into tasks automatically from the part, so don't repeat them here."/>
+                <WrapPanel Margin="0,0,0,6">
+                    <Button Content="+ Task" Command="{Binding AddTaskCommand}" Margin="0,0,8,8"/>
+                    <Button Content="Remove" Command="{Binding RemoveTaskCommand}" Margin="0,0,8,8"/>
+                    <Button Content="&#x2191; Up" Command="{Binding MoveTaskUpCommand}" Margin="0,0,8,8"/>
+                    <Button Content="&#x2193; Down" Command="{Binding MoveTaskDownCommand}" Margin="0,0,8,8"/>
+                </WrapPanel>
+                <DataGrid x:Name="TasksGrid" ItemsSource="{Binding Tasks}" SelectedItem="{Binding SelectedTask}" AutoGenerateColumns="False"
+                          CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Disabled">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="TASK" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="2.5*"/>
+                        <DataGridTextColumn Header="HOURS PER ASSEMBLY" Binding="{Binding HoursPerAssembly, UpdateSourceTrigger=LostFocus}" Width="1*"/>
+                        <DataGridTextColumn Header="DAYS (1 ASSEMBLY)" Binding="{Binding DaysPerAssembly}" IsReadOnly="True" Width="1*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}"
+                           Text="{Binding TotalTaskHours, StringFormat=Task time for one assembly: {0:0.##} hours}"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Text="{Binding HoursPerDayText}"/>
+            </StackPanel>
+        </ScrollViewer>
+        <WrapPanel Grid.Row="1"  HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Click="Cancel_Click"/>
+            <Button Content="Save" Style="{StaticResource AccentButton}" Click="Save_Click" Margin="0"/>
+        </WrapPanel>
+    </Grid>
+</Window>

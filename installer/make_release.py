@@ -9,7 +9,7 @@ import hashlib, pathlib, sys, time, zipfile
 
 publish, previous, out = map(pathlib.Path, sys.argv[1:])
 files = sorted(p for p in publish.rglob("*") if p.is_file())
-if not any(p.name == "HandyPaperForces.dll" for p in files):
+if not any(p.name == "MettleShopManager.dll" for p in files):
     sys.exit("Publish the program as separate files first (see README).")
 
 with zipfile.ZipFile(previous) as old:

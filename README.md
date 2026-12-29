@@ -1,6 +1,6 @@
-# Handy Paper Forces (C# / WPF)
+# Mettle Shop Manager (C# / WPF)
 
-**Now named Mettle Shop Manager** (formerly Handy Paper Forces).
+**Now named Mettle Shop Manager** (formerly Mettle Shop Manager).
 
 Invoices, estimates, and client management for Handy Force LLC — rewritten from the earlier Electron/React version into a native Windows app using C# and WPF, with a local SQLite database.
 
@@ -35,8 +35,8 @@ This is a **core-subset rewrite in progress**, built for Windows. Done so far:
 Automatic app updates are intentionally not built (parked for now). Everything else from the original checklist is now covered.
 
 The project is split into two parts on purpose:
-- **`HandyPaperForces.Data`** — a plain .NET 10 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF-specific code lives here.
-- **`HandyPaperForces`** — the WPF desktop app, which references the Data library.
+- **`MettleShopManager.Data`** — a plain .NET 10 class library holding the data models, the EF Core `AppDbContext`, and the database migrations. No WPF-specific code lives here.
+- **`MettleShopManager`** — the WPF desktop app, which references the Data library.
 
 This split exists because `dotnet-ef`'s migration tooling can't run directly against a WPF project in every build environment; keeping the data layer in its own plain library sidesteps that.
 
@@ -49,7 +49,7 @@ This split exists because `dotnet-ef`'s migration tooling can't run directly aga
 
 **Several PCs in one company (shared data):** on the main PC, an admin moves the data to a network drive (Settings > Data & backups). On each other PC, install the program and click **"Use our company's shared data..."** on the first screen, then pick that network folder. Don't use OneDrive/Dropbox/Google Drive folders for shared data.
 
-Building the installer: `makensis -DVERSION=X.Y.Z -DSRC=<publish folder> -DICON=HandyPaperForces/app.ico -DOUT=MettleShopManager-Setup-vX.Y.Z.exe installer/HandyPaperForces.nsi` (NSIS 3).
+Building the installer: `makensis -DVERSION=X.Y.Z -DSRC=<publish folder> -DICON=MettleShopManager/app.ico -DOUT=MettleShopManager-Setup-vX.Y.Z.exe installer/MettleShopManager.nsi` (NSIS 3).
 
 ## Requirements
 - .NET 10 SDK (or just the runtime, if running a self-contained published build)
@@ -57,18 +57,18 @@ Building the installer: `makensis -DVERSION=X.Y.Z -DSRC=<publish folder> -DICON=
 
 ## Running in development
 ```
-cd HandyPaperForces
+cd MettleShopManager
 dotnet run
 ```
 
 ## Publishing a release
 ```
-cd HandyPaperForces
+cd MettleShopManager
 dotnet publish -r win-x64 --self-contained true -p:DebugType=none -c Release -o publish
 ```
-This produces `HandyPaperForces.exe` and its files in `publish/`, which run on any Windows machine with no prerequisites (the .NET runtime is included). Then, from the repository's main folder:
+This produces `MettleShopManager.exe` and its files in `publish/`, which run on any Windows machine with no prerequisites (the .NET runtime is included). Then, from the repository's main folder:
 ```
-python3 installer/make_release.py HandyPaperForces/publish <the previous release's zip> MettleShopManager-vX.Y.Z-win-x64.zip
+python3 installer/make_release.py MettleShopManager/publish <the previous release's zip> MettleShopManager-vX.Y.Z-win-x64.zip
 ```
 This makes the zip and `release-files.txt`. Commit `release-files.txt` with the version before making the release: "Check for updates" reads it at the release's tag to download and check only the files that changed. If it doesn't match the zip, the update still works but downloads everything.
 
@@ -79,30 +79,30 @@ Don't publish as a single file: one big file makes every update slow. The zip ke
 Run these before every release (on Windows, macOS or Linux; no display needed):
 
 ```
-dotnet test HandyPaperForces.Tests
+dotnet test MettleShopManager.Tests
 ```
 
 Every test works in its own throwaway data folder and never touches real data. Each test is tagged with the
-debug-checklist row it covers (`[Trait("HPF", "HPF-0xx")]`). To see results by checklist row:
+debug-checklist row it covers (`[Trait("MSM", "MSM-0xx")]`). To see results by checklist row:
 
 ```
-dotnet test HandyPaperForces.Tests --logger "trx;LogFileName=results.trx"
-python3 HandyPaperForces.Tests/checklist-map.py
+dotnet test MettleShopManager.Tests --logger "trx;LogFileName=results.trx"
+python3 MettleShopManager.Tests/checklist-map.py
 ```
 
 ## Data storage
-Data lives in a SQLite database file at `%APPDATA%\HandyPaperForces\handypaperforces.db`, created and upgraded automatically on startup via EF Core migrations. Generated PDFs are saved under `%APPDATA%\HandyPaperForces\pdf\`, and estimate attachments under `%APPDATA%\HandyPaperForces\files\`.
+Data lives in a SQLite database file at `%APPDATA%\MettleShopManager\mettleshopmanager.db`, created and upgraded automatically on startup via EF Core migrations. Generated PDFs are saved under `%APPDATA%\MettleShopManager\pdf\`, and estimate attachments under `%APPDATA%\MettleShopManager\files\`.
 
 ## Adding a new EF Core migration
-Schema changes happen in `HandyPaperForces.Data`. From that folder:
+Schema changes happen in `MettleShopManager.Data`. From that folder:
 ```
 dotnet ef migrations add <Name> -o Data/Migrations
 ```
 (`dotnet-ef` is installed as a local tool there — see `.config/dotnet-tools.json`.) The WPF app applies pending migrations automatically on startup.
 
 ## Project layout
-- `HandyPaperForces.Data/Models/` — plain data classes (Client, Document, DocItem, Payment, Attachment, Company, WorkOrder, Project, ProjectTask, ProjectAttachment, Vendor, Part, HousePart, BomItem, InventoryTransaction, PurchaseOrder, PurchaseOrderItem)
-- `HandyPaperForces.Data/Data/` — the EF Core `AppDbContext` (SQLite) and migrations
-- `HandyPaperForces/Services/` — PDF generation (QuestPDF), file-attachment storage, recurring-invoice generation, project schedule cascading, inventory transactions, purchase-order drafting
-- `HandyPaperForces/ViewModels/` — MVVM view-models (hand-rolled, no external MVVM framework)
-- `HandyPaperForces/Views/` — XAML windows and user controls
+- `MettleShopManager.Data/Models/` — plain data classes (Client, Document, DocItem, Payment, Attachment, Company, WorkOrder, Project, ProjectTask, ProjectAttachment, Vendor, Part, HousePart, BomItem, InventoryTransaction, PurchaseOrder, PurchaseOrderItem)
+- `MettleShopManager.Data/Data/` — the EF Core `AppDbContext` (SQLite) and migrations
+- `MettleShopManager/Services/` — PDF generation (QuestPDF), file-attachment storage, recurring-invoice generation, project schedule cascading, inventory transactions, purchase-order drafting
+- `MettleShopManager/ViewModels/` — MVVM view-models (hand-rolled, no external MVVM framework)
+- `MettleShopManager/Views/` — XAML windows and user controls

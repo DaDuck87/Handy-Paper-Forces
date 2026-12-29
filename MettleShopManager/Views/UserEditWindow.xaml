@@ -1,0 +1,39 @@
+<Window x:Class="MettleShopManager.Views.UserEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="User" Height="580" Width="400" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,0">
+            <Label Content="Username"/>
+            <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"/>
+            <Label Content="Role"/>
+            <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding Role}"/>
+            <Label Content="Linked employee (needed to clock in)"/>
+            <ComboBox ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}" DisplayMemberPath="Name"/>
+            <CheckBox Content="Manager" IsChecked="{Binding IsManager}" Margin="0,12,0,2"/>
+            <TextBlock Text="Sees, adds, edits and deletes everyone's time. Without it, anyone who isn't an Admin sees only their own time and clocks only themselves in and out."
+                       FontStyle="Italic" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+            <CheckBox Content="Active" IsChecked="{Binding Active}" Margin="0,12,0,4"/>
+
+            <Label Content="Password" Margin="0,12,0,0"/>
+            <TextBlock x:Name="PasswordHint" Text="Leave blank to keep the current password." FontStyle="Italic"
+                       Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,0,4"/>
+            <PasswordBox x:Name="PasswordBox" Padding="6,4" Margin="0,0,0,8"/>
+            <Label Content="Confirm password"/>
+            <PasswordBox x:Name="ConfirmPasswordBox" Padding="6,4" Margin="0,0,0,8"/>
+        </StackPanel>
+        </ScrollViewer>
+
+        <WrapPanel Grid.Row="1"  HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Click="Cancel_Click"/>
+            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
+        </WrapPanel>
+    </Grid>
+</Window>

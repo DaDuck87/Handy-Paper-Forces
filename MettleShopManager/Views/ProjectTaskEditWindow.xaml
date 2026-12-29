@@ -1,0 +1,141 @@
+<Window x:Class="MettleShopManager.Views.ProjectTaskEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Task" Height="640" Width="560" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,0">
+            <Label Content="Task name"/>
+            <TextBox x:Name="NameBox"/>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,8,0">
+                    <Label Content="Kind"/>
+                    <ComboBox x:Name="KindBox">
+                        <ComboBoxItem Content="Task"/>
+                        <ComboBoxItem Content="Phase (groups tasks)"/>
+                        <ComboBoxItem Content="Milestone"/>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <Label Content="Phase"/>
+                    <ComboBox x:Name="PhaseBox"/>
+                </StackPanel>
+            </Grid>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,8,0">
+                    <Label Content="Length (3 or 3d = days, 4h = hours, 90m = minutes)" x:Name="DurationLabel"/>
+                    <TextBox x:Name="DurationBox" ToolTip="Whole days (3 or 3d), or shop hours/minutes (4h, 1.5h, 90m). Hour tasks run during shop hours and carry over to the next working day."/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <Label Content="Estimated labor hours"/>
+                    <TextBox x:Name="HoursBox"/>
+                </StackPanel>
+            </Grid>
+            <Label Content="Depends on (tick one or more; lag is in working days; tasks that come after this one aren't listed)"/>
+            <DataGrid x:Name="DependsOnBox" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
+                      MaxHeight="170" Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="USE" Width="45">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Use, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="TASK" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="2*"/>
+                    <DataGridTemplateColumn Header="LINK" Width="2*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ComboBox ItemsSource="{Binding Types}" SelectedValuePath="Key" DisplayMemberPath="Value" Margin="0" Padding="4,1"
+                                          SelectedValue="{Binding Type, UpdateSourceTrigger=PropertyChanged}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="LAG" Binding="{Binding Lag, UpdateSourceTrigger=LostFocus}" Width="50"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <CheckBox x:Name="LockBox" Margin="0,8,0,0" Content="Keep this date (the shop planner works around it instead of moving it)"
+                      ToolTip="For truck loading, travel, install, or anything that must happen on a set day. Picking a new start date ticks this."/>
+            <Label Content="Start date and time" x:Name="StartDateLabel"/>
+            <StackPanel Orientation="Horizontal">
+                <DatePicker x:Name="StartDateBox" Width="160"/>
+                <TextBox x:Name="StartTimeBox" Width="80" Margin="8,0,0,0" ToolTip="Start time, e.g. 8:00 or 1:30 PM. On a task measured in days, a time other than opening time changes its length to hours (1 day = one shop day)."/>
+            </StackPanel>
+            <TextBlock FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                       Text="A task measured in days starts at opening time. Give it a different start time and its length switches to hours (1 day = one shop day), so it can start partway through the day."/>
+            <TextBlock x:Name="ComputedNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                       Text="This task can't start before the task it depends on allows. Pick any later date to leave a gap; a date that's too early moves to the earliest allowed day when the project saves."/>
+            <TextBlock x:Name="PhaseNote" FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                       Text="A phase stretches over the tasks in it. Changing its start date moves all of its tasks by the same number of working days; changing its start time sets when its first task starts. A phase with no tasks can have its own dates and length."/>
+
+            <StackPanel x:Name="SplitPanel" Margin="0,8,0,0">
+                <Label Content="Split over days"/>
+                <TextBlock FontStyle="Italic" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,4"
+                           Text="Do this task in separate parts on different days: each part has its own day, start time and hours (inside that day's shop hours). The task's length is the total of its parts, and moving the task moves all its parts together. Join it back into one block any time."/>
+                <WrapPanel  Margin="0,0,0,6">
+                    <TextBlock Text="Split evenly over" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="SplitDaysBox" Width="50" Text="2"/>
+                    <TextBlock Text="days" VerticalAlignment="Center" Margin="6,0,8,0"/>
+                    <Button Content="Split" Click="SplitEvenly_Click"/>
+                    <Button Content="+ Add part" Click="AddPart_Click"/>
+                    <Button Content="Remove part" Click="RemovePart_Click"/>
+                    <Button Content="Join back into one block" Click="JoinParts_Click"/>
+                </WrapPanel>
+                <DataGrid x:Name="PartsGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" MaxHeight="170" Margin="0,0,0,4">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="DAY" Width="1.4*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <DatePicker SelectedDate="{Binding Day, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0" Background="Transparent" Padding="2,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="START" Binding="{Binding Time, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                        <DataGridTextColumn Header="HOURS" Binding="{Binding Hours, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="PartsTotal" Foreground="{StaticResource MutedBrush}"/>
+            </StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,8,0">
+                    <Label Content="% complete"/>
+                    <TextBox x:Name="PercentBox"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="4,0,4,0">
+                    <Label Content="Status"/>
+                    <ComboBox x:Name="StatusBox"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="8,0,0,0">
+                    <Label Content="Owner"/>
+                    <ComboBox x:Name="OwnerBox" IsEditable="True"/>
+                </StackPanel>
+            </Grid>
+            <Label Content="Phase color (phases only)"/>
+            <ComboBox x:Name="ColorBox" DisplayMemberPath="Key" SelectedValuePath="Value"/>
+            <Label Content="Critical path marker"/>
+            <ComboBox x:Name="CritBox">
+                <ComboBoxItem Content="Automatic (calculated)"/>
+                <ComboBoxItem Content="Always show as critical"/>
+                <ComboBoxItem Content="Never show as critical"/>
+            </ComboBox>
+            <Label Content="Notes"/>
+            <TextBox x:Name="NotesBox" Height="60" TextWrapping="Wrap" AcceptsReturn="True"/>
+        </StackPanel>
+        </ScrollViewer>
+
+        <WrapPanel Grid.Row="1"  HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Click="Cancel_Click"/>
+            <Button Content="Save" Click="Save_Click" Style="{StaticResource AccentButton}"/>
+        </WrapPanel>
+    </Grid>
+</Window>

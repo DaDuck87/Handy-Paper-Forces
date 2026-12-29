@@ -1,0 +1,35 @@
+<UserControl x:Class="MettleShopManager.Views.FabricationComponentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Component Library" FontSize="22" FontWeight="Bold"
+                   Foreground="{StaticResource DarkBrush}" Margin="0,0,0,12"/>
+
+        <WrapPanel Grid.Row="1"  Margin="0,0,0,12">
+            <Button Content="+ New" Command="{Binding NewCommand}"/>
+            <Button Content="Edit" Command="{Binding EditCommand}"/>
+            <Button Content="Delete" Background="#B4232D" Foreground="White" Command="{Binding DeleteCommand}"/>
+        </WrapPanel>
+
+        <DataGrid Grid.Row="2" ItemsSource="{Binding Components}" SelectedItem="{Binding Selected}"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                  Background="{StaticResource SurfaceBrush}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.6*"/>
+                <DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="1.1*"/>
+                <DataGridTextColumn Header="Operation" Binding="{Binding Style}" Width="0.8*"/>
+                <DataGridTextColumn Header="Min/Unit" Binding="{Binding MinutesPerUnit, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                <DataGridTextColumn Header="Steps (min per piece)" Binding="{Binding StepsLabel}" Width="1.8*"/>
+                <DataGridTextColumn Header="Qty per" Binding="{Binding QtyPer, StringFormat={}{0:0.##}}" Width="0.6*"/>
+                <DataGridTextColumn Header="Scales by" Binding="{Binding ScalesBy}" Width="0.8*"/>
+                <DataGridTextColumn Header="System" Binding="{Binding SystemType.Name, TargetNullValue=Every system, FallbackValue=Every system}" Width="1.1*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>
